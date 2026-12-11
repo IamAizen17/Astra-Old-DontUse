@@ -79,6 +79,21 @@ No confirmed application-runtime defects are currently recorded. The initial UI 
 - **Tests and exact results:** Android CI completed `:composeApp:testDebugUnitTest` and `:androidApp:assembleDebug` successfully on commit `9a49e7e76b7b4939e9f33149b87e15503ba53d3a`.
 - **Residual limitations:** Final latest-revision validation and release signing test remain in progress.
 
+### BUG-CI-0004: KeyboardOptions imported from the wrong Compose package
+
+- **Status:** Patched
+- **Severity:** Low
+- **Affected version/commit:** Initial numeric keyboard refinement; fixed in `2fd6373ccab6b49ef73a2ff5a9a64eb264deab63`
+- **Platform/device:** Shared Compose UI compiled for Android
+- **First observed:** 11 December 2026
+- **Symptoms:** Shared UI compilation failed with unresolved reference to `KeyboardOptions`.
+- **Evidence:** CI compiler errors at `NewCompositionScreen.kt:17` and `NewCompositionScreen.kt:138`.
+- **Actual root cause:** `KeyboardOptions` is provided by `androidx.compose.foundation.text`, not `androidx.compose.ui.text.input` in the selected Compose API.
+- **Verified fix:** Import `androidx.compose.foundation.text.KeyboardOptions`; keep `KeyboardType` imported from `androidx.compose.ui.text.input`.
+- **Commit:** `2fd6373ccab6b49ef73a2ff5a9a64eb264deab63`
+- **Tests and exact results:** Subsequent Android CI run passed `:composeApp:testDebugUnitTest` and `:androidApp:assembleDebug` on commit `2fd6373ccab6b49ef73a2ff5a9a64eb264deab63`.
+- **Residual limitations:** None known for text/numeric keyboard selection.
+
 ### BUG-CI-0003: XcodeGen output path was passed as a project bundle
 
 - **Status:** Investigating
