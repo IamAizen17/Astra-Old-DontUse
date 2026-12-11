@@ -93,6 +93,9 @@ jobs:
           fi
           xcodegen --version
 
+      - name: Prepare and validate iOS app icon
+        run: bash scripts/ios/prepare-app-icon.sh
+
       - name: Generate Xcode project
         run: xcodegen generate --spec iosApp/project.yml --project iosApp
 

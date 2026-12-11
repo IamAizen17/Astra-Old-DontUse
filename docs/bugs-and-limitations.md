@@ -173,3 +173,20 @@ No confirmed application-runtime defects are currently recorded. The initial UI 
 - **Fix:** Add the missing Compose Foundation import. The import is present in the current source.
 - **Verification:** Android unit tests, debug APK, release APK and `apksigner` checks passed on run `48851829844` / commit `0191b92285c78d00fe0721794c82490ac37c627e`. iOS compilation and IPA packaging on that run were still pending at the time of this update. Latest UI/inspector commits are queued for cross-platform validation.
 - **Residual limitations:** Do not mark fully verified until the latest iOS framework/app build and unsigned IPA packaging complete.
+
+
+### BUG-CI-0006: iOS asset catalog rejects generated AppIcon
+
+- **Status:** Investigating
+- **Severity:** High
+- **Affected version/commit:** `54e57ef08defdbef09573caf01eff4614f11cdb1`
+- **Platform/device:** iOS device build on macOS 15 / Xcode 16.4
+- **First observed:** 11 December 2026
+- **Reproducibility:** Confirmed on consecutive iOS validation runs.
+- **Symptoms:** Xcode exits with code 65 while compiling the AppIcon asset catalog.
+- **Evidence:** Workflow run `48863340622`, job `150260071569`: `AppIcon.png is 967x1024 but should be 1024x1024`; `AstraIconSource.png` is an unassigned child; actool reports `The app icon set named "AppIcon" did not have any applicable content.`
+- **Actual root cause:** The XcodeGen pre-build script's crop/resize command did not reliably produce the required square image, and the original source image was stored inside the compiled AppIcon asset set without being declared in Contents.json.
+- **Fix applied:** Centralize icon generation in `scripts/ios/prepare-app-icon.sh`; resize to a deterministic 1024x1024 PNG and assert both dimensions before compilation. Move the original source image to `docs/branding/AstraIconSource.png`, outside the asset catalog. Invoke the same script from the XcodeGen pre-build phase and both CI/release workflows.
+- **Regression coverage:** The preparation script validates output existence and exact dimensions; macOS CI runs it before XcodeGen and Xcode compilation.
+- **Verification:** Pending a fresh macOS run on the corrected commit. Do not mark patched until asset catalog compilation and unsigned IPA packaging both pass.
+- **Related files:** `scripts/ios/prepare-app-icon.sh`, `iosApp/project.yml`, `.github/workflows/mobile-ci.yml`, `.github/workflows/mobile-release.yml`, `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/Contents.json`.

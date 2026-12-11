@@ -310,3 +310,15 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [x] Record the shared timeline compile failure and its Android/iOS diagnostic evidence in the bug ledger.
 - [ ] Verify the latest shared UI and layer-inspector code on Android and iOS.
 - [ ] Verify unsigned IPA packaging and signed release APK from the final revision.
+
+
+## iOS AppIcon build repair (11 December 2026)
+
+- [x] Trace Xcode exit 65 to the AppIcon asset catalog rather than Swift/Kotlin compilation.
+- [x] Add one reusable macOS icon-preparation script with strict 1024x1024 output validation.
+- [x] Move the original non-square icon source out of the compiled AppIcon asset set.
+- [x] Reuse the preparation script from the XcodeGen pre-build phase, validation workflow and release workflow.
+- [ ] Verify AppIcon compilation, iOS app linking and unsigned IPA packaging on the corrected revision.
+- [ ] Verify Android tests/build remain green on the corrected revision.
+
+**Known failure evidence:** Xcode 16.4 reported an AppIcon image of 967x1024, an unassigned source image, and no applicable AppIcon content. The corrected script creates the exact image referenced by Contents.json and fails early if it cannot prove 1024x1024 dimensions.

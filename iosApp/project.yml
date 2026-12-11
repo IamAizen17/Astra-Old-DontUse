@@ -26,7 +26,6 @@ targets:
       - name: Prepare Astra app icon and build Compose framework
         script: |
           set -euo pipefail
-          ICONSET="$SRCROOT/iosApp/Assets.xcassets/AppIcon.appiconset"
-          sips -c 1219 1219 -z 1024 1024 "$ICONSET/AstraIconSource.png" --out "$ICONSET/AppIcon.png" >/dev/null
+          bash "$SRCROOT/../scripts/ios/prepare-app-icon.sh"
           cd "$SRCROOT/.."
           gradle :composeApp:embedAndSignAppleFrameworkForXcode
