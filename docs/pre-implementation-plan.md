@@ -184,9 +184,62 @@ The following contracts have high downstream impact. Write tests and architectur
 | Platform bridge | ABI versioning, handle ownership, thread rules, cancellation, error mapping | JNI/ObjC++ crashes and lifecycle leaks |
 | Capability registry | Runtime GPU, codec, memory, thermal, AI, and feature limits | False support claims and device crashes |
 
-## 5. Recommended implementation sequence and gates
+## 5. Required planning-first sequence
 
-### Gate 0: Repository and platform proof
+The user has explicitly selected a planning-first workflow. Do not begin engine implementation or feature coding until the research and UI specifications have been reviewed and approved.
+
+### Phase A: After Effects research and interchange first
+
+1. Research AEP, AEPX, AET, and FFX as separate formats.
+2. Receive and inspect the user's AEP sample; record file hash, size, version markers, chunk tree, and all safely recoverable semantics.
+3. Build a controlled fixture matrix from simple to advanced projects and presets.
+4. Research AE feature behavior subsystem by subsystem: project organization, compositions, layers, transforms, parenting, precomposition, keyframes, graph editor, expressions, effects, adjustment layers, masks, mattes, shapes, text, 3D, audio, color, preview, caches, proxies, render queue, and export.
+5. Record exact behavior, parameters, defaults, units, ranges, timing, ordering, and edge cases with sources and confidence.
+6. Define AEP/FFX parser boundaries, canonical interchange model, unknown-data preservation, compatibility tiers, import diagnostics, and security requirements.
+7. Produce a research sign-off checklist. No feature enters UI design without a researched behavior contract.
+
+**Exit criteria:** AEP/FFX research document, sample analysis, format coverage matrix, prioritized AE feature inventory, and unresolved questions reviewed.
+
+### Phase B: Complete UI/UX specification
+
+1. Design Home, Projects, import flow, compatibility report, missing-media relink flow, and project browser.
+2. Design the full composition workspace, viewer, timeline, layer/property inspector, effects, masks, graph editor, audio, export, and settings.
+3. Specify phone/tablet responsive behavior, orientation, safe areas, touch/stylus/pointer/keyboard interactions, accessibility, and gestures.
+4. Define all UI states: empty, loading, parsing, importing, unsupported, partial success, missing dependencies, error, recovery, and cancellation.
+5. Map every researched AE behavior to an Astra UI affordance and document deliberate mobile adaptations.
+6. Produce screen inventory, navigation map, interaction flows, design tokens, component library, and annotated screen specifications.
+7. Review the complete UI plan before implementation.
+
+**Exit criteria:** Complete screen/flow specification and AE-to-Astra interaction matrix approved. UI must not invent behavior that the research has not defined.
+
+### Phase C: Engine and data-model specifications
+
+1. Freeze canonical project, composition, layer, property, animation, effect, media, audio, color, and render semantics.
+2. Specify AEP/AEPX/FFX adapters and the shared canonical interchange model.
+3. Specify timebase, transform spaces, interpolation, effect ordering, render graph, cache invalidation, and preview/export parity.
+4. Specify project persistence, undo/redo, autosave, recovery, migrations, asset ownership, and dependency packaging.
+5. Specify media probing, decode, timestamps, proxy policy, audio synchronization, encoder negotiation, and export validation.
+6. Specify AI capability tiers, plugin security, diagnostics, and device capability registry.
+7. Create architecture decision records and acceptance tests before implementation.
+
+**Exit criteria:** Engine module contracts, data schemas, dependency/licensing decisions, failure models, test fixtures, and performance budgets approved.
+
+### Phase D: Platform proof and implementation readiness
+
+Only after Phases A-C are reviewed:
+- Verify repository state, branch protections, CI permissions, and release workflow.
+- Add minimal CMake/C++20 and Kotlin Multiplatform application shells.
+- Prove the Compose Multiplatform UI can launch and exchange data with the native engine on both iOS and Android.
+- Prove Metal initialization on iOS and Vulkan detection/initialization plus GLES fallback on Android.
+- Verify the actual iOS unsigned IPA packaging route. An unsigned app bundle can be packaged for later signing; it is not directly installable until signed. Do not require Apple signing secrets for the unsigned workflow.
+- Verify Android keystore workflow and keep private signing material outside Git history.
+- Add CI build/test jobs before feature implementation.
+
+**Exit criteria:** clean checkout builds the empty app shells and native library on both platforms; a minimal native call succeeds; graphics surfaces initialize; release packaging is documented and reproducible.
+
+### Phase E: Implementation gates
+
+### Gate 1: Engine semantics
 
 - Verify the current repository state, branch protections, CI permissions, and release workflow.
 - Add minimal CMake/C++20 and Kotlin Multiplatform application shells.
