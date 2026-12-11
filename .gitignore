@@ -1,5 +1,7 @@
 # Build output
 /build/
+**/build/
+**/DerivedData/
 /cmake-build-*/
 /out/
 /dist/
@@ -11,6 +13,8 @@
 *.xcuserstate
 *.xcworkspace/xcuserdata/
 *.xcodeproj/xcuserdata/
+*.xcworkspace/
+*.xcodeproj/
 
 # Native artifacts
 *.o
@@ -31,6 +35,7 @@
 # Generated project files
 *.iml
 local.properties
+.swiftpm/
 CMakeUserPresets.json
 
 # Signing and secrets
