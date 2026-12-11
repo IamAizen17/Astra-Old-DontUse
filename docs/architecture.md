@@ -168,6 +168,8 @@ Audio DSP is a dedicated C++ subsystem. Real-time callbacks must not allocate, b
 - Load models on demand, enforce memory budgets, unload inactive models, and support cancellation.
 - Cloud inference is optional and must not be required for core editing.
 
+AI provider selection is GPU/accelerator-first only when the model's complete operator and tensor requirements are supported and benchmarked. CPU/XNNPACK fallback is required for models that have a qualified CPU implementation. If neither provider can meet the model's memory, thermal, and latency budget, the capability policy may disable all AI features on that device while leaving standard editing fully operational. See [AI Research](ai-research.md) for the tiering and fallback rules.
+
 ## 12. Persistence and project package
 
 Proposed package contains a manifest, SQLite database, assets, and regeneratable metadata. See [Project Format](project-format.md).
