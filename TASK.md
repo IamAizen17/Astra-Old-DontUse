@@ -210,6 +210,10 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 ## Active work item
 
-**Next action:** Complete Phase A research. Wait for the user's AEP sample, inspect it as a controlled fixture, and expand the AEP/FFX research and compatibility matrix. Then complete Phase B UI/UX and Phase C engine specifications. Do not begin engine implementation yet.
+**Current focus:** Phase B UI/UX planning is drafted in [UI/UX Specification](docs/ui-ux-specification.md) and linked from [Product and Interaction Design](docs/design.md). Review and refine the screen/flow specification, then produce detailed component/state/interaction contracts and the AE-to-Astra behavior matrix.
+
+**Parallel research dependency:** Phase A remains open. The supplied AEP fixture still needs a reproducible full extraction, semantic decoding, controlled fixture comparisons, and independent parser review. Keep AEP/FFX-specific UI behavior conditional until evidence is available.
+
+**Sequence:** Complete Phase A research and Phase B UI review, then Phase C engine/data contracts. Do not begin feature or engine implementation until Phases A-C are reviewed and approved.
 
 **Later, before renderer implementation:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`. Do not begin a speculative renderer rewrite before this audit.
