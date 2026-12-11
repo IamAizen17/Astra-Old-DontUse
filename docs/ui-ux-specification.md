@@ -526,3 +526,157 @@ Do not resolve these by UI guesswork. Keep them as explicit product decisions wi
 - [ ] AE-to-Astra behavior matrix cross-referenced.
 - [ ] Research-dependent decisions resolved or explicitly deferred.
 - [ ] User approval received before implementation.
+
+## 20. Additional UI/UX discoveries and requirements
+
+This section extends the draft using current Adobe After Effects product documentation and Apple platform Human Interface Guidelines reviewed on 11 December 2026. These are workflow and platform-design findings, not AEP/FFX format specifications.
+
+### 20.1 Two-speed property editing: contextual Properties and full Timeline
+
+Adobe documents a contextual Properties panel that surfaces high-frequency controls for the selected layer without requiring users to expand multiple Timeline property groups. It also supports revealing a property in the Timeline from the Properties panel. Astra should therefore treat the inspector and Timeline as complementary views of the same property model:
+
+- **Quick Properties:** selected-layer identity, common transform controls, and layer-type-specific high-frequency controls. It should be compact, contextual, and optimized for rapid adjustments.
+- **Detailed Properties:** complete property hierarchy, groups, animation state, effects, masks, and advanced controls.
+- **Timeline reveal:** every property shown in Quick Properties must have a stable action to reveal its canonical property track in the Timeline.
+- **Shared state:** both surfaces bind to the same property identity and edit transaction. They must not maintain separate shadow values.
+- **Multi-selection:** show only controls that have a well-defined common operation across the selection. Mixed values must be represented as mixed, not silently replaced by one layer's value.
+- **Layer-type specialization:** text, shape, camera, light, and Essential-Property-like controls may add contextual sections, but only when their schemas and engine behavior are defined.
+
+Source: [Adobe Properties panel](https://helpx.adobe.com/after-effects/desktop/animate-in-after-effects/animate-using-the-properties-panel/properties-panel.html).
+
+### 20.2 Timeline organization is more than layer rows
+
+The Timeline needs an explicit column/switch model, not a single row with a label and duration bar. Adobe documents switch and transfer-control columns, layer labels, parent visibility, shy layers, and filtering. Astra should define a configurable layer metadata/visibility strip:
+
+- Video/render enable, audio enable, solo, lock, shy, guide/reference, and other switches only where their semantics exist in the engine.
+- Label color and label text must remain distinguishable without color alone.
+- Parent/relationship indicators must be navigable and must not imply that visual row order is parenting.
+- Shy is a timeline-visibility/filter behavior, not render exclusion. The UI must not conflate hiding a row with disabling its output.
+- Switch columns may collapse into a compact strip on phones and expand into configurable columns on tablets.
+- Multi-layer switch changes need a clear range/selection affordance and a preview of affected rows before commit.
+- Search/filter should include layer name, property name, animated-only, modified-only, and selected-layer scopes when metadata supports them.
+
+Source: [Adobe layer management](https://helpx.adobe.com/after-effects/desktop/work-with-layers/manage-layers/layers.html).
+
+### 20.3 Workspaces should be task-oriented, persistent, and recoverable
+
+Adobe supports predefined and custom workspaces, grouped/tabbed/stacked panels, resizing, saving, resetting, and viewer locking. Astra should not attempt arbitrary desktop-style floating panels on phones, but should preserve the underlying workflow:
+
+- Provide named workspace presets such as **Compose**, **Animate**, **Effects**, **Text**, **Audio**, and **Review**. Each preset changes panel emphasis and available contextual tools, not the underlying project model.
+- Let users customize panel visibility and relative sizes on expanded tablet/desktop-class windows.
+- Save workspace layouts separately from project content, with an option to remember a per-project workspace choice.
+- Include Reset Workspace and Restore Default Layout actions.
+- Persist workspace state across relaunches and app updates with versioned layout migration and a safe fallback if a saved layout references unavailable panels.
+- On phone, use focused modes, sheets, and expandable regions instead of tiny floating panels.
+- Consider a **pinned viewer** mode for comparing an upstream/nested composition while editing another context. The UI must clearly show which composition is being edited and which is being monitored to avoid editing the wrong target.
+
+Source: [Adobe workspaces, panels, and viewers](https://helpx.adobe.com/after-effects/desktop/get-started/get-familiar-with-the-interface/workspaces-panels-viewers.html).
+
+### 20.4 Composition viewer needs a first-class overlay and guide system
+
+Adobe's current guide workflow includes pixel- or percentage-based placement, edge pinning, and per-guide colors. Astra's viewer specification should include:
+
+- Toggleable rulers, grid, guides, safe-area overlays, and layer controls, with independent visibility state.
+- Guides positioned in composition coordinates or normalized percentages. Percentage guides should remain stable when the composition aspect ratio or dimensions change.
+- Guide edge anchoring (left/right/top/bottom) and per-guide color/label.
+- Snap-to-guide, grid, composition center/edges, and other enabled targets, with a visible snap cue.
+- Lock/hide/delete and multi-select guide operations, with undo.
+- Overlay visibility must be independent from rendered output unless a specific overlay is explicitly part of the composition.
+- Viewer navigation (pan/zoom/fit) must be distinct from selected-layer manipulation. A mode/tool affordance should make the active interaction unambiguous.
+- Zoom and pan state should persist across inspector and timeline focus changes.
+
+Source: [Adobe guide creation and management](https://helpx.adobe.com/after-effects/desktop/view-and-preview/preview-video-and-audio/guide-creation-and-management.html).
+
+### 20.5 Preview is a configurable playback system, not just a play button
+
+Adobe exposes independent preview behavior for playback video/audio, overlays, cache-before-playback, range, play-from position, frame rate, skip, resolution, and post-preview time behavior. It also documents RAM/disk cache markings and interactive preview quality trade-offs. Astra should model preview as a named configuration:
+
+- Playback video and audio toggles.
+- Preview range: work area, composition, selected range, or play-around-current-time where supported.
+- Start position: current time or range start.
+- Preview frame-rate policy and frame skipping.
+- Preview resolution/quality, separate from composition and export quality.
+- Overlay/layer-control visibility during playback.
+- Cache-before-playback policy and cache status.
+- Stop behavior: retain current playhead or move it to the last previewed time.
+- Separate audio-only preview and audio output configuration where supported.
+- A clear distinction between RAM cache, disk cache, uncached frames, and cache invalidation.
+- An optional Live Update policy for expensive interactions, with an explicit low-cost interaction preview state rather than silently presenting stale imagery.
+- Preview presets should be editable and discoverable; do not hard-code desktop keyboard shortcuts as the only way to invoke them.
+
+The UI must not claim real-time playback if the engine is dropping/skipping frames. Show actual playback FPS or a clear performance state when measurable.
+
+Source: [Adobe previewing](https://helpx.adobe.com/after-effects/desktop/view-and-preview/preview-video-and-audio/previewing.html).
+
+### 20.6 Gesture design must preserve standard actions and provide alternatives
+
+Apple recommends familiar gesture behavior, responsive feedback, discoverability for custom gestures, and alternate access for important actions. Astra should use gestures as accelerators:
+
+- Tap selects or activates; drag moves a directly manipulated object; pinch zooms; long-press opens contextual actions where appropriate.
+- Do not overload a gesture with different destructive meanings based on hidden state.
+- Do not reserve an important operation exclusively for a gesture.
+- Provide visible buttons, menus, numeric entry, or keyboard/pointer alternatives for essential actions.
+- Make locked/unavailable targets visibly communicate why a drag or edit cannot proceed.
+- Keep edge-swipe navigation and system gestures available; avoid assigning critical timeline operations to system gesture regions.
+- Provide immediate visual feedback during drag, snapping, selection, and rejected operations.
+- For precision gestures, provide a magnified/precision mode and a cancel path that restores the pre-gesture state.
+
+Source: [Apple HIG Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures).
+
+### 20.7 iPad is a multi-input workstation, not a stretched phone
+
+Apple describes iPad interaction across Multi-Touch, keyboard, trackpad/pointing devices, Apple Pencil, and voice, and emphasizes multitasking and drag-and-drop. Astra should support:
+
+- Touch-first controls while also supporting keyboard focus, shortcuts, pointer hover, right-click/context menus, and trackpad scrolling/zoom.
+- Drag-and-drop import from Files and other apps when the platform permits it, with clear import validation and cancellation.
+- Resizable editor regions in expanded window sizes; avoid a fixed landscape-only layout.
+- Split View/windowed operation and restoration of project/editor context after app switching.
+- Multiple windows only if project/document ownership and concurrent-edit conflict rules are explicitly defined.
+- Apple Pencil precision for supported viewer/path/curve interactions, with clear distinction between drawing and navigation modes.
+- Keyboard shortcut discoverability, customization, and a searchable command list.
+- A responsive layout based on available window dimensions rather than device-name checks.
+
+Sources: [Apple designing for iPadOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados), [Apple pointing devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices), [Apple multitasking](https://developer.apple.com/design/human-interface-guidelines/multitasking).
+
+### 20.8 Accessibility dimensions must be part of component contracts
+
+Apple's current guidance lists a 44 × 44 pt default control size for iOS/iPadOS and a 28 × 28 pt minimum. Astra should target the default size for frequently used touch controls and treat the minimum as an exception for dense secondary controls, with spacing and enlarged hit regions:
+
+- Each component contract defines accessible name, role, value, hint, enabled state, focus order, and keyboard action.
+- Do not use color alone for keyframe type, cache state, selection, warnings, or layer type.
+- Provide scalable text and layout behavior for larger text settings; do not clip timecode, numeric values, or layer names.
+- Respect reduced motion and platform contrast/appearance settings.
+- Graph handles, timeline markers, tiny switches, and color chips need accessible alternate controls or precision dialogs.
+- Announce meaningful state changes (render progress, import result, selected layer, keyframe added) without announcing every frame or pointer movement.
+- Ensure drag-and-drop and gesture operations have keyboard, menu, or explicit control alternatives.
+
+Source: [Apple HIG Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+
+### 20.9 Keyboard commands should be discoverable and contextual
+
+Adobe documents a visual keyboard shortcut editor and customizable shortcuts. Astra should provide a searchable command/shortcut system:
+
+- Search commands by action name and shortcut.
+- Show conflicts before assigning a shortcut.
+- Provide platform-aware default maps for iPad hardware keyboards and Android physical keyboards.
+- Expose context-specific shortcuts only while their target context is active, and show the active context.
+- Support command discovery from menus and contextual help; do not require memorization.
+- Allow reset to defaults and export/import of user shortcut maps if the storage format is stable.
+- Do not copy Adobe's shortcut map wholesale; define Astra's own consistent cross-platform command vocabulary.
+
+Source: [Adobe keyboard shortcuts](https://helpx.adobe.com/after-effects/desktop/get-started/keyboard-shortcuts/keyboard-shortcuts-reference.html).
+
+### 20.10 New UI acceptance gates
+
+- [ ] Quick Properties and detailed Timeline edit the same canonical property state.
+- [ ] Multi-selection handles mixed values without destructive normalization.
+- [ ] Layer switches, labels, shy behavior, and filters have distinct documented semantics.
+- [ ] Workspace presets can be reset and safely restored after panel/version changes.
+- [ ] Viewer guides support composition-relative and percentage positioning.
+- [ ] Preview configurations independently model range, start, audio/video, frame rate, skip, resolution, overlays, cache, and stop behavior.
+- [ ] Cache UI distinguishes RAM, disk, and uncached states.
+- [ ] Standard gestures work as expected; important operations have non-gesture alternatives.
+- [ ] iPad layout works with touch, keyboard, pointer, Pencil, multitasking, and window resizing.
+- [ ] Frequently used touch controls meet the 44 pt target where practical; dense controls have larger hit regions or precision alternatives.
+- [ ] Shortcut search, conflict handling, and reset behavior are specified.
+- [ ] Accessibility and responsive-layout checks are included in every screen acceptance test.
