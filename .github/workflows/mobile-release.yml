@@ -169,6 +169,11 @@ jobs:
     needs: [android, ios]
     runs-on: ubuntu-latest
     steps:
+      - name: Check out source for tag validation
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Validate release tag
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
