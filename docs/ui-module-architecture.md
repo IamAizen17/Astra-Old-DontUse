@@ -11,7 +11,7 @@ The shared UI lives in `composeApp/src/commonMain/kotlin/com/toxxictech/astra/ui
 | `AstraApp.kt` | Root navigation and composition-scoped UI state | Rendering, persistence, media decoding |
 | `model/` | Immutable UI-facing models and pure validation | Platform framework objects or renderer handles |
 | `theme/` | Color tokens and Material theme | Screen-specific styling decisions |
-| `components/` | Reusable page scaffold, buttons, cards, headings and future controls | Feature navigation or project mutation |
+| `components/` | Reusable page scaffold, buttons, cards, headings, composition viewer, transport, layer picker, timeline ruler and layer rows | Feature navigation or project mutation |
 | `screens/` | Home, new-composition and editor presentation | Direct database/native engine access |
 | `commonTest/` | Platform-independent validation and model tests | UI rendering or device-specific assumptions |
 
