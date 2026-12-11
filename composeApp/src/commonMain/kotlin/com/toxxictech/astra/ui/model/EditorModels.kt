@@ -12,12 +12,9 @@ data class CompositionSettings(
 )
 
 enum class LayerKind(val label: String) {
-    FOOTAGE("Footage"),
     TEXT("Text"),
     SHAPE("Shape"),
-    SOLID("Solid"),
-    AUDIO("Audio"),
-    ADJUSTMENT("Adjustment")
+    SOLID("Solid")
 }
 
 data class EditorLayer(
