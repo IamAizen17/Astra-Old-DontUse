@@ -208,7 +208,8 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 - [x] Add `.github/workflows/mobile-release.yml` with `workflow_dispatch` only.
 - [ ] Add Android signing secrets and verify the signed APK after the Android app target exists.
-- [x] Change iOS packaging to the agreed unsigned IPA flow; verify generated Xcode project and packaging on macOS CI.
+- [x] Change iOS packaging to the agreed unsigned IPA flow with no Apple signing secrets.
+- [ ] Verify generated Xcode project, iOS app compilation, and unsigned IPA packaging on macOS CI.
 - [ ] Run the combined release workflow against a real app build and validate installation on physical devices.
 
 ## Active work item
