@@ -2,8 +2,8 @@ package com.toxxictech.astra.ui
 
 import androidx.compose.runtime.*
 import com.toxxictech.astra.ui.model.CompositionSettings
-import com.toxxictech.astra.ui.model.LayerKind
 import com.toxxictech.astra.ui.model.EditorLayer
+import com.toxxictech.astra.ui.model.LayerKind
 import com.toxxictech.astra.ui.screens.EditorScreen
 import com.toxxictech.astra.ui.screens.HomeScreen
 import com.toxxictech.astra.ui.screens.NewCompositionScreen
@@ -21,8 +21,7 @@ fun AstraApp() {
     AstraTheme {
         when (route) {
             AppRoute.HOME -> HomeScreen(
-                onCreateComposition = { route = AppRoute.NEW_COMPOSITION },
-                onOpenRecent = { route = AppRoute.NEW_COMPOSITION }
+                onCreateComposition = { route = AppRoute.NEW_COMPOSITION }
             )
             AppRoute.NEW_COMPOSITION -> NewCompositionScreen(
                 onBack = { route = AppRoute.HOME },
@@ -47,9 +46,6 @@ fun AstraApp() {
                     )
                     layers = listOf(layer) + layers
                     selectedLayerId = layer.id
-                },
-                onRenameLayer = { id, name ->
-                    layers = layers.map { if (it.id == id) it.copy(name = name) else it }
                 }
             )
         }
