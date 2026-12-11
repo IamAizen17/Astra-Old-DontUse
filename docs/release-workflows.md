@@ -3,10 +3,12 @@
 **Workflow:** [`.github/workflows/mobile-release.yml`](../.github/workflows/mobile-release.yml)  
 **Trigger:** Manual only (`workflow_dispatch`). There are no push, pull-request, tag, or scheduled build triggers.
 
+> **Important target mismatch:** The current workflow YAML still configures a signed iOS archive/export and expects Apple certificate/profile secrets. The agreed product artifact is an **unsigned iOS IPA** plus a **signed Android APK**. Do not treat the iOS signing instructions below as the final design or run a production release until the workflow is changed to build/package the iOS app without Apple signing. The unsigned IPA is a packaging artifact for later signing; it is not directly installable until signed.
+
 ## Release behavior
 
 One run builds both platforms in parallel:
-- iOS: Xcode Release archive, export a signed `.ipa`, and retain the `.xcarchive.zip` for diagnostics/re-signing workflows.
+- iOS (target): build the generated Xcode project with code signing disabled, package the resulting app bundle into an unsigned `.ipa`, and retain build diagnostics. The current YAML has not yet been converted to this target.
 - Android: run the selected Gradle release task, align and sign each APK with the supplied release keystore, then verify its signature.
 - Packaging: collect both platforms, create `Astra-Mobile-<tag>.zip`, calculate a SHA-256 checksum, and publish all outputs to one GitHub Release.
 
@@ -28,17 +30,11 @@ Configure these in **Settings → Secrets and variables → Actions**:
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Signing key alias |
 | `ANDROID_KEY_PASSWORD` | Signing key password |
-| `IOS_CERTIFICATE_BASE64` | Base64-encoded Apple Distribution `.p12` certificate |
-| `IOS_CERTIFICATE_PASSWORD` | Password for the `.p12` |
-| `IOS_PROVISIONING_PROFILE_BASE64` | Base64-encoded provisioning profile matching the app identifier and distribution method |
-| `IOS_TEAM_ID` | Apple Developer Team ID |
 
 Generate base64 values locally without committing the source files:
 
 ```sh
 base64 < release.keystore
-base64 < AppleDistribution.p12
-base64 < Astra.mobileprovision
 ```
 
 Use a dedicated release keystore and protect backups. Never put signing material in the repository, workflow YAML, artifacts, or logs. Rotate credentials if they are exposed.
@@ -51,9 +47,9 @@ For reproducible release builds, pin the Gradle wrapper and Android Gradle Plugi
 
 ## iOS project integration
 
-The workflow installs the distribution certificate and provisioning profile into an ephemeral macOS runner, archives the selected scheme for generic iOS devices, then exports the IPA using the selected export method. The provisioning profile must match the app's bundle identifier, team, entitlements, and export method. App Store Connect distribution requires an App Store provisioning profile; Ad Hoc distribution requires registered device UDIDs.
+The agreed target is an unsigned IPA. The workflow should build the generated Xcode project with code signing disabled, locate the built `.app`, create a `Payload/` directory, place the app bundle inside it, and zip that directory as an `.ipa`. This path must not install or require Apple distribution certificates, provisioning profiles, or a Team ID.
 
-The workflow currently expects one primary app bundle in the archive. Extensions, watch apps, app clips, or multiple independently provisioned bundle IDs require extending the export profile mapping before release.
+The current workflow YAML still uses the previous signed-export path. Convert and validate it against the actual generated Xcode project before considering the release pipeline ready. An unsigned IPA must be signed later with an appropriate distribution or sideloading identity before installation. If app extensions are introduced, verify their packaging and later signing requirements as part of that work.
 
 ## Manual run
 
@@ -74,8 +70,8 @@ A failed platform job prevents the combined release from being published. Fix th
 - [ ] Build both platforms from a clean checkout.
 - [ ] Verify APK signatures with `apksigner verify`.
 - [ ] Install APK on supported Android hardware.
-- [ ] Verify IPA export and provisioning profile.
-- [ ] Install/distribute IPA through the intended Apple channel.
+- [ ] Verify unsigned IPA packaging and inspect the embedded app bundle.
+- [ ] Sign the IPA through the intended downstream distribution/sideloading process and validate installation.
 - [ ] Validate app launch, permissions, media import, project save/open, preview, and export.
 - [ ] Confirm version/build numbers and release notes.
 - [ ] Confirm model/effect/media licensing and dependency notices.
