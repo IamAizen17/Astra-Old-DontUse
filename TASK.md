@@ -193,6 +193,6 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 ## Active work item
 
-**Next action:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`.
+**Next action:** Complete Gate 0 from [Pre-Implementation Plan](docs/pre-implementation-plan.md): verify the repository/build state, add minimal C++20 and Kotlin Multiplatform app shells, prove the C++ bridge and platform graphics initialization, and establish CI. In parallel, freeze the core timebase, project, composition, property, persistence, and command/undo contracts with tests.
 
-Do not begin a speculative renderer rewrite before this audit.
+**Before renderer implementation:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`. Do not begin a speculative renderer rewrite before this audit.
