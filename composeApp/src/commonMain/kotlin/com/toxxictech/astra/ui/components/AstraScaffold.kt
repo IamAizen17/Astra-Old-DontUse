@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toxxictech.astra.ui.theme.AstraColors
+import com.toxxictech.astra.ui.theme.AstraCorners
+import com.toxxictech.astra.ui.theme.AstraSpacing
+import com.toxxictech.astra.ui.theme.AstraTypeScale
 
 @Composable
 fun AstraPage(
@@ -21,17 +24,17 @@ fun AstraPage(
 ) {
     Column(
         Modifier.fillMaxSize().background(AstraColors.Background).statusBarsPadding()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = AstraSpacing.xLarge)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 22.dp),
+            Modifier.fillMaxWidth().padding(top = AstraSpacing.medium, bottom = 22.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = AstraColors.Text, fontSize = 25.sp)
+                Text(title, color = AstraColors.Text, fontSize = AstraTypeScale.title)
                 if (subtitle != null) {
                     Spacer(Modifier.height(4.dp))
-                    Text(subtitle, color = AstraColors.Muted, fontSize = 12.sp)
+                    Text(subtitle, color = AstraColors.Muted, fontSize = AstraTypeScale.caption)
                 }
             }
             actions()
@@ -55,8 +58,8 @@ fun SurfaceCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
-        modifier.background(color, RoundedCornerShape(16.dp))
-            .padding(16.dp),
+        modifier.background(color, RoundedCornerShape(AstraCorners.large))
+            .padding(AstraSpacing.large),
         content = content
     )
 }
