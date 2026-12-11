@@ -169,3 +169,46 @@ See [References](references/README.md) and the earlier parser notes to be migrat
 - AEP format feasibility and supported interchange strategy.
 
 Do not mark the master research complete until each feature entry has sources, implementation notes, and test requirements.
+
+
+## 10. Media encoding and export research
+
+### Primary platform references
+
+- [Apple VideoToolbox](https://developer.apple.com/documentation/VideoToolbox) — platform hardware-accelerated encode/decode framework and compression/decompression sessions.
+- [Apple VTCompressionSession](https://developer.apple.com/documentation/videotoolbox/vtcompressionsession-api-collection) — compression-session creation, frame submission, and completion workflow.
+- [Apple VideoToolbox Compression Properties](https://developer.apple.com/documentation/videotoolbox/compression-properties) — codec/profile, bit depth, HDR metadata, alpha, and other compression properties. Individual encoders may not support every property.
+- [Android MediaCodec](https://developer.android.com/reference/android/media/MediaCodec) — asynchronous codec operation, encoder configuration, profiles, and output-format validation.
+- [Android Supported Media Formats](https://developer.android.com/media/platform/supported-formats) — platform format/container support and encoding/decoding distinctions.
+- [Android MediaFormat](https://developer.android.com/reference/android/media/MediaFormat) — encoder profile/level configuration and related format keys.
+
+### Evidence and implementation implications
+
+- Apple documents VideoToolbox as the platform API for hardware-accelerated video encoding and decoding. A compression session is configured for a specific codec and dimensions; properties are set where supported, and frames are submitted with timestamps. Astra must handle session creation/configuration failures and unsupported properties rather than assuming universal encoder behavior.
+- Android documents MediaCodec as an asynchronous codec API. Encoder configuration can be rejected based on profile, color format, width, height, frame rate, bitrate, and other constraints. Capability discovery and post-configuration validation are required.
+- Android's supported-format documentation distinguishes encoder and decoder support. Astra must never expose an export codec based only on successful import/decode.
+- Hardware acceleration is a capability of a particular codec implementation and configuration, not a guarantee attached to a codec name.
+- Format support, bit depth, HDR, alpha, bitrate mode, and maximum frame rate must be tested as complete configurations on physical devices.
+
+### Astra investigation matrix
+
+| Area | Required investigation |
+|---|---|
+| Device ceilings | Per-model maximum output dimensions and validated combinations; iPhone product ceiling is UHD 4K, while iPad/Android ceilings are device-capability driven. |
+| Frame rates | 24/25/30/50/60/120 FPS and other rates only where validated; separate composition, source, preview, and export frame rates. |
+| Video codecs | H.264/AVC, HEVC, VP9, AV1, and conditional ProRes; encoder support must be independently verified. |
+| Containers | MP4, MOV, WebM, with MKV as a conditional later target. |
+| Audio | AAC and PCM baseline candidates; Opus/ALAC conditional on encoder and muxer support. |
+| Quality | VBR/CBR/quality-based modes, target bitrate, profile/level, GOP interval, multipass where supported. |
+| Color | SDR 8-bit baseline; 10-bit/HDR only with complete render-to-container support. |
+| Reliability | Cancellation, encoder errors, thermal pressure, memory bounds, partial-file cleanup, retry, and output validation. |
+
+### Research rules
+
+- Do not infer support from file extension or codec name alone.
+- Distinguish demuxer, decoder, encoder, and muxer support.
+- Record device model, OS version, encoder name, hardware/software classification, codec/profile/level, input format, dimensions, frame rate, bitrate, rate-control mode, and result for every benchmark.
+- Record both accepted configuration and actual output metadata. Some encoders may adjust or reject requested settings.
+- Measure visual quality and throughput; maximum bitrate alone is not a quality metric.
+- Use a representative test suite: low-motion, high-motion, fine detail, gradients, text/graphics, transparency, HDR where supported, and audio synchronization.
+- Keep planned formats separate from formats verified on physical devices.
