@@ -2,7 +2,7 @@
 
 ## Workflows
 
-- [Mobile Build Validation](../.github/workflows/mobile-ci.yml): runs on pushes to `main`, pull requests, and manual dispatch. It compiles the Android app, runs the shared Android unit-test target, and compiles the iOS app without signing.
+- [Mobile Build Validation](../.github/workflows/mobile-ci.yml): runs on pushes to `main`, pull requests, and manual dispatch. It runs shared Android unit tests, builds a debug APK, validates the release-signing configuration with a short-lived CI-only keystore, compiles the iOS app without signing, and packages a downloadable unsigned IPA. The CI keystore is ephemeral and is never used for published releases.
 - [Mobile Release](../.github/workflows/mobile-release.yml): manual dispatch only. It builds a signed Android release APK and an unsigned iOS IPA, then publishes both in one GitHub Release and one combined ZIP.
 
 The repository intentionally uses Gradle 8.13 with Java 17. The workflows install Gradle through the setup action; a checked-in Gradle wrapper is not currently part of this repository. The Android Gradle Plugin and Kotlin/Compose versions are pinned in `gradle/libs.versions.toml`.
@@ -69,7 +69,7 @@ Android and iOS builds run in parallel. The packaging job runs only after both s
 
 ## Verification still required
 
-- [ ] First clean CI run passes on both GitHub-hosted runners.
+- [ ] Latest clean CI run passes on both GitHub-hosted runners and uploads both APK and IPA artifacts.
 - [ ] Verify APK signature identity against the expected keystore certificate.
 - [ ] Verify the IPA archive contains `Payload/Astra.app/Info.plist` and is unsigned.
 - [ ] Sign the IPA through the intended downstream sideload/distribution process and install it on a physical iPhone/iPad.
