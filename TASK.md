@@ -257,6 +257,6 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [x] Android shared unit tests and debug APK build passed on commit `9a49e7e76b7b4939e9f33149b87e15503ba53d3a`.
 - [x] Kotlin JVM target configuration migrated to typed `compilerOptions`.
 - [x] Numeric composition fields now use Compose keyboard options; a subsequent CI compile passed after correcting the import.
-- [ ] Verify ephemeral release APK signing in CI.
+- [x] Verify ephemeral release APK signing in CI; `:androidApp:assembleRelease` and `apksigner verify` passed on commit `6f9fab58dee833b042d0b5affe2c078e6b346f8a`.
 - [ ] Verify XcodeGen project generation and unsigned IPA packaging on macOS.
 - [ ] Run the complete combined release with the user's persistent Android keystore secrets.
