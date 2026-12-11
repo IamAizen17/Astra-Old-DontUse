@@ -34,7 +34,7 @@ Astra is an independent implementation. We study public documentation, publicly 
 | Effect package | `.astraeffect` (proposed; versioned schema) |
 | Model package | `.astramodel` (proposed; signed/verified manifest and weights) |
 
-See [Architecture](docs/architecture.md), [Design](docs/design.md), and [Research](docs/research.md).
+See [Architecture](docs/architecture.md), [Design](docs/design.md), [Research](docs/research.md), and the [Pre-Implementation Plan](docs/pre-implementation-plan.md) for the AE behavior comparison, core contracts, release scope, and implementation gates.
 
 ## Platform targets
 
@@ -59,9 +59,7 @@ See [Architecture](docs/architecture.md), [Design](docs/design.md), and [Researc
 
 ## Mobile release workflow
 
-The combined [Mobile Release workflow](.github/workflows/mobile-release.yml) is manually triggered from GitHub Actions. It builds a signed Android APK and signed iOS IPA, then publishes both together in one GitHub Release with a combined ZIP and SHA-256 checksum.
-
-The workflow is a scaffold until the Android Gradle project, iOS Xcode app target, and signing configuration are added. Required repository secrets and setup instructions are documented in [Release Workflows](docs/release-workflows.md). No release is produced automatically on push.
+The combined [Mobile Release workflow](.github/workflows/mobile-release.yml) is manually triggered from GitHub Actions and is intended to publish the Android APK and iOS IPA together in one GitHub Release with a combined ZIP and SHA-256 checksum. The current workflow is still a scaffold and must be reconciled with the agreed release format: signed Android APK plus unsigned iOS IPA. The iOS artifact must not require Apple signing certificates or provisioning profiles. The workflow is not verified against real app targets. See [Release Workflows](docs/release-workflows.md) and the [Pre-Implementation Plan](docs/pre-implementation-plan.md). No release is produced automatically on push.
 
 ## Development
 
