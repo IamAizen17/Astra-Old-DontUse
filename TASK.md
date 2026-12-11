@@ -322,3 +322,17 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Verify Android tests/build remain green on the corrected revision.
 
 **Known failure evidence:** Xcode 16.4 reported an AppIcon image of 967x1024, an unassigned source image, and no applicable AppIcon content. The corrected script creates the exact image referenced by Contents.json and fails early if it cannot prove 1024x1024 dimensions.
+
+
+## Compose Multiplatform iOS SDK compatibility repair (11 December 2026)
+
+- [x] Trace the latest iOS exit 65 beyond Kotlin compilation and XcodeGen to the final app linker.
+- [x] Confirm `CMPLayoutRegion.o` references `UIViewLayoutRegion` while the runner selected Xcode 16.4 / iOS 18.5 SDK.
+- [x] Confirm Compose Multiplatform 1.11.1 requires the iOS 26 SDK for this UIKit integration symbol.
+- [x] Update validation and manual release workflows to select an installed Xcode 26 toolchain explicitly.
+- [x] Keep the iOS 16.0 deployment target unchanged; SDK selection does not itself change the minimum OS version.
+- [ ] Verify iOS arm64 framework/app link and unsigned IPA packaging on the new SDK.
+- [ ] Re-run Android common tests, debug/release builds and signature checks after workflow changes.
+- [ ] Complete final source/workflow audit and update defect status only after green CI evidence.
+
+**Evidence:** Workflow run `48872626804` passed Android unit tests, debug/release APK assembly and `apksigner` checks. Its iOS job failed only at final link with `_OBJC_CLASS_$_UIViewLayoutRegion` after XcodeGen and AppIcon validation had passed. The runner used Xcode 16.4 / iOS 18.5 SDK; the project uses Compose Multiplatform 1.11.1. The workflow now chooses Xcode 26, which provides the required iOS 26 SDK.
