@@ -10,8 +10,10 @@ Astra is an independent implementation. We study public documentation, publicly 
 
 - Professional composition-based editing, not only a conventional clip timeline.
 - Multi-layer compositing, nested compositions, precompositions, masks, mattes, shapes, text, 3D scenes, effects, animation, audio, and export.
-- A touch-first interface with a professional timeline, property inspector, effect stack, and graph editor.
-- Responsive playback and predictable export on supported mobile hardware.
+- A touch-first interface with a professional timeline, property inspector, effect stack, graph editor, dedicated all-projects browser, and contextual editing controls.
+- A high-quality mobile export target up to UHD 4K (3840 × 2160) and 120 FPS, subject to device-specific encoder capability. iPhone output is capped at UHD 4K; iPad and Android limits are detected per device.
+- Broad, capability-gated video/audio codec and container support, with custom bitrate/quality controls and a managed render queue.
+- Responsive preview and predictable export on supported mobile hardware.
 - A modular native engine that can later support desktop front ends without rewriting project semantics.
 
 ## Technology baseline
@@ -88,3 +90,8 @@ These commands are a target convention, not a claim that the build system curren
 ## Product references
 
 Start with [Adobe's After Effects user guide](https://helpx.adobe.com/after-effects/desktop.html), [After Effects community](https://community.adobe.com/after-effects-526), and the curated [reference index](docs/references/README.md).
+
+
+### Resolution and export targets
+
+Astra's planned upper target is UHD 4K (3840 × 2160) at up to 120 FPS where the selected device and encoder support the complete configuration. iPhone output is capped at UHD 4K; iPad and Android limits are determined from runtime device capabilities. Codec availability, bitrate modes, profiles, and frame rates are validated per encoder. These are product targets, not verified support claims. See [Design](docs/design.md#14-resolution-frame-rate-media-encoding-and-export-experience), [Architecture](docs/architecture.md#14-export-capability-negotiation-and-encoding), and [Research](docs/research.md#10-media-encoding-and-export-research).
