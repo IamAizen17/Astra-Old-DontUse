@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toxxictech.astra.ui.theme.AstraColors
+import com.toxxictech.astra.ui.theme.AstraCorners
+import com.toxxictech.astra.ui.theme.AstraSpacing
+import com.toxxictech.astra.ui.theme.AstraTypeScale
 
 @Composable
 fun AstraButton(
@@ -26,11 +29,11 @@ fun AstraButton(
     Row(
         modifier.heightIn(min = 48.dp).background(
             if (enabled) background else AstraColors.Elevated,
-            RoundedCornerShape(12.dp)
-        ).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
+            RoundedCornerShape(AstraCorners.medium)
+        ).clickable(enabled = enabled, onClick = onClick).padding(horizontal = AstraSpacing.xLarge),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Text(text, color = if (enabled) foreground else AstraColors.Muted, fontSize = 14.sp)
+        Text(text, color = if (enabled) foreground else AstraColors.Muted, fontSize = AstraTypeScale.body)
     }
 }
