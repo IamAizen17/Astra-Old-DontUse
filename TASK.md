@@ -212,6 +212,22 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Verify generated Xcode project, iOS app compilation, and unsigned IPA packaging on macOS CI.
 - [ ] Run the combined release workflow against a real app build and validate installation on physical devices.
 
+## Current UI priority (11 December 2026)
+
+**Active scope:** Home, Projects, Assets, and Settings. These four app-level destinations take priority over all timeline and editor-workspace work.
+
+- [ ] Refine Home into a compact, project-first dashboard with clear create/resume actions and recent project states.
+- [ ] Build the Projects library presentation and its search, sorting, filtering, and project-management interaction states. Keep unsaved/session-only state explicit until persistence exists.
+- [ ] Build Assets as a navigable library for media, effects, AI models, and plugins, with accurate empty, unavailable, loading, and error states. Do not claim import or package management before adapters exist.
+- [ ] Build Settings as a categorized, accessible preference surface. Only expose controls that are backed by real state or clearly mark pending platform/engine integrations.
+- [ ] Extract reusable page-level components and state models rather than duplicating screen-specific implementations.
+- [ ] Validate all four destinations on Android and iOS, including small-phone and tablet layouts, accessibility semantics, and navigation state.
+- [ ] Audit and test the four-page scope before starting timeline implementation.
+
+**Explicit deferral:** Timeline layout, timeline interactions, graph editor, keyframes, and timeline-engine changes are deferred until Home, Projects, Assets, and Settings are reviewed and accepted. Do not spend the active UI sprint on timeline work.
+
+**Visual direction:** After Effects Mobile-inspired, dark, compact, technical, and project-first. Use restrained accents, neutral surfaces, compact typography, thin separators, and consistent 4–8 dp radii/8 dp spacing. Avoid oversized promotional cards, excessive decoration, gradients, and purple-heavy styling.
+
 ## Active work item
 
 **Current focus:** Initial modular Compose UI and mobile app targets are implemented in `composeApp`, `androidApp`, and `iosApp`. Home, New Composition, and a responsive Editor shell are connected; media-backed layers and native engine operations remain gated. See [UI Module Architecture](docs/ui-module-architecture.md).
