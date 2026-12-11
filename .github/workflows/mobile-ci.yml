@@ -68,4 +68,42 @@ jobs:
 
       - name: Compile iOS app without signing
         run: |
-          xcodebuild             -project iosApp/Astra.xcodeproj             -scheme Astra             -configuration Debug             -destination 'generic/platform=iOS'             -derivedDataPath "$RUNNER_TEMP/astra-derived-data"             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""             build
+          xcodebuild \
+            -project iosApp/Astra.xcodeproj \
+            -scheme Astra \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/astra-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned iOS IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_DIR="$RUNNER_TEMP/astra-derived-data/Build/Products/Debug-iphoneos"
+          apps=()
+          while IFS= read -r -d '' app; do
+            apps+=("$app")
+          done < <(find "$APP_DIR" -maxdepth 1 -type d -name '*.app' -print0)
+          if (( ${#apps[@]} != 1 )); then
+            echo "::error::Expected exactly one iOS app bundle, found ${#apps[@]}."
+            exit 1
+          fi
+          plutil -lint "${apps[0]}/Info.plist"
+          mkdir -p dist/ios/Payload
+          ditto "${apps[0]}" dist/ios/Payload/Astra.app
+          ditto -c -k --sequesterRsrc --keepParent dist/ios/Payload dist/ios/Astra-unsigned.ipa
+          unzip -t dist/ios/Astra-unsigned.ipa
+          unzip -l dist/ios/Astra-unsigned.ipa > "$RUNNER_TEMP/ipa-listing.txt"
+          grep -q 'Payload/Astra.app/Info.plist' "$RUNNER_TEMP/ipa-listing.txt"
+
+      - name: Upload unsigned iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-ios-unsigned-ipa
+          path: dist/ios/Astra-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
