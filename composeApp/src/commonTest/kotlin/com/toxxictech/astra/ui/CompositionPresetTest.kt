@@ -2,13 +2,14 @@ package com.toxxictech.astra.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class CompositionPresetTest {
     @Test
     fun presetsHavePositiveDimensions() {
         CompositionPreset.entries.forEach { preset ->
-            assertEquals(true, preset.width > 0)
-            assertEquals(true, preset.height > 0)
+            assertTrue(preset.width > 0)
+            assertTrue(preset.height > 0)
         }
     }
 
