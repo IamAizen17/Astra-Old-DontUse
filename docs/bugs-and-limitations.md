@@ -45,7 +45,52 @@ This is the authoritative defect and known-limitation ledger. Do not delete hist
 
 ## Open bugs
 
-No Astra implementation bugs have been confirmed yet. The repository was empty at documentation initialization. Add defects here when actual code or a reproducible workflow exposes them.
+No confirmed application-runtime defects are currently recorded. The initial UI has not yet been exercised on physical devices. CI/build integration defects found during the first pipeline runs are recorded below.
+
+## CI and build defects
+
+### BUG-CI-0001: Android SDK setup requested removed tools package
+
+- **Status:** Patched
+- **Severity:** Medium
+- **Affected version/commit:** Initial mobile CI workflow; fixed in `efe37de2ad027736e9e22a2a3d76a133b123e8c9`
+- **Platform/device:** GitHub-hosted Ubuntu runner
+- **First observed:** 11 December 2026
+- **Symptoms:** `android-actions/setup-android@v3` failed before Gradle execution.
+- **Evidence:** Runner log showed `sdkmanager tools` followed by `Failed to find package 'tools'`.
+- **Actual root cause:** Workflow inherited the action's legacy default package list, which includes the removed `tools` SDK package.
+- **Verified fix:** Explicitly install `platform-tools`, `platforms;android-36`, and `build-tools;36.0.0`.
+- **Commit:** `efe37de2ad027736e9e22a2a3d76a133b123e8c9`
+- **Tests and exact results:** Subsequent Android CI run passed the SDK setup step and proceeded to Gradle.
+- **Residual limitations:** None known for the pinned Android SDK package set.
+
+### BUG-CI-0002: Kotlin JVM target used deprecated String DSL
+
+- **Status:** Patched
+- **Severity:** Medium
+- **Affected version/commit:** Initial app module Gradle scripts; fixed in `6e701023ff5ed15a763f62edc0b5fd6a98221db3` and `990cafa10cf037d33f7fa6abe2edee1713ad7760`
+- **Platform/device:** Android Gradle build on GitHub-hosted Ubuntu
+- **First observed:** 11 December 2026
+- **Symptoms:** Gradle Kotlin DSL compilation failed at `androidApp/build.gradle.kts:47`.
+- **Evidence:** Compiler reported `Using 'jvmTarget: String' is an error. Please migrate to the compilerOptions DSL.`
+- **Actual root cause:** Kotlin 2.3.21 treats the legacy `kotlinOptions.jvmTarget` setter as an error.
+- **Verified fix:** Use `compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }` in the Android application and KMP Android target.
+- **Commits:** `6e701023ff5ed15a763f62edc0b5fd6a98221db3`, `990cafa10cf037d33f7fa6abe2edee1713ad7760`
+- **Tests and exact results:** Android CI completed `:composeApp:testDebugUnitTest` and `:androidApp:assembleDebug` successfully on commit `9a49e7e76b7b4939e9f33149b87e15503ba53d3a`.
+- **Residual limitations:** Final latest-revision validation and release signing test remain in progress.
+
+### BUG-CI-0003: XcodeGen output path was passed as a project bundle
+
+- **Status:** Investigating
+- **Severity:** Medium
+- **Affected version/commit:** Initial iOS CI workflow; candidate fix in `59435cc6df7adc1ec6a704e46c53c580805b7c8f`
+- **Platform/device:** GitHub-hosted macOS runner
+- **First observed:** 11 December 2026
+- **Symptoms:** XcodeGen failed while generating the project.
+- **Evidence:** Error attempted to write `iosApp/Astra.xcodeproj/Astra.xcodeproj` and reported a missing temporary XcodeGen file.
+- **Root cause:** The `--project` option is an output directory, but the workflow passed the `.xcodeproj` bundle path.
+- **Fix candidate:** Pass `--project iosApp` so XcodeGen creates `iosApp/Astra.xcodeproj`.
+- **Verification required:** A macOS CI job must successfully generate the project and compile the iOS app.
 
 ## Investigations and architecture risks
 
@@ -81,12 +126,12 @@ No Astra implementation bugs have been confirmed yet. The repository was empty a
 
 ## Known limitations
 
-### LIMIT-0001: No implementation baseline yet
+### LIMIT-0001: Native editing engine and persistence are not implemented
 
 - **Status:** Known limitation
-- **Scope:** Entire application
-- **Description:** The new Astra repository was empty when the documentation foundation was created. This document describes intended architecture and known risks, not shipped capabilities.
-- **Next action:** Establish build skeleton, then replace this note with verified implementation status.
+- **Scope:** Native engine, project storage, media, rendering, and editing operations
+- **Description:** The repository now contains an initial modular Compose UI, Android app target, generated-project iOS target specification, and build workflows. The C++ engine, persistent project repository, media import, frame rendering, preview playback, timeline editing, effects, and export are not implemented. The UI must continue to label these capabilities as unavailable until real implementations and tests exist.
+- **Next action:** Complete the mobile app-shell build proof, then implement the native engine and application use-case contracts.
 
 ### LIMIT-0002: Aether Rendering reuse not yet audited
 
@@ -97,4 +142,4 @@ No Astra implementation bugs have been confirmed yet. The repository was empty a
 
 ## Patched
 
-No Astra bugs have been patched yet. When a fix is verified, move its full entry here and preserve the actual root cause and test evidence.
+- BUG-CI-0001 and BUG-CI-0002 are recorded above with confirmed root causes and passing Android CI evidence. Keep their records intact; move entries here only if the ledger's status organization is later normalized.
