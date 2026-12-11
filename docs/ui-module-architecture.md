@@ -30,13 +30,15 @@ Implemented in the initial foundation:
 - Field validation for name, dimensions, integer FPS and duration.
 - Editor shell with composition viewer placeholder, layer creation, layer selection, and timeline rows.
 - Explicit disabled preview state until the native preview engine exists.
+- The current add-layer picker exposes only text, shape, and solid entries. Footage/audio layers wait for media import; adjustment layers wait for the effect/render pipeline.
+- The Home recent-project card represents only the current in-memory session. It explicitly states that the composition is not persisted.
 
 This is an interactive UI foundation, not a complete editor. It does not yet persist projects, import media, render frames, play video, edit transforms/keyframes, execute effects, or export media. Those controls are not advertised as working.
 
 ## State ownership
 
 For the current prototype:
-- `AstraApp` owns the route, current composition settings, layer list and selected layer ID.
+- `AstraApp` owns the route, current session composition settings, whether a session composition exists, layer list and selected layer ID. Home can reopen the current in-memory composition after leaving the editor.
 - Screens receive immutable values and callbacks.
 - Screen-local ephemeral state (for example, whether the add-layer strip is open) stays inside that screen.
 - Pure validation lives outside Composables and is unit-testable.
