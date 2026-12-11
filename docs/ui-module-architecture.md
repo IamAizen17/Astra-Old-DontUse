@@ -81,4 +81,4 @@ When persistence and engine contracts are introduced:
 
 ## Verification boundary
 
-The CI workflow is the source of truth for clean-run validation. Do not mark platform builds verified from a successful Gradle configuration or a generated Xcode project alone. Physical-device visual review is still required after installing the updated APK.
+Android verification passed on CI run `48851381132` / commit `62635d5591f8530557f2eb714610b2dcc2d9898c`: common unit tests, debug APK assembly, release APK assembly with an ephemeral CI keystore, and `apksigner verify` for both debug and release APKs. The uploaded debug APK contains the adaptive launcher icon resources. The iOS macOS job remains queued, so XcodeGen, AppIcon asset-catalog compilation and unsigned IPA packaging are not yet verified. Physical-device visual review is still required after installing the updated APK.
