@@ -46,8 +46,8 @@ fun AstraPage(
 @Composable
 fun SectionHeading(title: String, trailing: String? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = AstraColors.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        if (trailing != null) Text(trailing, color = AstraColors.Muted, fontSize = 12.sp)
+        Text(title, color = AstraColors.Text, fontSize = AstraTypeScale.section, modifier = Modifier.weight(1f))
+        if (trailing != null) Text(trailing, color = AstraColors.Muted, fontSize = AstraTypeScale.caption)
     }
 }
 
