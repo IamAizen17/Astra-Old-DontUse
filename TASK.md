@@ -28,7 +28,8 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [x] Build the first read-only AEP structural-inspector harness with deterministic JSON output, bounded top-level parsing, and malformed-input unit tests. Recursive LIST grammars, fuzzing, AEPX, FFX, and semantic coverage remain open.
 - [ ] Research AE project, composition, layer, transform, parenting, precomposition, keyframe, graph, expression, effect, mask, matte, shape, text, 3D, audio, color, preview, cache, proxy, and export behavior.
 - [ ] Complete the AEP/FFX canonical model, parser architecture, lossless preservation, security, and compatibility-report specifications.
-- [ ] Complete the full Astra UI screen inventory, navigation, import/recovery flows, interaction maps, and phone/tablet responsive behavior.
+- [x] Draft the comprehensive Astra UI/UX specification, including screen inventory, navigation, AEP/AEPX/FFX import and compatibility flows, editor workspaces, timeline modes, export, diagnostics, and phone/tablet behavior (`docs/ui-ux-specification.md`).
+- [ ] Review the UI/UX specification with the user and resolve research-dependent decisions before implementation.
 - [ ] Complete engine/data contracts, module specifications, ADRs, and test plans.
 - [ ] Review and approve Phases A-C in [Pre-Implementation Plan](docs/pre-implementation-plan.md) before engine or feature implementation.
 
