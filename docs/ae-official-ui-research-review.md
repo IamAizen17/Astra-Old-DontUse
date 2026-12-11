@@ -223,3 +223,39 @@ The existing UI specification should be amended to explicitly include:
 All sources above are Adobe Help Center pages. They are workflow/product documentation, not a binary AEP/FFX file-format specification. The page content should be rechecked when implementing a particular feature because Adobe Help content can change and some features vary by application version.
 
 This review does not establish the internal AEP record layout, complete AE API semantics, or support for any Astra feature. Those require separate format research and engine contracts.
+
+## Additional official UI/UX findings (11 December 2026)
+
+The following research expands the prior Adobe feature inventory with interaction details and platform guidance. The source pages describe current product behavior and platform conventions; they do not establish AEP/FFX serialization or guarantee that Astra can reproduce every behavior.
+
+### Adobe After Effects findings
+
+1. **Contextual Properties panel:** selected-layer controls are surfaced beside the Composition viewer; text and shape layers expose additional controls; properties can be revealed in the Timeline. This supports a two-speed Astra inspector model. [Adobe Properties panel](https://helpx.adobe.com/after-effects/desktop/animate-in-after-effects/animate-using-the-properties-panel/properties-panel.html)
+2. **Layer switches and shy behavior:** Timeline columns include layer switches and transfer controls; layer labels are available; shy layers can be hidden from the Timeline while remaining rendered. Astra must separate timeline filtering from output/render exclusion. [Adobe layer management](https://helpx.adobe.com/after-effects/desktop/work-with-layers/manage-layers/layers.html)
+3. **Workspace persistence and viewer locking:** users can save/reset workspaces, stack/tab panels, resize groups, and lock viewers to a specific item. The ETLAT workflow allows editing one composition while monitoring another. Astra should adapt this as task presets and an explicit pinned-viewer mode, not blindly reproduce floating desktop panels. [Adobe workspaces and viewers](https://helpx.adobe.com/after-effects/desktop/get-started/get-familiar-with-the-interface/workspaces-panels-viewers.html)
+4. **Guide system:** guides can be pixel- or percentage-based, pinned to edges, and individually color controlled. Percentage-based guides are especially relevant to mobile compositions with changing aspect ratios. [Adobe guide management](https://helpx.adobe.com/after-effects/desktop/view-and-preview/preview-video-and-audio/guide-creation-and-management.html)
+5. **Preview configuration:** preview behavior has independent controls for video/audio, overlays, cache-before-playback, range, start position, frame rate, frame skip, resolution, and playhead behavior after stopping. Adobe documents RAM and disk cache markings and interactive update trade-offs. Astra's preview UI should be a profile/configuration model, not a single quality slider. [Adobe previewing](https://helpx.adobe.com/after-effects/desktop/view-and-preview/preview-video-and-audio/previewing.html)
+6. **Keyboard shortcut editor:** Adobe provides a visual shortcut editor and customizable mappings. Astra should have searchable commands, shortcut conflict handling, platform-aware defaults, and reset behavior. [Adobe keyboard shortcuts](https://helpx.adobe.com/after-effects/desktop/get-started/keyboard-shortcuts/keyboard-shortcuts-reference.html)
+
+### Apple platform UX findings
+
+7. **iPad multi-input:** iPad users combine Multi-Touch, keyboard, trackpad/pointing devices, Apple Pencil, and voice. Large displays should expose more useful content and resizable panels rather than merely enlarge phone controls. [Apple Designing for iPadOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ipados)
+8. **Gesture conventions:** familiar gestures should retain familiar meanings; custom gestures should be discoverable and supplementary, not the only path to important actions. Locked/unavailable interactions should communicate why they cannot proceed. [Apple Gestures](https://developer.apple.com/design/human-interface-guidelines/gestures)
+9. **Pointer selection and drag/drop:** iPad pointer input supports productivity workflows; custom views may need explicit band-selection behavior. Pointer input complements rather than replaces touch. [Apple Pointing Devices](https://developer.apple.com/design/human-interface-guidelines/pointing-devices)
+10. **Multitasking and context restoration:** iPad users can use windowed and split contexts. Apps should save and restore their state, and user-initiated work that can finish without input should be designed for background completion where platform APIs allow. [Apple Multitasking](https://developer.apple.com/design/human-interface-guidelines/multitasking)
+11. **Accessibility target sizing:** Apple's guidance lists 44 × 44 pt as the default iOS/iPadOS control size and 28 × 28 pt as the minimum. Astra should target the default for frequent controls, with enlarged hit regions and precision alternatives for dense editing controls. [Apple Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)
+
+### Consequences for Astra
+
+- The editor should expose Quick Properties and a full property Timeline as coordinated views.
+- Timeline rows need explicit switches, labels, filters, and semantic separation of shy/hidden/render-disabled states.
+- Workspace presets, saved layout state, reset, and safe layout migration are now required planning items.
+- Viewer guides, overlays, and preview profiles need their own state models and must not be confused with rendered composition content.
+- Preview configuration and cache feedback need more detail than Auto/Full/1/2/1/4/1/8 resolution choices.
+- Tablet acceptance must cover keyboard, pointer, Pencil, multitasking, drag/drop, and resizable windows.
+- Essential operations must have visible/accessibility/keyboard alternatives to custom gestures.
+- Touch target sizing, scalable text, focus order, and non-color status cues are acceptance criteria, not visual polish.
+
+### Source limits and verification
+
+Adobe pages are current product documentation and may change as the product evolves. Apple HIG pages define platform design guidance rather than Astra implementation APIs. No source in this review proves that a specific feature is implemented in Astra or that the corresponding AEP/FFX records have been decoded. These findings therefore update the UI specification and review gates only.
