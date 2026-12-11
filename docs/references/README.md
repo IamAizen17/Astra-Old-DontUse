@@ -46,3 +46,18 @@ For each new source:
 - Confidence:
 - Astra requirement:
 - Follow-up research:
+
+
+## 5. Visual UI references
+
+These sources contain official Adobe interface screenshots, diagrams, or visual walkthroughs. They are for research and design comparison only. Astra must ship original UI assets and must not redistribute Adobe screenshots or artwork without permission.
+
+- [After Effects Home screen — reference PDF, printed page 38 (PDF page 43)](https://helpx.adobe.com/content/dam/help/en/pdf/after_effects_reference.pdf#page=43) — Home screen hierarchy and project entry points.
+- [After Effects workspace and panels](https://helpx.adobe.com/after-effects/desktop/get-started/get-familiar-with-the-interface/workspaces-panels-viewers.html) — current panel organization, Home navigation, workspace structure, and Learn workspace visuals.
+- [Composition basics](https://helpx.adobe.com/after-effects/desktop/work-with-compositions/composition-settings/composition-basics.html) — composition and timeline concepts, including the viewer, time ruler, current-time indicator, and layer controls.
+- [After Effects timeline work-area markers — reference PDF, printed page 162 (PDF page 167)](https://helpx.adobe.com/content/dam/help/en/pdf/after_effects_reference.pdf#page=167) — ruler, work-area range, playhead, and layer duration bars.
+- [After Effects layer properties — reference PDF, printed pages 198–199](https://helpx.adobe.com/content/dam/help/en/pdf/after_effects_reference.pdf#page=198) — layer hierarchy and expandable property groups.
+- [Get to know the After Effects interface](https://www.adobe.com/learn/after-effects/web/aftereffects-workflow-terminology) — visual walkthrough of the Project, Composition, and Timeline panels.
+- [Preview in real time as you make adjustments](https://www.adobe.com/learn/after-effects/web/uninterrupted-preview) — preview and cache feedback behavior.
+
+For each image captured for future research, record its source URL, product/version, capture date, and the behavior it illustrates. Store local copies only in a research-only directory when permitted; never treat reference screenshots as production assets.
