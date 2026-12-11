@@ -354,3 +354,7 @@ A first read-only Python forensic inspector now exists in the repository:
 It validates the RIFX header and declared extent, parses the top-level big-endian chunk stream with odd-byte padding, inventories LIST type codes, hashes payloads, bounds UTF-8 extraction, and identifies a validated trailing XMP packet. It intentionally does not recursively decode LIST payloads or claim semantic property support.
 
 **Local verification:** 9 unit tests passed. The CLI was also run against the supplied AEP and reported 31 top-level chunks, 10 top-level LIST records, and a 4,673-byte trailing XMP packet. The harness is a structural test tool only; the semantic parser, AEPX reader, FFX reader, and production importer remain unimplemented.
+
+## Sample forensic inventory
+
+The preliminary structural observations for the supplied `Fictic Edit Recreate(1).aep` fixture are recorded separately in [AEP Sample Forensic Inventory](aep-sample-forensic-inventory.md). That document deliberately distinguishes observed chunk identifiers/counts from confirmed semantic meanings. It is a research ledger, not a claim that every property has been decoded.
