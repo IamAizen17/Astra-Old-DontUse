@@ -1,0 +1,163 @@
+# Astra Video Editor Task Ledger
+
+This is the durable implementation queue. Update it whenever work starts, changes scope, becomes blocked, or is verified. Do not mark planned work as complete.
+
+## Current project state
+
+- [x] New repository identified: `IamAizen17/Astra-Video-Editor`.
+- [x] Product renamed to Astra Video Editor.
+- [x] C++20 selected as the only native engine language.
+- [x] Kotlin + Compose Multiplatform selected for shared application UI.
+- [x] Metal selected for Apple GPU rendering.
+- [x] Vulkan preferred on Android, with OpenGL ES fallback based on runtime capability detection.
+- [x] Initial documentation foundation created.
+- [ ] Audit the actual Aether Rendering project/repository and establish exact reusable code inventory.
+- [ ] Audit the existing Aether_Editor rendering subsystem and compare it with the separate Aether Rendering work.
+- [ ] Confirm final portable shader language subset and compilation toolchain.
+- [ ] Confirm package extensions and schema versions before implementation.
+
+**Status note:** The repository was empty when documentation setup began. The docs specify intended architecture; no engine implementation is implied.
+
+## P0: Repository and architecture foundation
+
+- [ ] Inspect all repository content, branches, CI, build settings, and dependency configuration after the initial documentation commit.
+- [ ] Establish monorepo directory structure.
+- [ ] Add CMake/Ninja native build skeleton and compiler/version policy.
+- [ ] Add Kotlin Multiplatform / Compose application skeleton for iOS and Android.
+- [ ] Establish C++/Kotlin bridge contracts for each platform.
+- [ ] Add CI for C++ builds, Kotlin checks, static analysis, and tests.
+- [ ] Add formatting, lint, sanitizers, dependency audit, and secret scanning.
+- [ ] Create architecture decision records for graphics, shader compiler, media stack, AI runtime, and project storage.
+
+Acceptance: clean checkout builds the smallest native library and app shells on CI for supported platform targets; no feature is represented as implemented until a working test proves it.
+
+## P1: Native core and project model
+
+- [ ] Implement typed engine errors, logging, diagnostics, cancellation, and task scheduling.
+- [ ] Implement project, asset, composition, layer, property, effect, and keyframe domain models.
+- [ ] Define rational frame-rate/timebase and integer tick representation.
+- [ ] Define versioned serialization and schema migration policy.
+- [ ] Implement SQLite-backed project database with WAL, foreign keys, transactions, and recovery.
+- [ ] Define `.astraproject` package layout and safe import/export.
+- [ ] Add fuzz tests for project/package parsing and migration tests.
+
+Acceptance: project round-trip, crash-recovery, migration, malformed-input, and data-integrity tests pass.
+
+## P2: Rendering foundation
+
+- [ ] Audit Aether Rendering and Aether_Editor for proven reusable code.
+- [ ] Define renderer abstraction and resource lifetime model.
+- [ ] Implement Metal backend.
+- [ ] Implement Android Vulkan backend with runtime feature detection.
+- [ ] Implement OpenGL ES fallback only for supported Android capabilities.
+- [ ] Define shader language subset, resource bindings, compiler pipeline, and diagnostics.
+- [ ] Implement texture/resource pools, fences, command submission, and GPU memory-pressure handling.
+- [ ] Implement render graph, compositor, transforms, alpha, blend modes, and color management.
+- [ ] Implement preview scheduler, bounded frame cache, cancellation, stale-result rejection, and adaptive preview resolution.
+- [ ] Add deterministic offscreen rendering tests and backend conformance tests.
+
+Acceptance: same test composition renders deterministically within documented tolerances on each supported backend; no resource lifetime violations under stress.
+
+## P3: Media engine
+
+- [ ] Implement media probing and import pipeline.
+- [ ] Integrate VideoToolbox and MediaCodec adapters.
+- [ ] Add software decode fallback with explicit codec/license review.
+- [ ] Implement image, video, audio, and sequence sources.
+- [ ] Implement proxies, thumbnails, waveform generation, and metadata cache.
+- [ ] Implement frame-accurate seeking and timestamp normalization.
+- [ ] Add cancellation, corrupted media, variable frame rate, and memory-pressure tests.
+
+## P4: Composition and timeline
+
+- [ ] Implement composition graph and nested compositions.
+- [ ] Implement layer types: footage, audio, image, text, shape, solid, adjustment, null, camera, light, and precomposition.
+- [ ] Implement layer ordering, parenting, visibility, solo, lock, labels, markers, and work area.
+- [ ] Implement trims, in/out points, stretch, time remap, split, move, reorder, duplicate, and precompose.
+- [ ] Implement masks, track mattes, blending, and adjustment-layer semantics.
+- [ ] Implement timeline zoom/scroll, frame ruler, selection, snapping, multi-select, and touch gestures.
+- [ ] Implement deterministic composition evaluation.
+
+Acceptance: large multi-layer test projects can be edited, saved, reopened, and evaluated without timeline drift or data loss.
+
+## P5: Animation and graph editor
+
+- [ ] Implement typed animatable properties and auto-keyframing.
+- [ ] Implement temporal interpolation: hold, linear, Bezier, and supported ease variants.
+- [ ] Implement spatial interpolation and motion paths.
+- [ ] Implement value graph and speed graph.
+- [ ] Implement Bezier handles with speed/influence semantics where supported.
+- [ ] Implement copy/paste, roving keys, keyframe selection, snapping, and time remapping.
+- [ ] Implement expression evaluation only through a sandboxed, resource-limited runtime.
+- [ ] Implement audio automation and keyframe-aware property editing.
+
+Acceptance: frame-accurate deterministic keyframe evaluation, graph editing, serialization, and interpolation regression tests pass.
+
+## P6: Effects and plugin system
+
+- [ ] Create the versioned `.astraeffect` manifest and package validator.
+- [ ] Define parameter types, defaults, units, ranges, keyframe support, and serialization.
+- [ ] Implement isolated effect discovery/loading so one invalid package cannot disable other effects.
+- [ ] Implement effect stack ordering, enable/disable, bypass, reset, presets, and adjustment layers.
+- [ ] Implement portable shader compiler and backend-specific variants.
+- [ ] Research and implement effects in priority order with reference tests.
+- [ ] Add CPU/GPU parity tests and effect failure isolation tests.
+
+Acceptance: package validation, parameter schema, effect ordering, failure isolation, and representative visual tests pass.
+
+## P7: Masks, shapes, text, 3D and tracking
+
+- [ ] Masks, path editing, feather, expansion, inversion, tracking and animated masks.
+- [ ] Vector shape layer hierarchy, path operators, fills, strokes, gradients and trim paths.
+- [ ] Text engine, typography, paragraph layout, animators and text-on-path.
+- [ ] 3D transforms, cameras, lights, depth, materials and supported import formats.
+- [ ] Motion tracking, stabilization, object tracking, roto/segmentation and matte refinement.
+- [ ] Document unsupported or approximated desktop-only capabilities.
+
+## P8: Audio and export
+
+- [ ] Dedicated audio DSP graph and real-time-safe callback.
+- [ ] Apple and Android audio output adapters.
+- [ ] Audio layer timing, mixing, effects, automation, waveform and synchronization.
+- [ ] Dedicated export scheduler sharing composition semantics with preview.
+- [ ] Hardware encoder capability detection and software fallback.
+- [ ] Render queue, pause/resume/cancel, progress, retry and failure diagnostics.
+- [ ] Export validation for frame count, timestamps, audio sync, color, alpha and metadata.
+
+## P9: AI runtime and AI features
+
+- [ ] Define `.astramodel` package manifest, integrity, provenance and licensing metadata.
+- [ ] Integrate ONNX Runtime with provider negotiation.
+- [ ] Add Core ML and NNAPI acceleration where supported and measured.
+- [ ] Add XNNPACK/CPU fallback and quantized model support.
+- [ ] Implement memory budget, model lifecycle, cancellation and thermal adaptation.
+- [ ] Prioritize segmentation, tracking, rotoscoping, object removal, upscaling and AI-assisted editing.
+- [ ] Add model output validation, privacy controls and offline-first behavior.
+
+## P10: Mobile application UX
+
+- [ ] Home/project browser and project setup.
+- [ ] Composition workspace and preview.
+- [ ] Professional multi-layer timeline.
+- [ ] Property inspector and contextual panels.
+- [ ] Effects browser, stack and parameter inspector.
+- [ ] Graph editor and keyframe workspace.
+- [ ] Media, shape, text, mask, 3D, tracking, audio, AI and export workspaces.
+- [ ] Phone/tablet, portrait/landscape, accessibility and touch-gesture validation.
+
+## P11: Device validation and release
+
+- [ ] Build a repeatable benchmark suite with cold/warm cache scenarios.
+- [ ] Test Infinix Hot 10 Play (4 GB, Helio G25 / PowerVR GE8320) as the low-end baseline, subject to ABI/OS verification.
+- [ ] Test Infinix Note 8i (Helio G80 / Mali-G52 MC2).
+- [ ] Test Samsung Galaxy S8 (Snapdragon 835 / Adreno 540).
+- [ ] Test iPhone 11 (A13, 4 GB).
+- [ ] Validate memory pressure, thermal behavior, background/foreground, interruptions, and long sessions.
+- [ ] Run security, crash, export, and project-recovery audits.
+- [ ] Publish only features that meet documented acceptance criteria.
+
+## Active work item
+
+**Next action:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`.
+
+Do not begin a speculative renderer rewrite before this audit.
