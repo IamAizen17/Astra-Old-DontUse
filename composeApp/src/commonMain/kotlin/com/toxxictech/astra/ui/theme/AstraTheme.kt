@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 internal object AstraColors {
     val Background = Color(0xFF090B0E)
@@ -17,6 +19,31 @@ internal object AstraColors {
     val Blue = Color(0xFF6EA8FE)
     val Orange = Color(0xFFF0AE62)
     val Red = Color(0xFFE47777)
+}
+
+internal object AstraSpacing {
+    val xSmall = 4.dp
+    val small = 8.dp
+    val medium = 12.dp
+    val large = 16.dp
+    val xLarge = 20.dp
+    val xxLarge = 28.dp
+    val xxxLarge = 32.dp
+}
+
+internal object AstraCorners {
+    val small = 8.dp
+    val medium = 12.dp
+    val large = 16.dp
+    val panel = 18.dp
+}
+
+internal object AstraTypeScale {
+    val micro = 10.sp
+    val caption = 12.sp
+    val body = 14.sp
+    val section = 15.sp
+    val title = 25.sp
 }
 
 private val AstraDarkScheme = darkColorScheme(
