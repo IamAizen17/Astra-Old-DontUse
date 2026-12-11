@@ -3,8 +3,10 @@ package com.toxxictech.astra.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import com.toxxictech.astra.ui.components.AstraPage
 import com.toxxictech.astra.ui.components.SectionHeading
 import com.toxxictech.astra.ui.components.SurfaceCard
 import com.toxxictech.astra.ui.model.CompositionSettings
+import com.toxxictech.astra.ui.model.validate
 import com.toxxictech.astra.ui.theme.AstraColors
 
 @Composable
@@ -31,14 +34,22 @@ fun NewCompositionScreen(
     var height by remember { mutableStateOf("1080") }
     var fps by remember { mutableStateOf("30") }
     var duration by remember { mutableStateOf("30") }
-    val valid = name.isNotBlank() && (width.toIntOrNull() ?: 0) in 1..8192 &&
-        (height.toIntOrNull() ?: 0) in 1..8192 &&
-        (fps.toIntOrNull() ?: 0) in 1..120 && (duration.toIntOrNull() ?: 0) in 1..3600
+    val settings = CompositionSettings(
+        name = name.trim(),
+        preset = preset,
+        width = width.toIntOrNull() ?: 0,
+        height = height.toIntOrNull() ?: 0,
+        frameRate = fps.toIntOrNull() ?: 0,
+        durationSeconds = duration.toIntOrNull() ?: 0
+    )
+    val validation = settings.validate()
 
     AstraPage("New composition", "DEFINE YOUR CANVAS", actions = {
         AstraButton("Back", onBack, primary = false)
     }) {
-        Column(Modifier.fillMaxWidth().weight(1f)) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+        ) {
             Text("Composition name", color = AstraColors.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(7.dp))
             InputField(name, { name = it })
@@ -48,20 +59,20 @@ fun NewCompositionScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     listOf(CompositionPreset.LANDSCAPE, CompositionPreset.PORTRAIT),
-                    listOf(CompositionPreset.SOCIAL, CompositionPreset.SQUARE, CompositionPreset.CLASSIC)
+                    listOf(CompositionPreset.SOCIAL, CompositionPreset.SQUARE, CompositionPreset.CLASSIC),
+                    listOf(CompositionPreset.CUSTOM)
                 ).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { item ->
-                            PresetChip(
-                                item.label,
-                                selected = preset == item,
-                                modifier = Modifier.weight(1f)
-                            ) {
+                            PresetChip(item.label, selected = preset == item, modifier = Modifier.weight(1f)) {
                                 preset = item
-                                width = item.width.toString()
-                                height = item.height.toString()
+                                if (item != CompositionPreset.CUSTOM) {
+                                    width = item.width.toString()
+                                    height = item.height.toString()
+                                }
                             }
                         }
+                        if (row.size == 1) Spacer(Modifier.weight(2f))
                     }
                 }
             }
@@ -69,29 +80,26 @@ fun NewCompositionScreen(
             SectionHeading("Dimensions")
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FieldColumn("Width", width, { width = it }, Modifier.weight(1f))
-                FieldColumn("Height", height, { height = it }, Modifier.weight(1f))
+                FieldColumn("Width", width, { width = it; preset = CompositionPreset.CUSTOM }, Modifier.weight(1f))
+                FieldColumn("Height", height, { height = it; preset = CompositionPreset.CUSTOM }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FieldColumn("Frame rate", fps, { fps = it }, Modifier.weight(1f))
                 FieldColumn("Duration (sec)", duration, { duration = it }, Modifier.weight(1f))
             }
-            Spacer(Modifier.weight(1f))
+            if (validation != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(validation, color = AstraColors.Red, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(18.dp))
             AstraButton(
                 "Create composition",
-                onClick = {
-                    onCreate(
-                        CompositionSettings(
-                            name.trim(), preset, width.toInt(), height.toInt(),
-                            fps.toInt(), duration.toInt()
-                        )
-                    )
-                },
+                onClick = { onCreate(settings) },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = valid
+                enabled = validation == null
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -123,10 +131,7 @@ private fun InputField(
                 if (!numeric || candidate.all { it.isDigit() }) onValueChange(candidate)
             },
             singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(
-                color = AstraColors.Text,
-                fontSize = 14.sp
-            ),
+            textStyle = androidx.compose.ui.text.TextStyle(color = AstraColors.Text, fontSize = 14.sp),
             cursorBrush = SolidColor(AstraColors.Accent),
             modifier = Modifier.fillMaxWidth()
         )
