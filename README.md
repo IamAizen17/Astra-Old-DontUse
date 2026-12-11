@@ -55,6 +55,12 @@ See [Architecture](docs/architecture.md), [Design](docs/design.md), and [Researc
 - `docs/references/README.md`: primary sources, community research, and reference provenance.
 - `docs/thoughts-and-future-plans.md`: proposals and deferred ideas, clearly separated from commitments.
 
+## Mobile release workflow
+
+The combined [Mobile Release workflow](.github/workflows/mobile-release.yml) is manually triggered from GitHub Actions. It builds a signed Android APK and signed iOS IPA, then publishes both together in one GitHub Release with a combined ZIP and SHA-256 checksum.
+
+The workflow is a scaffold until the Android Gradle project, iOS Xcode app target, and signing configuration are added. Required repository secrets and setup instructions are documented in [Release Workflows](docs/release-workflows.md). No release is produced automatically on push.
+
 ## Development
 
 The repository is being established. Build instructions will be updated when the actual build files and toolchain are committed. Do not invent successful build or test commands.
