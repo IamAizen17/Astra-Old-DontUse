@@ -4,7 +4,7 @@ Astra is a mobile-first, professional motion-graphics, compositing, animation, a
 
 Astra is an independent implementation. We study public documentation, publicly accessible community discussions, observable workflows, and user needs. We implement original code, original assets, and our own mobile interaction model. Functional parity does not authorize copying Adobe source code, proprietary assets, trademarks, or protected artwork.
 
-> **Project status:** Architecture and documentation foundation. A feature is not implemented merely because it appears in this specification.
+> **Project status:** Initial modular Compose UI and mobile build workflows are committed. The first clean CI validation is in progress. The native editing/rendering engine and project persistence are not implemented; a feature is not implemented merely because it appears in the specification.
 
 ## Product goals
 
@@ -58,14 +58,15 @@ Development follows a planning-first sequence: [AEP/FFX compatibility research](
 - `docs/bugs-and-limitations.md`: active defects, limitations, root causes, fixes, and regression tests.
 - `docs/references/README.md`: primary sources, community research, and reference provenance.
 - `docs/thoughts-and-future-plans.md`: proposals and deferred ideas, clearly separated from commitments.
+- `docs/ui-module-architecture.md`: Compose module boundaries, state ownership, extension rules, and current implementation scope.
 
 ## Mobile release workflow
 
-The combined [Mobile Release workflow](.github/workflows/mobile-release.yml) is manually triggered from GitHub Actions and is intended to publish the Android APK and iOS IPA together in one GitHub Release with a combined ZIP and SHA-256 checksum. The current workflow is still a scaffold and must be reconciled with the agreed release format: signed Android APK plus unsigned iOS IPA. The iOS artifact must not require Apple signing certificates or provisioning profiles. The workflow is not verified against real app targets. See [Release Workflows](docs/release-workflows.md) and the [Pre-Implementation Plan](docs/pre-implementation-plan.md). No release is produced automatically on push.
+The manually triggered [Mobile Release workflow](.github/workflows/mobile-release.yml) builds a signed Android APK and an unsigned iOS IPA, verifies/package-checks each artifact, creates one combined ZIP and SHA-256 checksums, and publishes both platforms in one GitHub Release. Android signing requires the four documented keystore secrets. The iOS build requires no Apple signing credentials; the resulting IPA must be signed later before installation. The separate [Mobile Build Validation workflow](.github/workflows/mobile-ci.yml) runs on pushes to main and pull requests. First clean-run verification is pending. See [Release Workflows](docs/release-workflows.md).
 
 ## Development
 
-The repository is being established. Build instructions will be updated when the actual build files and toolchain are committed. Do not invent successful build or test commands.
+Gradle is provisioned in CI at version 8.13 with Java 17. The repository does not currently check in a Gradle wrapper. For Android validation, run `gradle :composeApp:testDebugUnitTest :androidApp:assembleDebug`. The iOS project is generated with XcodeGen from `iosApp/project.yml`; use the commands in the mobile CI workflow. These commands are configured but remain unverified until the first clean CI jobs pass.
 
 Expected native build direction:
 
