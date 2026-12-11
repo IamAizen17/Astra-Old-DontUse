@@ -219,3 +219,12 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 **Sequence:** Complete Phase A research and Phase B UI review, then Phase C engine/data contracts. Do not begin feature or engine implementation until Phases A-C are reviewed and approved.
 
 **Later, before renderer implementation:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`. Do not begin a speculative renderer rewrite before this audit.
+
+## UI/UX research update (11 December 2026)
+
+- [x] Extend the UI/UX specification with contextual Properties vs full Timeline, layer switches/labels/shy semantics, workspace persistence and viewer locking, guide/overlay behavior, preview profiles/cache states, keyboard command discovery, iPad multi-input, multitasking, gesture alternatives, and accessibility sizing.
+- [x] Extend the AE-to-Astra interaction matrix with the newly researched workflows and platform requirements.
+- [x] Record Adobe Help Center and Apple Human Interface Guidelines sources and limitations in the official UI research review.
+- [ ] Review and approve the expanded UI/UX requirements; research documentation is not product approval.
+- [ ] Convert approved requirements into component, interaction-state, and UI-to-engine contracts.
+- [ ] Keep real editing operations, preview/cache semantics, import compatibility, and export guarantees gated on Phase A evidence and Phase C engine contracts.
