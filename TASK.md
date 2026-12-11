@@ -18,6 +18,21 @@ This is the durable implementation queue. Update it whenever work starts, change
 
 **Status note:** The repository was empty when documentation setup began. The docs specify intended architecture; no engine implementation is implied.
 
+## P0: Research-first planning
+
+- [ ] Research AEP binary RIFX chunk structure, versions, endianness, chunk ordering, and unknown-data preservation.
+- [ ] Research AEPX XML and opaque/binary payload mapping.
+- [ ] Research FFX independently: property/effect/keyframe/expression records and AE-version differences.
+- [ ] Receive and analyze the user's real AEP sample; retain its original bytes and hash as a controlled fixture.
+- [ ] Build minimal AEP fixture matrix and record parser confidence/coverage per construct.
+- [ ] Research AE project, composition, layer, transform, parenting, precomposition, keyframe, graph, expression, effect, mask, matte, shape, text, 3D, audio, color, preview, cache, proxy, and export behavior.
+- [ ] Complete the AEP/FFX canonical model, parser architecture, lossless preservation, security, and compatibility-report specifications.
+- [ ] Complete the full Astra UI screen inventory, navigation, import/recovery flows, interaction maps, and phone/tablet responsive behavior.
+- [ ] Complete engine/data contracts, module specifications, ADRs, and test plans.
+- [ ] Review and approve Phases A-C in [Pre-Implementation Plan](docs/pre-implementation-plan.md) before engine or feature implementation.
+
+**Acceptance:** research evidence and sample analysis are documented; UI and engine specifications are reviewed; no feature coding begins before planning sign-off.
+
 ## P0: Repository and architecture foundation
 
 - [ ] Inspect all repository content, branches, CI, build settings, and dependency configuration after the initial documentation commit.
@@ -193,6 +208,6 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 ## Active work item
 
-**Next action:** Complete Gate 0 from [Pre-Implementation Plan](docs/pre-implementation-plan.md): verify the repository/build state, add minimal C++20 and Kotlin Multiplatform app shells, prove the C++ bridge and platform graphics initialization, and establish CI. In parallel, freeze the core timebase, project, composition, property, persistence, and command/undo contracts with tests.
+**Next action:** Complete Phase A research. Wait for the user's AEP sample, inspect it as a controlled fixture, and expand the AEP/FFX research and compatibility matrix. Then complete Phase B UI/UX and Phase C engine specifications. Do not begin engine implementation yet.
 
-**Before renderer implementation:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`. Do not begin a speculative renderer rewrite before this audit.
+**Later, before renderer implementation:** Audit the actual Aether Rendering codebase and the existing Aether_Editor rendering subsystem. Record repository identity, commit/ref, source paths, dependencies, licenses, test evidence, portability, and a reuse/port/rewrite decision for each component in `docs/rendering-reuse.md`. Do not begin a speculative renderer rewrite before this audit.
