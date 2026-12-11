@@ -93,6 +93,20 @@ jobs:
           fi
           xcodegen --version
 
+      - name: Select Xcode with the iOS 26 SDK required by Compose Multiplatform
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | tail -n 1 || true)"
+          if [[ -z "$xcode" ]]; then
+            echo "::error::Compose Multiplatform 1.11.1 requires the iOS 26 SDK. No Xcode 26 installation was found."
+            ls -d /Applications/Xcode*.app >&2 || true
+            exit 1
+          fi
+          sudo xcode-select --switch "$xcode/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
       - name: Prepare and validate iOS app icon
         run: bash scripts/ios/prepare-app-icon.sh
 
