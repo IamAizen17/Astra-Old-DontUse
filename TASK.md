@@ -25,7 +25,7 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [ ] Research FFX independently: property/effect/keyframe/expression records and AE-version differences.
 - [x] Receive the user's real AEP sample and record a read-only structural baseline plus SHA-256; semantic analysis and controlled fixture matrix remain open.
 - [ ] Build minimal AEP fixture matrix and record parser confidence/coverage per construct.
-- [ ] Build a read-only forensic test-parser harness with deterministic JSON output, bounded parsing, golden fixtures, malformed-input tests, and fuzz tests.
+- [x] Build the first read-only AEP structural-inspector harness with deterministic JSON output, bounded top-level parsing, and malformed-input unit tests. Recursive LIST grammars, fuzzing, AEPX, FFX, and semantic coverage remain open.
 - [ ] Research AE project, composition, layer, transform, parenting, precomposition, keyframe, graph, expression, effect, mask, matte, shape, text, 3D, audio, color, preview, cache, proxy, and export behavior.
 - [ ] Complete the AEP/FFX canonical model, parser architecture, lossless preservation, security, and compatibility-report specifications.
 - [ ] Complete the full Astra UI screen inventory, navigation, import/recovery flows, interaction maps, and phone/tablet responsive behavior.
