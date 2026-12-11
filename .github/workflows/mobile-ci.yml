@@ -57,6 +57,7 @@ jobs:
           gradle --no-daemon --stacktrace :androidApp:assembleRelease
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           "$BUILD_TOOLS/apksigner" verify --verbose androidApp/build/outputs/apk/release/androidApp-release.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose androidApp/build/outputs/apk/debug/androidApp-debug.apk
           rm -f "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH"
 
       - name: Upload debug APK
