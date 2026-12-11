@@ -65,8 +65,8 @@ fun TimelineLayerRow(
 private fun layerColor(kind: LayerKind): Color = when (kind) {
     LayerKind.FOOTAGE -> AstraColors.Blue
     LayerKind.TEXT -> AstraColors.Accent
-    LayerKind.SHAPE -> Color(0xFFD5A4FF)
-    LayerKind.SOLID -> Color(0xFFE5B36C)
+    LayerKind.SHAPE -> Color(0xFFC9A66B)
+    LayerKind.SOLID -> Color(0xFFB7C0CA)
     LayerKind.AUDIO -> Color(0xFF70C88B)
     LayerKind.ADJUSTMENT -> Color(0xFFE18A8A)
 }
