@@ -26,7 +26,7 @@ Astra is an independent implementation. We study public documentation, publicly 
 | Shader authoring | Defined portable GLSL subset; backend-specific compilation and validation |
 | Apple media | VideoToolbox, Core Audio / AVAudioEngine adapters, Core ML where appropriate |
 | Android media | MediaCodec, Oboe, NNAPI where appropriate |
-| AI inference | ONNX Runtime with runtime provider selection and CPU fallback |
+| AI inference | GPU/accelerator first, validated CPU/XNNPACK fallback, adaptive AI capability tiers |
 | Persistence | SQLite + versioned project package |
 | Project package | `.astraproject` (proposed; do not assume compatibility until format is implemented) |
 | Effect package | `.astraeffect` (proposed; versioned schema) |
