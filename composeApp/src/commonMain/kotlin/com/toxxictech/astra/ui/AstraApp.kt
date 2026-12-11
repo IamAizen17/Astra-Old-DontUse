@@ -1,15 +1,18 @@
 package com.toxxictech.astra.ui
 
 import androidx.compose.runtime.*
+import com.toxxictech.astra.ui.components.AstraDestination
 import com.toxxictech.astra.ui.model.CompositionSettings
 import com.toxxictech.astra.ui.model.EditorLayer
 import com.toxxictech.astra.ui.model.LayerKind
+import com.toxxictech.astra.ui.screens.AssetsScreen
 import com.toxxictech.astra.ui.screens.EditorScreen
 import com.toxxictech.astra.ui.screens.HomeScreen
 import com.toxxictech.astra.ui.screens.NewCompositionScreen
+import com.toxxictech.astra.ui.screens.SettingsScreen
 import com.toxxictech.astra.ui.theme.AstraTheme
 
-private enum class AppRoute { HOME, NEW_COMPOSITION, EDITOR }
+private enum class AppRoute { HOME, ASSETS, SETTINGS, NEW_COMPOSITION, EDITOR }
 
 @Composable
 fun AstraApp() {
@@ -19,13 +22,24 @@ fun AstraApp() {
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
     var hasComposition by remember { mutableStateOf(false) }
 
+    val navigate: (AstraDestination) -> Unit = { destination ->
+        route = when (destination) {
+            AstraDestination.HOME -> AppRoute.HOME
+            AstraDestination.ASSETS -> AppRoute.ASSETS
+            AstraDestination.SETTINGS -> AppRoute.SETTINGS
+        }
+    }
+
     AstraTheme {
         when (route) {
             AppRoute.HOME -> HomeScreen(
                 recentComposition = composition.takeIf { hasComposition },
                 onCreateComposition = { route = AppRoute.NEW_COMPOSITION },
-                onOpenRecent = { route = AppRoute.EDITOR }
+                onOpenRecent = { route = AppRoute.EDITOR },
+                onNavigate = navigate
             )
+            AppRoute.ASSETS -> AssetsScreen(onNavigate = navigate)
+            AppRoute.SETTINGS -> SettingsScreen(onNavigate = navigate)
             AppRoute.NEW_COMPOSITION -> NewCompositionScreen(
                 onBack = { route = AppRoute.HOME },
                 onCreate = {

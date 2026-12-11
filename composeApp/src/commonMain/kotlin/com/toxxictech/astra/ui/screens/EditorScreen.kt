@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toxxictech.astra.ui.components.AstraButton
@@ -11,6 +12,7 @@ import com.toxxictech.astra.ui.components.AstraPage
 import com.toxxictech.astra.ui.components.CompositionViewer
 import com.toxxictech.astra.ui.components.EditorTransport
 import com.toxxictech.astra.ui.components.LayerTypePicker
+import com.toxxictech.astra.ui.components.StatusLabel
 import com.toxxictech.astra.ui.components.TimelinePanel
 import com.toxxictech.astra.ui.model.CompositionSettings
 import com.toxxictech.astra.ui.model.EditorLayer
@@ -32,61 +34,54 @@ fun EditorScreen(
     AstraPage(
         title = composition.name,
         subtitle = "${composition.width} × ${composition.height}  ·  ${composition.frameRate} FPS",
-        actions = { AstraButton("Exit", onBack, primary = false) }
+        actions = { AstraButton("Close", onBack, primary = false) }
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.weight(1f)) {
             if (maxWidth >= 720.dp) {
-                Row(
-                    Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Column(Modifier.weight(1.15f).fillMaxHeight()) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.weight(1.12f).fillMaxHeight()) {
                         CompositionViewer(composition, Modifier.weight(1f))
-                        Spacer(Modifier.height(12.dp))
-                        EditorTransport(
-                            onToggleLayerPicker = { showAddMenu = !showAddMenu }
-                        )
+                        Spacer(Modifier.height(10.dp))
+                        EditorTransport(onToggleLayerPicker = { showAddMenu = !showAddMenu })
+                        if (showAddMenu) {
+                            Spacer(Modifier.height(9.dp))
+                            LayerTypePicker(onAddLayer = {
+                                onAddLayer(it)
+                                showAddMenu = false
+                            })
+                        }
                     }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
-                        if (showAddMenu) {
-                            LayerTypePicker(
-                                onAddLayer = {
-                                    onAddLayer(it)
-                                    showAddMenu = false
-                                }
-                            )
-                            Spacer(Modifier.height(10.dp))
-                        }
                         TimelinePanel(
+                            compositionName = composition.name,
+                            durationSeconds = composition.durationSeconds,
                             layers = layers,
                             selectedLayerId = selectedLayerId,
                             onSelectLayer = onSelectLayer,
                             modifier = Modifier.weight(1f)
                         )
                         if (selectedLayer != null) {
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(10.dp))
                             SelectedLayerStatus(selectedLayer.name)
                         }
                     }
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    CompositionViewer(composition, Modifier.weight(0.9f))
-                    Spacer(Modifier.height(10.dp))
-                    EditorTransport(
-                        onToggleLayerPicker = { showAddMenu = !showAddMenu }
-                    )
+                    CompositionViewer(composition, Modifier.weight(0.92f))
+                    Spacer(Modifier.height(9.dp))
+                    EditorTransport(onToggleLayerPicker = { showAddMenu = !showAddMenu })
                     if (showAddMenu) {
                         Spacer(Modifier.height(8.dp))
-                        LayerTypePicker(
-                            onAddLayer = {
-                                onAddLayer(it)
-                                showAddMenu = false
-                            }
-                        )
+                        LayerTypePicker(onAddLayer = {
+                            onAddLayer(it)
+                            showAddMenu = false
+                        })
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(11.dp))
                     TimelinePanel(
+                        compositionName = composition.name,
+                        durationSeconds = composition.durationSeconds,
                         layers = layers,
                         selectedLayerId = selectedLayerId,
                         onSelectLayer = onSelectLayer,
@@ -104,9 +99,11 @@ fun EditorScreen(
 
 @Composable
 private fun SelectedLayerStatus(name: String) {
-    Text(
-        "Selected: $name  ·  Inspector integration pending.",
-        color = AstraColors.Muted,
-        fontSize = 10.sp
-    )
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("SELECTED", color = AstraColors.AccentBright, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
+        Text(name, color = AstraColors.Text, fontSize = 11.sp, maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        StatusLabel("INSPECTOR PENDING")
+    }
 }
