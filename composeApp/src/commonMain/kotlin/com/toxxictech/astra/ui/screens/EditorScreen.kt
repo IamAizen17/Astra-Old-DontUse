@@ -23,7 +23,9 @@ fun EditorScreen(
     onBack: () -> Unit,
     onSelectLayer: (String?) -> Unit,
     onAddLayer: (LayerKind) -> Unit,
-    onRenameLayer: (String, String) -> Unit
+    onRenameLayer: (String, String) -> Unit,
+    onToggleLayer: (String) -> Unit,
+    onDeleteLayer: (String) -> Unit
 ) {
     var showAddMenu by remember { mutableStateOf(false) }
     val selectedLayer = layers.firstOrNull { it.id == selectedLayerId }
@@ -61,7 +63,9 @@ fun EditorScreen(
                             Spacer(Modifier.height(10.dp))
                             LayerInspectorPanel(
                                 layer = selectedLayer,
-                                onRename = { onRenameLayer(selectedLayer.id, it) }
+                                onRename = { onRenameLayer(selectedLayer.id, it) },
+                                onToggleEnabled = { onToggleLayer(selectedLayer.id) },
+                                onDelete = { onDeleteLayer(selectedLayer.id) }
                             )
                         }
                     }
@@ -91,7 +95,9 @@ fun EditorScreen(
                         Spacer(Modifier.height(8.dp))
                         LayerInspectorPanel(
                             layer = selectedLayer,
-                            onRename = { onRenameLayer(selectedLayer.id, it) }
+                            onRename = { onRenameLayer(selectedLayer.id, it) },
+                                onToggleEnabled = { onToggleLayer(selectedLayer.id) },
+                                onDelete = { onDeleteLayer(selectedLayer.id) }
                         )
                     }
                 }

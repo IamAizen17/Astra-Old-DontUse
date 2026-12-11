@@ -336,3 +336,15 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Complete final source/workflow audit and update defect status only after green CI evidence.
 
 **Evidence:** Workflow run `48872626804` passed Android unit tests, debug/release APK assembly and `apksigner` checks. Its iOS job failed only at final link with `_OBJC_CLASS_$_UIViewLayoutRegion` after XcodeGen and AppIcon validation had passed. The runner used Xcode 16.4 / iOS 18.5 SDK; the project uses Compose Multiplatform 1.11.1. The workflow now chooses Xcode 26, which provides the required iOS 26 SDK.
+
+
+## Session layer management increment (11 December 2026)
+
+- [x] Add explicit enable/disable controls to the selected-layer inspector.
+- [x] Add a confirmation step before deleting a layer from the active session.
+- [x] Move layer enable/disable and removal into pure, independently testable model operations.
+- [x] Replace list-size-derived layer IDs with a monotonic session counter to prevent duplicate IDs after deletion.
+- [x] Add common unit tests for layer toggling, deletion, and unknown-ID no-op behavior.
+- [ ] Verify Android and iOS compilation plus the complete common unit-test suite on CI.
+
+**Scope:** Layer operations update only the current in-memory UI session. They do not claim project persistence, renderer visibility, or undo/redo support.

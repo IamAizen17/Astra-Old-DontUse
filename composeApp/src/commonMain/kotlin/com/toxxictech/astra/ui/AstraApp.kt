@@ -5,6 +5,8 @@ import com.toxxictech.astra.ui.components.AstraDestination
 import com.toxxictech.astra.ui.model.CompositionSettings
 import com.toxxictech.astra.ui.model.EditorLayer
 import com.toxxictech.astra.ui.model.LayerKind
+import com.toxxictech.astra.ui.model.removeLayer
+import com.toxxictech.astra.ui.model.toggleLayerEnabled
 import com.toxxictech.astra.ui.screens.AssetsScreen
 import com.toxxictech.astra.ui.screens.EditorScreen
 import com.toxxictech.astra.ui.screens.HomeScreen
@@ -21,6 +23,7 @@ fun AstraApp() {
     var composition by remember { mutableStateOf(CompositionSettings()) }
     var layers by remember { mutableStateOf(emptyList<EditorLayer>()) }
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
+    var nextLayerId by remember { mutableStateOf(1) }
     var hasComposition by remember { mutableStateOf(false) }
 
     val navigate: (AstraDestination) -> Unit = { destination ->
@@ -67,12 +70,18 @@ fun AstraApp() {
                 onRenameLayer = { id, name ->
                     layers = layers.map { layer -> if (layer.id == id) layer.copy(name = name) else layer }
                 },
+                onToggleLayer = { id -> layers = layers.toggleLayerEnabled(id) },
+                onDeleteLayer = { id ->
+                    layers = layers.removeLayer(id)
+                    if (selectedLayerId == id) selectedLayerId = null
+                },
                 onAddLayer = { kind ->
                     val layer = EditorLayer(
-                        id = "layer-${layers.size + 1}",
+                        id = "layer-$nextLayerId",
                         name = "${kind.label} ${layers.count { it.kind == kind } + 1}",
                         kind = kind
                     )
+                    nextLayerId += 1
                     layers = listOf(layer) + layers
                     selectedLayerId = layer.id
                 }
