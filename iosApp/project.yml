@@ -1,0 +1,27 @@
+name: Astra
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.astra
+    FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+    OTHER_LDFLAGS: "$(inherited) -framework ComposeApp"
+targets:
+  Astra:
+    type: application
+    platform: iOS
+    sources:
+      - path: iosApp
+    info:
+      path: iosApp/Info.plist
+    preBuildScripts:
+      - name: Build Compose Multiplatform framework
+        script: |
+          set -euo pipefail
+          cd "$SRCROOT/.."
+          gradle :composeApp:embedAndSignAppleFrameworkForXcode
