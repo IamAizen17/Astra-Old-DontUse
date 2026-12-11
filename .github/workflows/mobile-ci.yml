@@ -46,6 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'rm -f "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH"' EXIT
           keytool -genkeypair -v \
             -keystore "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH" \
             -storepass "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PASSWORD" \
