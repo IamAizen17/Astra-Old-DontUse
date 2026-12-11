@@ -503,3 +503,5 @@ The screen inventory, navigation map, AEP/AEPX/FFX import flows, compatibility r
 The detailed specification is a draft. AEP/FFX-dependent behavior remains gated by Phase A research, and implementation remains gated by review and approval of Phases A-C.
 
 The feature-by-feature mapping from After Effects concepts to Astra entry points, controls, mobile adaptations, states, and research dependencies is maintained in [AE-to-Astra UI Interaction Matrix](ae-to-astra-ui-matrix.md).
+
+Official Adobe workflow research and the resulting UI readiness boundary are documented in [After Effects Official UI Research Review](ae-official-ui-research-review.md). It identifies additional property/timeline, graph, asset/proxy, text animator, matte, render queue, color, workspace, and project portability requirements.
