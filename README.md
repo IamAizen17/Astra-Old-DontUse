@@ -1,0 +1,84 @@
+# Astra Video Editor
+
+Astra is a mobile-first, professional motion-graphics, compositing, animation, and video-editing application. Its product ambition is broad functional parity with the workflows and capabilities of Adobe After Effects, redesigned for touch-first iPhone, iPad, and Android devices.
+
+Astra is an independent implementation. We study public documentation, publicly accessible community discussions, observable workflows, and user needs. We implement original code, original assets, and our own mobile interaction model. Functional parity does not authorize copying Adobe source code, proprietary assets, trademarks, or protected artwork.
+
+> **Project status:** Architecture and documentation foundation. A feature is not implemented merely because it appears in this specification.
+
+## Product goals
+
+- Professional composition-based editing, not only a conventional clip timeline.
+- Multi-layer compositing, nested compositions, precompositions, masks, mattes, shapes, text, 3D scenes, effects, animation, audio, and export.
+- A touch-first interface with a professional timeline, property inspector, effect stack, and graph editor.
+- Responsive playback and predictable export on supported mobile hardware.
+- A modular native engine that can later support desktop front ends without rewriting project semantics.
+
+## Technology baseline
+
+| Area | Decision |
+|---|---|
+| Native engine | C++20 |
+| Native build | CMake + Ninja |
+| Shared application UI | Kotlin + Compose Multiplatform |
+| Apple GPU | Metal |
+| Android GPU | Vulkan preferred, OpenGL ES fallback |
+| Shader authoring | Defined portable GLSL subset; backend-specific compilation and validation |
+| Apple media | VideoToolbox, Core Audio / AVAudioEngine adapters, Core ML where appropriate |
+| Android media | MediaCodec, Oboe, NNAPI where appropriate |
+| AI inference | ONNX Runtime with runtime provider selection and CPU fallback |
+| Persistence | SQLite + versioned project package |
+| Project package | `.astraproject` (proposed; do not assume compatibility until format is implemented) |
+| Effect package | `.astraeffect` (proposed; versioned schema) |
+| Model package | `.astramodel` (proposed; signed/verified manifest and weights) |
+
+See [Architecture](docs/architecture.md), [Design](docs/design.md), and [Research](docs/research.md).
+
+## Platform targets
+
+- iOS/iPadOS 16.0 minimum.
+- Android 9 / API 28 minimum.
+- 64-bit devices are the initial target. Confirm OS ABI and actual device support rather than inferring it from the processor.
+- Desktop is a future target. Keep core project, timeline, effect, and render-graph semantics platform-independent.
+
+## Repository map
+
+- `AGENT.md`: mandatory contributor and AI-agent operating contract.
+- `TASK.md`: durable task queue, milestones, acceptance criteria, and verified status.
+- `docs/architecture.md`: system architecture and module boundaries.
+- `docs/design.md`: product, workspace, and interaction specification.
+- `docs/research.md`: After Effects workflow and feature research index.
+- `docs/effects-research.md`: effect catalogue and per-effect implementation research.
+- `docs/ai-research.md`: AI capabilities, models, runtimes, and safety/performance research.
+- `docs/rendering-reuse.md`: audit and migration plan for reusable Aether Rendering work.
+- `docs/bugs-and-limitations.md`: active defects, limitations, root causes, fixes, and regression tests.
+- `docs/references/README.md`: primary sources, community research, and reference provenance.
+- `docs/thoughts-and-future-plans.md`: proposals and deferred ideas, clearly separated from commitments.
+
+## Development
+
+The repository is being established. Build instructions will be updated when the actual build files and toolchain are committed. Do not invent successful build or test commands.
+
+Expected native build direction:
+
+```sh
+cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+These commands are a target convention, not a claim that the build system currently exists.
+
+## Project rules
+
+1. Read `AGENT.md` and `TASK.md` before making changes.
+2. Inspect the actual repository and build configuration before coding.
+3. Keep planned, implemented, and verified states distinct.
+4. Preserve user work and never overwrite unrelated changes.
+5. Every bug fix requires a root-cause explanation and regression coverage where practical.
+6. Update the task ledger and relevant documentation with each meaningful change.
+7. Do not claim performance, parity, compatibility, or test success without evidence.
+
+## Product references
+
+Start with [Adobe's After Effects user guide](https://helpx.adobe.com/after-effects/desktop.html), [After Effects community](https://community.adobe.com/after-effects-526), and the curated [reference index](docs/references/README.md).
