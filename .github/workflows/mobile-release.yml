@@ -178,6 +178,10 @@ jobs:
             echo "::error::Release tag must be 1-64 characters and contain only letters, numbers, dots, underscores, or hyphens."
             exit 1
           }
+          if git ls-remote --exit-code --tags origin "refs/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "::error::Release tag $RELEASE_TAG already exists. Choose a new tag to avoid overwriting an existing release."
+            exit 1
+          fi
 
       - name: Download Android APK
         uses: actions/download-artifact@v4
