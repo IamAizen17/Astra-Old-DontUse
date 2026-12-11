@@ -34,7 +34,7 @@ Astra is an independent implementation. We study public documentation, publicly 
 | Effect package | `.astraeffect` (proposed; versioned schema) |
 | Model package | `.astramodel` (proposed; signed/verified manifest and weights) |
 
-See [Architecture](docs/architecture.md), [Design](docs/design.md), [Research](docs/research.md), and the [Pre-Implementation Plan](docs/pre-implementation-plan.md) for the AE behavior comparison, core contracts, release scope, and implementation gates.
+Development follows a planning-first sequence: [AEP/FFX compatibility research](docs/aep-ffx-compatibility-research.md) and broader [AE feature research](docs/research.md), then complete [UI/UX planning](docs/design.md), then [engine specifications](docs/architecture.md) and platform implementation readiness. See the [Pre-Implementation Plan](docs/pre-implementation-plan.md) for the gates. Engine implementation is intentionally deferred until the research and design are reviewed.
 
 ## Platform targets
 
@@ -50,6 +50,8 @@ See [Architecture](docs/architecture.md), [Design](docs/design.md), [Research](d
 - `docs/architecture.md`: system architecture and module boundaries.
 - `docs/design.md`: product, workspace, and interaction specification.
 - `docs/research.md`: After Effects workflow and feature research index.
+- `docs/aep-ffx-compatibility-research.md`: AEP/AEPX/FFX format research, parser architecture, sample fixture plan, and compatibility tiers.
+- `docs/pre-implementation-plan.md`: planning-first sequence, AE behavior comparison, UI/engine contracts, and implementation gates.
 - `docs/effects-research.md`: effect catalogue and per-effect implementation research.
 - `docs/ai-research.md`: AI capabilities, models, runtimes, and safety/performance research.
 - `docs/rendering-reuse.md`: audit and migration plan for reusable Aether Rendering work.
