@@ -16,7 +16,7 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [ ] Confirm final portable shader language subset and compilation toolchain.
 - [ ] Confirm package extensions and schema versions before implementation.
 
-**Status note:** The repository was empty when documentation setup began. The docs specify intended architecture; no engine implementation is implied.
+**Status note:** The repository now contains a Kotlin Multiplatform / Compose app foundation, Android app target, generated-project iOS target specification, modular initial UI screens, and mobile CI/release workflows. The native C++ engine, media pipeline, renderer, project persistence, and editing operations are not implemented. The first clean CI run is being debugged; no IPA/APK release has yet been produced.
 
 ## P0: Research-first planning
 
@@ -42,10 +42,10 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [ ] Inspect all repository content, branches, CI, build settings, and dependency configuration after the initial documentation commit.
 - [ ] Establish monorepo directory structure.
 - [ ] Add CMake/Ninja native build skeleton and compiler/version policy.
-- [ ] Add Kotlin Multiplatform / Compose application skeleton for iOS and Android.
+- [x] Add Kotlin Multiplatform / Compose application skeleton for iOS and Android (initial code committed; CI verification pending).
 - [ ] Establish C++/Kotlin bridge contracts for each platform.
 - [ ] Add CI for C++ builds, Kotlin checks, static analysis, and tests.
-- [x] Add a manually triggered combined iOS IPA + Android APK release workflow (workflow scaffold; app projects and signing secrets remain prerequisites).
+- [x] Add a manually triggered combined iOS unsigned IPA + Android signed APK release workflow (app targets and packaging steps committed; first clean release validation remains open).
 - [ ] Add formatting, lint, sanitizers, dependency audit, and secret scanning.
 - [ ] Create architecture decision records for graphics, shader compiler, media stack, AI runtime, and project storage.
 
@@ -228,3 +228,22 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Review and approve the expanded UI/UX requirements; research documentation is not product approval.
 - [ ] Convert approved requirements into component, interaction-state, and UI-to-engine contracts.
 - [ ] Keep real editing operations, preview/cache semantics, import compatibility, and export guarantees gated on Phase A evidence and Phase C engine contracts.
+
+
+## UI implementation sprint
+
+- [x] Add modular shared Compose UI packages for app routing, models, theme tokens, reusable components, and screens.
+- [x] Add Home empty state and New Composition form with format presets and validation.
+- [x] Add initial Editor workspace with composition settings, layer creation/selection, and honest preview-unavailable state.
+- [x] Add common unit tests for composition validation and format presets.
+- [x] Add Android app module and iOS SwiftUI host for the shared Compose controller.
+- [x] Replace the signed-iOS release scaffold with unsigned IPA packaging and retain signed Android APK output.
+- [x] Add separate Android/iOS build validation workflow.
+- [ ] Resolve first CI failures and obtain passing Android unit/build and iOS compile jobs.
+- [ ] Validate signed APK generation after Android keystore secrets are configured.
+- [ ] Validate unsigned IPA package from the generated Xcode project.
+- [ ] Run a full final source/workflow audit and verify artifacts in a clean CI run.
+
+**Current implementation boundary:** UI foundation only. Native rendering, project persistence, media import, preview playback, timeline editing, animation, effects, and export remain unimplemented and must not be represented as available functionality.
+
+**Next action:** fix the Android SDK setup issue found in CI, inspect the iOS compile job, then rerun both platform checks before expanding editor workspaces.
