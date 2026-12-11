@@ -11,7 +11,7 @@ The repository intentionally uses Gradle 8.13 with Java 17. The workflows instal
 
 Create a dedicated Android upload/release keystore locally and store it securely. Do not commit the keystore.
 
-The release workflow requires these repository or environment Actions secrets:
+The release workflow requires these repository Actions secrets:
 
 | Secret | Purpose |
 |---|---|
@@ -46,7 +46,7 @@ gradle :androidApp:assembleRelease \
 
 ## Unsigned iOS IPA
 
-The iOS release job generates the Xcode project from `iosApp/project.yml` using XcodeGen, builds the app for generic iOS with:
+The iOS release job runs on the GitHub-hosted `macos-15-intel` runner and generates the Xcode project from `iosApp/project.yml` using XcodeGen, builds the app for generic iOS with:
 
 - `CODE_SIGNING_ALLOWED=NO`
 - `CODE_SIGNING_REQUIRED=NO`
