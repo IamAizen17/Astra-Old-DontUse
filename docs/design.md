@@ -207,16 +207,21 @@ Structure:
 - Top app bar with Astra identity, search, settings shortcut, and account/profile entry if accounts are implemented.
 - Page heading and short workspace descriptor.
 - Prominent **New Composition** action.
-- Recent Projects section with a View All route.
-- Responsive project grid/list showing actual thumbnail, project name, dimensions, frame rate, and last-opened/modified metadata.
-- Main navigation for Home, Assets, and Settings.
+- A Home-level tab strip with **Overview** and **Projects**. Overview is the dashboard; Projects is the dedicated full project browser.
+- Recent Projects section on Overview with a View All action that opens the Projects tab.
+- Projects tab lists every saved project, not only the recent subset. It supports search, sorting, filtering, and project management.
+- Responsive project grid/list showing actual thumbnail, project name, dimensions, frame rate, duration, and last-opened/modified metadata.
+- Main navigation for Home, Assets, and Settings. The Projects tab belongs inside Home and is not a separate bottom-navigation destination.
 
 Behavior:
 - Opening a project resumes its last saved workspace state where safe and supported.
 - Project cards expose open, rename, duplicate, move, and delete actions through a contextual menu. Destructive actions require confirmation and must not silently delete source media.
 - Search filters project names and supported metadata.
+- The Projects tab supports sorting by last opened, last modified, name, and creation date; optional filters include project type, frame size, and frame rate.
+- Project actions include open, rename, duplicate, move to folder, archive where supported, and delete with confirmation. Deleting a project must not silently delete original external media.
 - Include deliberate empty, loading, unavailable-thumbnail, missing-media, and error states.
 - Recent projects must be sorted from persisted project metadata, not hard-coded sample content.
+- The Home Overview and Projects tab share one project repository/query source; they must not maintain separate inconsistent project lists.
 
 Phone layout:
 - Single-column list or two-column grid depending on available width and thumbnail legibility.
@@ -392,3 +397,101 @@ When capturing or adding new reference images:
 - Do not commit copyrighted screenshots as Astra product assets unless the license explicitly permits redistribution.
 - Keep reference images in a clearly named research-only location if local copies are necessary; do not bundle them into the app.
 - Astra's shipped UI must use original components, icons, typography choices, and artwork.
+
+
+## 14. Resolution, frame-rate, media encoding, and export experience
+
+Astra's product target is high-quality mobile composition and export, with support planned up to **UHD 4K (3840 × 2160) and 120 frames per second**. These are upper product targets, not a guarantee that every device can preview or encode every combination. The application must derive usable limits from device type, OS version, hardware encoder capabilities, thermal/memory headroom, and the selected codec/profile.
+
+### 14.1 Device-dependent composition limits
+
+- **iPhone:** expose composition and export dimensions up to UHD 4K (3840 × 2160) as the platform product ceiling. The actual export capability for a specific iPhone model, codec, profile, frame rate, and bitrate must still be checked at runtime. Do not imply that every iPhone can encode 4K at 120 FPS.
+- **iPad:** derive the supported maximum from the exact device and encoder capability profile. Do not blindly inherit iPhone limits or assume every iPad has a higher ceiling.
+- **Android phones and tablets:** derive limits from the actual device class and reported encoder capabilities. The maximum may vary by SoC, vendor codec, profile/level, OS, thermal state, and supported input format. Do not offer a universal Android resolution ceiling.
+- **Shared upper target:** 120 FPS composition/export support, subject to the active device/codec combination. The supported frame-rate list must be capability-driven rather than a hard-coded promise.
+- UHD 4K means 3840 × 2160 in this specification. DCI 4K (4096 × 2160) is not included in the initial mobile ceiling unless explicitly added after device validation.
+- The composition frame rate, preview playback rate, source-media frame rate, and export frame rate are separate values. A 120 FPS composition must not be presented as proof of 120 FPS real-time preview.
+- The composition UI may show the product's planned maximum, but unavailable combinations must be disabled or clearly marked with the reason. Never silently clamp dimensions or frame rate.
+
+### 14.2 Capability negotiation and user feedback
+
+Before enabling an output combination, query and validate:
+- Encoder implementation and whether it is hardware or software.
+- Codec, profile, level, bit depth, chroma format, and color/HDR support.
+- Maximum supported width/height, alignment constraints, frame rate, and bitrate.
+- Supported rate-control modes and relevant compression properties.
+- Input pixel format and conversion requirements.
+- Audio encoder, sample rate, channel count, and bitrate capabilities.
+- Container/muxer compatibility and metadata requirements.
+- Current thermal, memory, and resource constraints where available.
+
+The capability result must be a validated combination, not independent maxima combined into a configuration the encoder cannot actually run. If a requested configuration is unsupported, explain which setting is incompatible and suggest the nearest valid alternative. Do not silently downgrade quality, bit depth, frame rate, or resolution.
+
+### 14.3 Export page and render queue
+
+Use a two-level export experience inspired by the Aether Editor export direction:
+
+- **Quick Export:** sensible presets, output destination, concise format/quality summary, estimated file size, and one clear render action.
+- **Advanced Export:** explicit container, video codec, profile/level where supported, resolution, frame rate, bitrate/quality mode, keyframe interval where supported, color/HDR options, audio codec, sample rate, channels, and audio bitrate.
+- Presets should include practical low-size, balanced, high-quality, and custom configurations. Presets are starting points, not universal quality guarantees.
+- Provide manual bitrate entry with units and validated min/max bounds. Display whether the value is a target/average bitrate or a constant bitrate setting.
+- Offer VBR and CBR only where the selected encoder exposes them. Multipass encoding is optional and only shown where genuinely supported.
+- Provide an estimated output size based on duration, target video/audio bitrates, and container overhead. Label it as an estimate.
+- Provide a short explanation when higher bitrate increases file size and may not improve quality once the source or codec is the limiting factor.
+- The render queue supports multiple jobs, progress, pause/resume/cancel where the backend permits, retry, failure diagnostics, and export history.
+- Preserve export settings as reusable presets, with explicit reset/default behavior.
+- Rendered output must be validated for dimensions, frame count, timestamps, audio/video synchronization, codec/profile, bitrate behavior, color metadata, and container integrity.
+
+### 14.4 Planned container and codec coverage
+
+Astra should support a broad, capability-gated set of formats. The following are targets for investigation and implementation, not a claim that every platform or device can encode them:
+
+| Category | Initial targets | Notes |
+|---|---|---|
+| Containers | MP4, MOV, WebM; MKV as a later/conditional target | Container support depends on muxer, stream compatibility, metadata, and platform policy. |
+| Video codecs | H.264/AVC, H.265/HEVC, VP9, AV1; ProRes as a platform/device-gated professional option | Distinguish encoder from decoder availability. Do not expose an encode option merely because import/decode works. |
+| Audio codecs | AAC, PCM; Opus and ALAC as capability/format-gated options | Validate codec/container combinations, sample rate, channels, and bit depth. |
+| Color and bit depth | SDR 8-bit baseline; 10-bit/HDR where the full render, encoder, container, and playback path support it | Do not claim HDR or 10-bit based only on an encoder name. |
+| Rate control | VBR and CBR where supported; quality-based modes where exposed | Show only modes accepted by the selected encoder. |
+
+Software encoding may extend format coverage where a hardware encoder is unavailable, but it must be explicitly selected or clearly disclosed, license-reviewed, cancellable, and guarded by memory/thermal/performance policy. Hardware encoding is preferred when the selected configuration is supported and quality is acceptable. Do not assume a software fallback can sustain 4K/120 FPS on a mobile device.
+
+### 14.5 Bitrate and quality policy
+
+- Provide quality presets plus an advanced custom bitrate control.
+- The custom control must support appropriate units (Kbit/s or Mbit/s), direct numeric entry, and a precision slider/ruler with tick marks and a clear numeric value, following the precision-control interaction explored in Aether.
+- Derive valid bitrate bounds from codec, dimensions, frame rate, profile, and encoder capabilities. Avoid one universal bitrate table for every codec/device.
+- Warn when bitrate is likely too low for the selected resolution/frame rate or exceeds the encoder's supported maximum.
+- Do not promise that maximum bitrate always means maximum visual quality. Source quality, codec efficiency, bit depth, chroma, motion complexity, and encoder implementation matter.
+- Where supported, allow advanced users to select rate-control mode and keyframe/GOP interval. Keep profile/level and advanced codec controls out of Quick Export.
+- Estimate file size and show the effect of bitrate changes before starting the render.
+
+### 14.6 Aether-informed interaction patterns
+
+Astra may adopt and adapt the following ideas from the Aether Editor product direction. This is design inspiration, not an instruction to copy Aether implementation code or assume its features are complete:
+
+- **Project management:** a dedicated all-projects browser, recent-project overview, project metadata, and explicit project actions.
+- **Contextual bottom dock:** keep common add/edit actions near the user's working area and change its contents based on selection or workspace.
+- **Compact and expanded transform controls:** show quick controls first, with a deliberate expansion path to precise numeric editing.
+- **Precision parameter controls:** ruler/tick-based sliders with a center indicator, numeric value, and direct-entry path for values that need accuracy, including bitrate and transform parameters.
+- **Expandable timeline:** compact, expanded, and full-screen modes that preserve timeline state.
+- **Layer contextual sheet:** tapping a layer opens a focused bottom sheet for its properties and common actions instead of exposing every parameter at once.
+- **Preview quality adaptation:** adaptive preview resolution and render scheduling, separate from final export quality.
+- **Dedicated render queue and history:** multiple jobs, progress, cancellation/retry, clear failures, and access to completed exports.
+- **Simple and advanced export:** a fast preset-driven route for most users and a detailed codec/bitrate/audio route for advanced users.
+- **Media import and inspection:** a unified media browser with metadata, thumbnails, waveform generation, proxy state, and explicit source-media handling.
+
+Astra must preserve its own cross-platform architecture and engine boundaries. Aether ideas are interaction/product references; any code reuse requires a separate source, license, dependency, and portability audit.
+
+### 14.7 Acceptance criteria
+
+- iPhone composition/export UI never offers dimensions above UHD 4K; actual model/codec combinations are runtime-validated.
+- Android and iPad limits are derived from the actual device/encoder capability profile.
+- 120 FPS is offered only for validated combinations; preview performance is reported separately.
+- Codec lists distinguish import/decode support from actual export/encode support.
+- Unsupported configurations produce a clear explanation and valid alternatives.
+- Custom bitrate entry validates bounds and communicates rate-control semantics.
+- Quick Export and Advanced Export both produce the same composition content and differ only in exposed settings.
+- Render queue operations are cancellable and recoverable where the platform encoder permits.
+- Export validation tests verify stream metadata, frame timing/count, audio sync, and output integrity.
+- Project Overview and Projects tab display the same persisted project set and correct metadata.
