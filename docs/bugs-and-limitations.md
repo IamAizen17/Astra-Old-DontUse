@@ -190,3 +190,20 @@ No confirmed application-runtime defects are currently recorded. The initial UI 
 - **Regression coverage:** The preparation script validates output existence and exact dimensions; macOS CI runs it before XcodeGen and Xcode compilation.
 - **Verification:** Pending a fresh macOS run on the corrected commit. Do not mark patched until asset catalog compilation and unsigned IPA packaging both pass.
 - **Related files:** `scripts/ios/prepare-app-icon.sh`, `iosApp/project.yml`, `.github/workflows/mobile-ci.yml`, `.github/workflows/mobile-release.yml`, `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/Contents.json`.
+
+
+### BUG-CI-0007: Compose Multiplatform 1.11.1 iOS framework requires iOS 26 SDK at link time
+
+- **Status:** Investigating
+- **Severity:** High
+- **Affected version/commit:** `b37d0cb9dca2fb7cdd6b71977f4ef3f6a01a825d`
+- **Platform/device:** iOS device build on GitHub-hosted macOS 15 / Xcode 16.4
+- **First observed:** 11 December 2026
+- **Reproducibility:** Confirmed on the latest iOS validation run.
+- **Symptoms:** Kotlin/Compose framework compilation and Xcode project generation complete, but the final Astra app link fails with undefined Objective-C class symbol `_OBJC_CLASS_$_UIViewLayoutRegion`.
+- **Evidence:** Workflow run `48872626804`, job `150293107758`; runner selected Xcode 16.4 with iOS 18.5 SDK. The unresolved symbol originates from `CMPLayoutRegion.o` in ComposeApp.
+- **Actual root cause:** Compose Multiplatform 1.11.1's UIKit integration references `UIViewLayoutRegion`, an iOS 26 SDK symbol. The macOS 15 runner defaults to Xcode 16.4 / iOS 18.5 SDK, which cannot resolve it at link time. This is a toolchain/SDK mismatch, not a Swift source or AppIcon error. The app's iOS 16 deployment target remains a separate runtime-availability contract and is not raised by this fix.
+- **Fix applied:** Both mobile CI and manual release workflows now explicitly select an installed Xcode 26 toolchain and fail early with an actionable message if no Xcode 26 installation is available. The project deployment target remains iOS 16.0.
+- **Regression coverage:** The workflows print the selected Xcode version and require an iPhoneOS SDK before project generation/build.
+- **Verification:** Pending a fresh macOS CI build and unsigned IPA packaging on the corrected workflow.
+- **Related files:** `.github/workflows/mobile-ci.yml`, `.github/workflows/mobile-release.yml`, `gradle/libs.versions.toml`, `iosApp/project.yml`.
