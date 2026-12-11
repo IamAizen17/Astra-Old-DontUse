@@ -289,3 +289,56 @@ Do not write a serializer or promise write-back before these are answered.
 - [After Effects Internals Guide: FFX](https://ken-eizo.github.io/after-effects-internals-guide/persistence/ffx/)
 
 Community research is subject to independent verification against real files and target AE versions.
+
+
+## 14. First real-world AEP fixture: structural baseline
+
+**Fixture:** user-supplied `Fictic Edit Recreate.aep`  
+**Size:** 9,200,841 bytes  
+**SHA-256:** `a37b39620f044237d98ca0a535f3a3a6535952bfb03e1d6831fef0b794620f6c`  
+**Inspection mode:** read-only byte inspection; no source bytes modified or uploaded to the repository.
+
+### 14.1 Container observations
+
+- The file begins with the four-byte signature `RIFX`.
+- The next four bytes decode as a big-endian form-size field (`0x008c5280`).
+- The form type at offset 8 is `Egg!`.
+- The first chunk begins at offset 12 and is `svap`; subsequent observed top-level chunk IDs include `head`, `nhed`, `nnhd`, `adfr`, `LIST`, `qtlg`, `mrid`, `acer`, `cpid`, `dwga`, `pcms`, `Utf8`, `PwCs`, `pdvc`, `wsns`, `wsnm`, `fcid`, and `oacc`.
+- The declared RIFX form ends at byte offset 9,196,168. A 4,673-byte XMP packet follows that boundary and ends with an XMP packet terminator. The parser must therefore distinguish the declared container extent from valid trailing metadata instead of assuming every byte after the form header belongs to the same chunk stream.
+- The XMP packet identifies Adobe XMP metadata. This observation does not establish the semantics of any AEP chunk.
+
+### 14.2 Top-level LIST types observed
+
+The top-level LIST records in this fixture contain the following four-byte list types: `Pefl`, `EfdG`, `gpuG`, `sfnm`, `CPPl`, `ExEn`, `Fold`, `LSIf`, `LRdr`, and `PTRE`.
+
+The file contains many nested LIST records. A bounded exploratory walk found repeated list-type candidates including `tdbs`, `tdgp`, `Nmrd`, `list`, `Gide`, `Ewst`, `sspc`, `parT`, `SLay`, `otst`, `otky`, `Layr`, `om-s`, `omks`, `shap`, `OvG2`, `Item`, `aRbs`, `CLay`, `CpS2`, `CapS`, `mrst`, `mrky`, `pnts`, `Pin `, `CLRS`, and `mnfo`.
+
+Frequently encountered chunk IDs include `tdmn`, `LIST`, `tdsb`, `tdsn`, `tdb4`, `cdat`, `Utf8`, `pard`, `tdum`, `tduM`, `NmHd`, `pdnm`, `fvdv`, `fiop`, `ftts`, `foac`, `fiac`, `fipc`, `fifl`, `lhd3`, `tdpi`, `tdps`, `gdta`, `ldta`, `ldat`, `pgui`, `fnam`, `pprf`, `CsCt`, `otda`, `shph`, `omtn`, `CprC`, `blsv`, and `blsi`.
+
+These are **observed identifiers, not decoded property definitions**. Counts from a generic recursive LIST walk are provisional: some nested byte ranges do not satisfy the generic chunk-boundary assumptions, so the walker must use list-type-specific grammar before treating every candidate as a valid child sequence. In particular, eight candidate nested ranges failed the exploratory boundary check. Do not turn a raw four-character code into a semantic claim without corroborating fixtures or authoritative behavior.
+
+### 14.3 Text and project-content observations
+
+The file contains thousands of `Utf8` chunks. Readable strings include composition/layer-like labels, media-derived names, markers such as `Beat 1` through `Beat 96`, view labels, export preset text, locale strings, and serialized color/profile metadata. The presence of a readable string does not by itself prove its owning object or property path; ownership must be reconstructed from its containing record hierarchy and references.
+
+### 14.4 Parser requirements added by this fixture
+
+1. Parse the RIFX header and validate the declared form extent independently of the physical file length.
+2. Support trailing XMP as a separately recognized metadata region when validated; do not scan it as RIFX chunks.
+3. Preserve original byte offsets, chunk order, raw payloads, and unknown IDs.
+4. Parse LIST type codes before selecting a child grammar. Never recursively parse arbitrary payload bytes merely because they occur inside a LIST.
+5. Record malformed/unknown subtrees as opaque byte ranges with diagnostics, not as fatal errors if the surrounding container remains safely navigable.
+6. Add hard limits for file size, nesting depth, chunk count, string length, allocation, and total parse work.
+7. Build a property inventory from verified owning records and compare it with the AE UI/API behavior. A four-character chunk inventory is not a property inventory.
+
+### 14.5 Read-only test-parser milestone
+
+The first test parser is a **forensic structure inspector**, not the production importer. It should:
+- accept AEP/AEPX/FFX files as untrusted inputs and identify format by validated content, not extension alone;
+- emit deterministic JSON containing file identity, format/version confidence, byte ranges, container/list/chunk hierarchy, raw payload hashes, strings, unknown records, warnings, and parse limits reached;
+- preserve raw payload bytes in a sidecar or fixture bundle without interpreting unknown payloads;
+- provide golden tests for valid files, truncation, oversized lengths, integer overflow, odd-byte padding, nested LIST boundaries, trailing XMP, invalid encodings, and fuzz-generated malformed inputs;
+- never execute expressions, scripts, plugins, or embedded code;
+- remain separate from the C++20 production parser until the canonical model and format grammars are approved.
+
+A single AEP sample cannot establish complete property coverage or universal compatibility. This fixture is the first baseline; further controlled samples must vary one feature/property at a time and be compared with the originating After Effects version.
