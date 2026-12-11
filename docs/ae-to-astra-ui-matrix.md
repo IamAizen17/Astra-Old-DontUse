@@ -73,3 +73,29 @@ Do not use “supported” as a synonym for “recognized.” Recognition, parsi
 - [ ] Add UI acceptance tests for each available operation.
 - [ ] Review all unavailable/opaque/approximate states.
 - [ ] Obtain approval before implementation.
+
+## Additional interaction mappings from current UI research
+
+| AE concept / workflow | Astra entry point | Required controls and behavior | Mobile adaptation | State / acceptance evidence |
+|---|---|---|---|---|
+| Contextual Properties panel | Selected-layer inspector | Quick transforms, layer-specific controls, reveal-in-Timeline action | Bottom sheet on phone; persistent resizable panel on tablet | Same canonical property ID/value in inspector and Timeline; mixed multi-selection state is explicit |
+| Timeline layer switches | Layer metadata strip | Video/audio enable, solo, lock, shy, guide/reference, parent/relationship indicators where supported | Collapsible compact strip on phone; configurable columns on tablet | Shy hides rows only; render exclusion is a separate switch |
+| Layer labels and property filters | Timeline toolbar and row metadata | Labels, search, animated-only, modified-only, property search, selected scope | Filter sheet and chips on phone; inline search/filter bar on tablet | Filters operate on indexed model metadata, not display text guesses |
+| Named workspaces | Workspace switcher | Compose, Animate, Effects, Text, Audio, Review; save/reset layout | Focused modes on phone; resizable panel presets on tablet | Layout persistence, migration, reset, fallback when panels disappear |
+| Pinned/locked viewer | Viewer menu | Pin composition/viewer context while editing another composition | Compact viewer selector on phone; split viewers only when space permits | Explicit edit-target vs monitored-view labels; no ambiguous active composition |
+| Composition guides | Viewer overlays | Pixel/percentage guides, edge pinning, color/label, lock, snap, visibility | Precision guide editor sheet on phone; direct drag/inspect on tablet | Percentage guides survive dimension/aspect changes; overlay excluded from render |
+| Preview behavior profiles | Transport/preview menu | Range, start position, audio/video, FPS, skip, resolution, overlays, cache-before-play, stop behavior | Quick preset menu plus advanced preview sheet | Runtime playback metrics and cache states; preview quality separate from export |
+| Live/low-cost interaction preview | Viewer performance menu | Full update vs reduced-cost interaction mode | Automatic suggestion under load, user-visible state | No stale frame presented as current without indication |
+| Keyboard shortcut editor | Settings > Shortcuts / command search | Search, assign, conflict detection, reset, contextual command list | Hardware keyboard aware; touch command search remains available | Shortcut assignment test and discoverability audit |
+| iPad pointer and drag/drop | Project/Assets/Editor | Hover, right-click, selection rectangle, Files drag/drop, trackpad gestures | Not applicable as a required phone-only behavior | Pointer and touch paths invoke the same operations |
+| Accessibility alternatives | All editing surfaces | Accessible values, focus, keyboard/menu alternatives, precision dialogs | VoiceOver/TalkBack, large text, 44 pt target goal | No essential action depends only on color or a custom gesture |
+
+### Additional cross-cutting rules
+
+1. Quick Properties and Timeline are projections of one canonical property graph, not separate edit models.
+2. Workspace layout is user preference state; it must not mutate project content.
+3. Viewer overlays and guides are editor UI state unless explicitly committed as composition content.
+4. Preview configuration is distinct from export configuration and composition frame-rate settings.
+5. Layer visibility, audio enable, solo, shy, lock, guide/reference, and render exclusion must not share an ambiguous toggle.
+6. Touch, keyboard, pointer, and Pencil input must dispatch the same semantic command where they represent the same action.
+7. Accessibility labels and non-gesture alternatives are required for every essential editing command.
