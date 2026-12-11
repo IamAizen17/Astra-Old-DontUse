@@ -64,7 +64,7 @@ fun EditorTransport(onToggleLayerPicker: () -> Unit, modifier: Modifier = Modifi
             Text("00:00:00:00", color = AstraColors.Text, fontSize = 15.sp)
             Text("CURRENT TIME  ·  FRAME 0", color = AstraColors.Muted, fontSize = 8.sp, letterSpacing = 1.sp)
         }
-        AstraButton("Preview unavailable", {}, primary = false, enabled = false)
+        AstraButton("Preview off", {}, primary = false, enabled = false)
         AstraButton("＋ Layer", onToggleLayerPicker)
     }
 }
