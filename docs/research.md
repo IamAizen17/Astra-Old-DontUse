@@ -151,7 +151,7 @@ Research method:
 
 FFX presets and AEP projects are separate formats and must have separate parsers and research. Preserve raw records, sample provenance, hashes, unknown fields, and confidence levels. Do not assume a single container variant or infer undocumented fields from one file.
 
-See [References](references/README.md) and the earlier parser notes to be migrated into a dedicated interchange research document when actual samples and code are audited.
+See [AEP/FFX Compatibility Research](aep-ffx-compatibility-research.md) for the dedicated format analysis, parser design, fixture matrix, security requirements, and compatibility tiers. This is the primary research document for these interchange formats.
 
 ## 9. Current research gaps
 
