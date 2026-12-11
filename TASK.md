@@ -32,6 +32,19 @@ This is the durable implementation queue. Update it whenever work starts, change
 
 Acceptance: clean checkout builds the smallest native library and app shells on CI for supported platform targets; no feature is represented as implemented until a working test proves it.
 
+### Pre-implementation gates
+
+- [ ] Complete Gate 0 platform proof from [Pre-Implementation Plan](docs/pre-implementation-plan.md): app shells, native bridge, Metal, Android Vulkan/GLES, and reproducible CI.
+- [ ] Freeze timebase, composition/layer graph, transform spaces, property schema, render order, and command/undo contracts before dependent UI work.
+- [ ] Approve project package, SQLite schema, atomic save, autosave, crash recovery, migration, asset-linking, and project-collection behavior.
+- [ ] Define color/alpha semantics, audio sample-time model, media timestamp normalization, and preview/export consistency.
+- [ ] Define capability registry and performance budgets for GPU, memory, codecs, AI, thermal state, and storage.
+- [ ] Establish dependency/license inventory and security review for decoders, codecs, fonts, models, and shader/compiler tools.
+- [ ] Reconcile release workflow with product target: unsigned iOS IPA packaging and signed Android APK; remove Apple signing prerequisites if the iOS output is unsigned.
+- [ ] Create representative test projects and golden media fixtures before implementing the compositor and timeline.
+
+Do not begin full feature implementation until Gate 0 and the core contracts have owners, tests, and documented decisions.
+
 ## P1: Native core and project model
 
 - [ ] Implement typed engine errors, logging, diagnostics, cancellation, and task scheduling.
@@ -174,7 +187,8 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 ## Release automation
 
 - [x] Add `.github/workflows/mobile-release.yml` with `workflow_dispatch` only.
-- [ ] Add the documented repository signing secrets and verify signed IPA/APK builds after app targets exist.
+- [ ] Add Android signing secrets and verify the signed APK after the Android app target exists.
+- [ ] Change iOS packaging to the agreed unsigned IPA flow and verify it after the Xcode project is generated; no Apple signing secrets should be required for this artifact.
 - [ ] Run the combined release workflow against a real app build and validate installation on physical devices.
 
 ## Active work item
