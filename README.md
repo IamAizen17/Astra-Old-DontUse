@@ -4,7 +4,7 @@ Astra is a mobile-first, professional motion-graphics, compositing, animation, a
 
 Astra is an independent implementation. We study public documentation, publicly accessible community discussions, observable workflows, and user needs. We implement original code, original assets, and our own mobile interaction model. Functional parity does not authorize copying Adobe source code, proprietary assets, trademarks, or protected artwork.
 
-> **Project status:** Initial modular Compose UI and mobile build workflows are committed. The first clean CI validation is in progress. The native editing/rendering engine and project persistence are not implemented; a feature is not implemented merely because it appears in the specification.
+> **Project status:** Initial modular Compose UI and mobile build workflows are committed. Android common tests, debug/release APK builds and APK signature checks pass on the latest validation run. iOS currently requires Xcode 26 / iOS 26 SDK because Compose Multiplatform 1.11.1 references an iOS 26 UIKit symbol; the validation and release workflows explicitly select that toolchain. The native editing/rendering engine and project persistence are not implemented; a feature is not implemented merely because it appears in the specification.
 
 ## Product goals
 
