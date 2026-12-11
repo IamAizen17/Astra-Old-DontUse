@@ -289,3 +289,14 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Complete final UI/source/workflow audit and update the defect ledger with verified results.
 
 **Current build observation:** Commit `0191b92285c78d00fe0721794c82490ac37c627e` has a passing Android validation job, including common unit tests, debug APK assembly, ephemeral release APK assembly, and signature verification. Its iOS job is still running. Earlier Android and iOS failures were both caused by a missing `verticalScroll` import in `EditorPanels.kt`; the import is present in the current source and the latest Android job passes. iOS verification is pending.
+
+
+## Editor inspector increment (11 December 2026)
+
+- [x] Replace the selected-layer placeholder status with a reusable LayerInspectorPanel.
+- [x] Support editing and applying a layer's display name through immutable UI-state updates.
+- [x] Keep inspector presentation in components and mutation ownership in AstraApp.
+- [ ] Verify Android and iOS compilation plus common unit tests for the inspector increment.
+- [ ] Add regression tests for layer metadata operations as the editor model/use-case layer is expanded.
+
+**Scope:** This inspector currently edits only the session UI model's layer name. It does not imply persistence, transform editing, rendering, or native-engine integration.

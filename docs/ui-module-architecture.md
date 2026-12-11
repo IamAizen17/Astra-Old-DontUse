@@ -37,7 +37,7 @@ Implemented in the initial foundation and this UI pass:
 - Dedicated Projects destination with session-scoped search, open/create actions, and explicit in-memory/not-saved states.
 - Assets and Settings overview screens that accurately report which native services are not connected.
 - New-composition form with format presets, dimensions, frame rate, duration and validation.
-- Responsive Editor shell with a composition viewer placeholder, explicit preview-unavailable state, root composition row, layer creation/selection and time ruler.
+- Responsive Editor shell with a composition viewer placeholder, explicit preview-unavailable state, root composition row, layer creation/selection, time ruler and a functional basic layer-name inspector.
 - The add-layer picker exposes only text, shape and solid entries. Footage/audio layers wait for media import; adjustment layers wait for the effect/render pipeline.
 - The Home recent-project card represents only the current in-memory session. It explicitly states that the composition is not persisted.
 
@@ -47,7 +47,7 @@ This is an interactive UI foundation, not a complete editor. It does not yet per
 
 For the current prototype:
 - `AstraApp` owns the route, current session composition settings, whether a session composition exists, layer list and selected layer ID. Home can reopen the current in-memory composition after leaving the editor.
-- Screens receive immutable values and callbacks.
+- Screens receive immutable values and callbacks. Basic layer renaming is applied through the root UI state and never writes directly to a project database.
 - Screen-local ephemeral state (for example, Projects search text or whether the add-layer strip is open) stays inside that screen.
 - IDs are currently session-local prototype identifiers. Replace them with engine/project IDs when the project model is implemented.
 

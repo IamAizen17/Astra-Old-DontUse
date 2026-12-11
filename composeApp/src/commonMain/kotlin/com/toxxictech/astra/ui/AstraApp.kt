@@ -64,6 +64,9 @@ fun AstraApp() {
                 selectedLayerId = selectedLayerId,
                 onBack = { route = AppRoute.HOME },
                 onSelectLayer = { selectedLayerId = it },
+                onRenameLayer = { id, name ->
+                    layers = layers.map { layer -> if (layer.id == id) layer.copy(name = name) else layer }
+                },
                 onAddLayer = { kind ->
                     val layer = EditorLayer(
                         id = "layer-${layers.size + 1}",

@@ -1,23 +1,19 @@
 package com.toxxictech.astra.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.toxxictech.astra.ui.components.AstraButton
 import com.toxxictech.astra.ui.components.AstraPage
 import com.toxxictech.astra.ui.components.CompositionViewer
 import com.toxxictech.astra.ui.components.EditorTransport
+import com.toxxictech.astra.ui.components.LayerInspectorPanel
 import com.toxxictech.astra.ui.components.LayerTypePicker
-import com.toxxictech.astra.ui.components.StatusLabel
 import com.toxxictech.astra.ui.components.TimelinePanel
 import com.toxxictech.astra.ui.model.CompositionSettings
 import com.toxxictech.astra.ui.model.EditorLayer
 import com.toxxictech.astra.ui.model.LayerKind
-import com.toxxictech.astra.ui.theme.AstraColors
 
 @Composable
 fun EditorScreen(
@@ -26,7 +22,8 @@ fun EditorScreen(
     selectedLayerId: String?,
     onBack: () -> Unit,
     onSelectLayer: (String?) -> Unit,
-    onAddLayer: (LayerKind) -> Unit
+    onAddLayer: (LayerKind) -> Unit,
+    onRenameLayer: (String, String) -> Unit
 ) {
     var showAddMenu by remember { mutableStateOf(false) }
     val selectedLayer = layers.firstOrNull { it.id == selectedLayerId }
@@ -62,7 +59,10 @@ fun EditorScreen(
                         )
                         if (selectedLayer != null) {
                             Spacer(Modifier.height(10.dp))
-                            SelectedLayerStatus(selectedLayer.name)
+                            LayerInspectorPanel(
+                                layer = selectedLayer,
+                                onRename = { onRenameLayer(selectedLayer.id, it) }
+                            )
                         }
                     }
                 }
@@ -89,21 +89,13 @@ fun EditorScreen(
                     )
                     if (selectedLayer != null) {
                         Spacer(Modifier.height(8.dp))
-                        SelectedLayerStatus(selectedLayer.name)
+                        LayerInspectorPanel(
+                            layer = selectedLayer,
+                            onRename = { onRenameLayer(selectedLayer.id, it) }
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SelectedLayerStatus(name: String) {
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("SELECTED", color = AstraColors.AccentBright, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(8.dp))
-        Text(name, color = AstraColors.Text, fontSize = 11.sp, maxLines = 1)
-        Spacer(Modifier.weight(1f))
-        StatusLabel("INSPECTOR PENDING")
     }
 }
