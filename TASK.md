@@ -44,7 +44,7 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [ ] Add CMake/Ninja native build skeleton and compiler/version policy.
 - [x] Add Kotlin Multiplatform / Compose application skeleton for iOS and Android (initial code committed; CI verification pending).
 - [ ] Establish C++/Kotlin bridge contracts for each platform.
-- [ ] Add CI for C++ builds, Kotlin checks, static analysis, and tests.
+- [x] Add Android/iOS app CI with shared Kotlin unit tests and platform compile checks (native C++ CI remains pending because the engine module is not yet present).
 - [x] Add a manually triggered combined iOS unsigned IPA + Android signed APK release workflow (app targets and packaging steps committed; first clean release validation remains open).
 - [ ] Add formatting, lint, sanitizers, dependency audit, and secret scanning.
 - [ ] Create architecture decision records for graphics, shader compiler, media stack, AI runtime, and project storage.
@@ -59,7 +59,8 @@ Acceptance: clean checkout builds the smallest native library and app shells on 
 - [ ] Define color/alpha semantics, audio sample-time model, media timestamp normalization, and preview/export consistency.
 - [ ] Define capability registry and performance budgets for GPU, memory, codecs, AI, thermal state, and storage.
 - [ ] Establish dependency/license inventory and security review for decoders, codecs, fonts, models, and shader/compiler tools.
-- [ ] Reconcile release workflow with product target: unsigned iOS IPA packaging and signed Android APK; remove Apple signing prerequisites if the iOS output is unsigned.
+- [x] Reconcile release workflow with product target: unsigned iOS IPA packaging and signed Android APK; no Apple signing prerequisites are used.
+- [ ] Configure the production Android keystore secrets and run the combined release workflow.
 - [ ] Create representative test projects and golden media fixtures before implementing the compositor and timeline.
 
 Do not begin full feature implementation until Gate 0 and the core contracts have owners, tests, and documented decisions.
@@ -207,12 +208,12 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 - [x] Add `.github/workflows/mobile-release.yml` with `workflow_dispatch` only.
 - [ ] Add Android signing secrets and verify the signed APK after the Android app target exists.
-- [ ] Change iOS packaging to the agreed unsigned IPA flow and verify it after the Xcode project is generated; no Apple signing secrets should be required for this artifact.
+- [x] Change iOS packaging to the agreed unsigned IPA flow; verify generated Xcode project and packaging on macOS CI.
 - [ ] Run the combined release workflow against a real app build and validate installation on physical devices.
 
 ## Active work item
 
-**Current focus:** Phase B UI/UX planning is drafted in [UI/UX Specification](docs/ui-ux-specification.md) and linked from [Product and Interaction Design](docs/design.md). Review and refine the screen/flow specification, then produce detailed component/state/interaction contracts and the AE-to-Astra behavior matrix.
+**Current focus:** Initial modular Compose UI and mobile app targets are implemented in `composeApp`, `androidApp`, and `iosApp`. Home, New Composition, and a responsive Editor shell are connected; media-backed layers and native engine operations remain gated. See [UI Module Architecture](docs/ui-module-architecture.md).
 
 **Parallel research dependency:** Phase A remains open. The supplied AEP fixture still needs a reproducible full extraction, semantic decoding, controlled fixture comparisons, and independent parser review. Keep AEP/FFX-specific UI behavior conditional until evidence is available.
 
@@ -246,4 +247,15 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 **Current implementation boundary:** UI foundation only. Native rendering, project persistence, media import, preview playback, timeline editing, animation, effects, and export remain unimplemented and must not be represented as available functionality.
 
-**Next action:** fix the Android SDK setup issue found in CI, inspect the iOS compile job, then rerun both platform checks before expanding editor workspaces.
+**Next action:** finish the current Android release-signing CI check, obtain a passing macOS XcodeGen/build/unsigned-IPA run, then validate the latest UI revision and expand the editor inspector and import flow.
+
+
+## Mobile CI observations (11 December 2026)
+
+- [x] Android SDK setup now installs explicit supported packages rather than the removed legacy `tools` package.
+- [x] Android shared unit tests and debug APK build passed on commit `9a49e7e76b7b4939e9f33149b87e15503ba53d3a`.
+- [x] Kotlin JVM target configuration migrated to typed `compilerOptions`.
+- [x] Numeric composition fields now use Compose keyboard options; a subsequent CI compile passed after correcting the import.
+- [ ] Verify ephemeral release APK signing in CI.
+- [ ] Verify XcodeGen project generation and unsigned IPA packaging on macOS.
+- [ ] Run the complete combined release with the user's persistent Android keystore secrets.
