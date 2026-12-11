@@ -62,6 +62,10 @@ Acceptance: same test composition renders deterministically within documented to
 ## P3: Media engine
 
 - [ ] Implement media probing and import pipeline.
+- [ ] Build a normalized device/encoder capability registry covering codec, profile/level, dimensions, frame rate, bitrate, color format, and audio support.
+- [ ] Enforce the UHD 4K product ceiling on iPhone and device-capability-derived limits on iPad/Android.
+- [ ] Validate 120 FPS composition/export combinations independently from real-time preview capability.
+- [ ] Distinguish container, demuxer, decoder, encoder, and muxer support in the format registry.
 - [ ] Integrate VideoToolbox and MediaCodec adapters.
 - [ ] Add software decode fallback with explicit codec/license review.
 - [ ] Implement image, video, audio, and sequence sources.
@@ -122,6 +126,11 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Audio layer timing, mixing, effects, automation, waveform and synchronization.
 - [ ] Dedicated export scheduler sharing composition semantics with preview.
 - [ ] Hardware encoder capability detection and software fallback.
+- [ ] Add capability-gated MP4/MOV/WebM containers and investigate MKV as a later target.
+- [ ] Add capability-gated H.264/AVC, H.265/HEVC, VP9, AV1, and conditional ProRes encoding.
+- [ ] Add AAC/PCM baseline audio encoding and investigate Opus/ALAC where encoder/muxer support exists.
+- [ ] Implement validated bitrate presets, custom bitrate entry, VBR/CBR/quality modes, and codec-specific bounds.
+- [ ] Add Quick Export and Advanced Export flows, estimated file size, render queue, and export history.
 - [ ] Render queue, pause/resume/cancel, progress, retry and failure diagnostics.
 - [ ] Export validation for frame count, timestamps, audio sync, color, alpha and metadata.
 
@@ -139,7 +148,8 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 
 ## P10: Mobile application UX
 
-- [ ] Home/project browser and project setup.
+- [ ] Home overview with a dedicated Projects tab listing all saved projects, plus search/sort/filter and project management.
+- [ ] New Composition page with device-aware resolution and frame-rate choices, targeting up to UHD 4K/120 FPS where supported.
 - [ ] Composition workspace and preview.
 - [ ] Professional multi-layer timeline.
 - [ ] Property inspector and contextual panels.
@@ -151,6 +161,8 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 ## P11: Device validation and release
 
 - [ ] Build a repeatable benchmark suite with cold/warm cache scenarios.
+- [ ] Benchmark 4K and high-frame-rate export combinations on representative iPhone, iPad, and Android devices.
+- [ ] Record encoder capability tuples and actual output metadata for each validated device/codec combination.
 - [ ] Test Infinix Hot 10 Play (4 GB, Helio G25 / PowerVR GE8320) as the low-end baseline, subject to ABI/OS verification.
 - [ ] Test Infinix Note 8i (Helio G80 / Mali-G52 MC2).
 - [ ] Test Samsung Galaxy S8 (Snapdragon 835 / Adreno 540).
