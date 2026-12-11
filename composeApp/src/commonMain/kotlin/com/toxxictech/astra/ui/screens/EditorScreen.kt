@@ -1,11 +1,11 @@
 package com.toxxictech.astra.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +16,8 @@ import com.toxxictech.astra.ui.components.AstraButton
 import com.toxxictech.astra.ui.components.AstraPage
 import com.toxxictech.astra.ui.components.SectionHeading
 import com.toxxictech.astra.ui.components.SurfaceCard
+import com.toxxictech.astra.ui.components.TimelineLayerRow
+import com.toxxictech.astra.ui.components.TimelineRuler
 import com.toxxictech.astra.ui.model.CompositionSettings
 import com.toxxictech.astra.ui.model.EditorLayer
 import com.toxxictech.astra.ui.model.LayerKind
@@ -85,12 +87,7 @@ fun EditorScreen(
             SectionHeading("Timeline", "${layers.size} layers")
             Spacer(Modifier.height(8.dp))
             SurfaceCard(Modifier.fillMaxWidth().weight(1f)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("00:00", color = AstraColors.Muted, fontSize = 10.sp)
-                    Text("00:10", color = AstraColors.Muted, fontSize = 10.sp)
-                    Text("00:20", color = AstraColors.Muted, fontSize = 10.sp)
-                    Text("00:30", color = AstraColors.Muted, fontSize = 10.sp)
-                }
+                TimelineRuler()
                 Spacer(Modifier.height(8.dp))
                 if (layers.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -98,21 +95,15 @@ fun EditorScreen(
                     }
                 } else {
                     Column(
-                        Modifier.fillMaxWidth().weight(1f),
+                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         layers.forEach { layer ->
-                            Row(
-                                Modifier.fillMaxWidth().background(
-                                    if (selectedLayerId == layer.id) AstraColors.AccentDim else AstraColors.Elevated,
-                                    RoundedCornerShape(8.dp)
-                                ).clickable { onSelectLayer(layer.id) }.padding(horizontal = 10.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(layer.kind.label.take(1), color = AstraColors.Accent, fontSize = 11.sp)
-                                Spacer(Modifier.width(9.dp))
-                                Text(layer.name, color = AstraColors.Text, fontSize = 12.sp)
-                            }
+                            TimelineLayerRow(
+                                layer = layer,
+                                selected = selectedLayerId == layer.id,
+                                onClick = { onSelectLayer(layer.id) }
+                            )
                         }
                     }
                 }
@@ -120,7 +111,7 @@ fun EditorScreen(
             if (selectedLayer != null) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Selected: ${selectedLayer.name}  ·  Property editing will connect to the engine contract.",
+                    "Selected: ${selectedLayer.name}  ·  Inspector integration pending.",
                     color = AstraColors.Muted,
                     fontSize = 10.sp
                 )
