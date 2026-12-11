@@ -505,3 +505,14 @@ The detailed specification is a draft. AEP/FFX-dependent behavior remains gated 
 The feature-by-feature mapping from After Effects concepts to Astra entry points, controls, mobile adaptations, states, and research dependencies is maintained in [AE-to-Astra UI Interaction Matrix](ae-to-astra-ui-matrix.md).
 
 Official Adobe workflow research and the resulting UI readiness boundary are documented in [After Effects Official UI Research Review](ae-official-ui-research-review.md). It identifies additional property/timeline, graph, asset/proxy, text animator, matte, render queue, color, workspace, and project portability requirements.
+
+## 16. Additional UI/UX research addendum
+
+The detailed UI/UX specification now includes current Adobe and Apple findings for contextual Properties, Timeline switches and shy-layer behavior, saved workspaces and locked viewers, composition guides, configurable preview behavior/cache indicators, keyboard shortcut discovery, iPad multi-input, multitasking, gesture conventions, and accessibility sizing.
+
+See:
+- [UI/UX Specification, Section 20](ui-ux-specification.md#20-additional-uiux-discoveries-and-requirements)
+- [AE-to-Astra UI Interaction Matrix, Additional mappings](ae-to-astra-ui-matrix.md#additional-interaction-mappings-from-current-ui-research)
+- [After Effects Official UI Research Review, Additional findings](ae-official-ui-research-review.md#additional-official-uiux-findings-11-december-2026)
+
+These remain planning requirements. They do not establish engine support or AEP/FFX parser coverage.
