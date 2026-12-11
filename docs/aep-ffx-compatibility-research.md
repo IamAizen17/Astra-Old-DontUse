@@ -342,3 +342,15 @@ The first test parser is a **forensic structure inspector**, not the production 
 - remain separate from the C++20 production parser until the canonical model and format grammars are approved.
 
 A single AEP sample cannot establish complete property coverage or universal compatibility. This fixture is the first baseline; further controlled samples must vary one feature/property at a time and be compared with the originating After Effects version.
+
+
+### 14.6 Structural inspector implementation status
+
+A first read-only Python forensic inspector now exists in the repository:
+- `tools/aep_inspector.py`
+- `tests/test_aep_inspector.py`
+- `docs/aep-test-parser.md`
+
+It validates the RIFX header and declared extent, parses the top-level big-endian chunk stream with odd-byte padding, inventories LIST type codes, hashes payloads, bounds UTF-8 extraction, and identifies a validated trailing XMP packet. It intentionally does not recursively decode LIST payloads or claim semantic property support.
+
+**Local verification:** 9 unit tests passed. The CLI was also run against the supplied AEP and reported 31 top-level chunks, 10 top-level LIST records, and a 4,673-byte trailing XMP packet. The harness is a structural test tool only; the semantic parser, AEPX reader, FFX reader, and production importer remain unimplemented.
