@@ -17,16 +17,20 @@ fun AstraApp() {
     var composition by remember { mutableStateOf(CompositionSettings()) }
     var layers by remember { mutableStateOf(emptyList<EditorLayer>()) }
     var selectedLayerId by remember { mutableStateOf<String?>(null) }
+    var hasComposition by remember { mutableStateOf(false) }
 
     AstraTheme {
         when (route) {
             AppRoute.HOME -> HomeScreen(
-                onCreateComposition = { route = AppRoute.NEW_COMPOSITION }
+                recentComposition = composition.takeIf { hasComposition },
+                onCreateComposition = { route = AppRoute.NEW_COMPOSITION },
+                onOpenRecent = { route = AppRoute.EDITOR }
             )
             AppRoute.NEW_COMPOSITION -> NewCompositionScreen(
                 onBack = { route = AppRoute.HOME },
                 onCreate = {
                     composition = it
+                    hasComposition = true
                     layers = emptyList()
                     selectedLayerId = null
                     route = AppRoute.EDITOR
