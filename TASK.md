@@ -300,3 +300,13 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Add regression tests for layer metadata operations as the editor model/use-case layer is expanded.
 
 **Scope:** This inspector currently edits only the session UI model's layer name. It does not imply persistence, transform editing, rendering, or native-engine integration.
+
+
+## Cross-platform CI hardening (11 December 2026)
+
+- [x] Skip Homebrew installation when XcodeGen is already available on the macOS runner.
+- [x] Verify the XcodeGen executable/version before project generation.
+- [x] Add explicit Android, iOS and XcodeGen installation timeouts to prevent indefinitely occupied CI jobs.
+- [x] Record the shared timeline compile failure and its Android/iOS diagnostic evidence in the bug ledger.
+- [ ] Verify the latest shared UI and layer-inspector code on Android and iOS.
+- [ ] Verify unsigned IPA packaging and signed release APK from the final revision.

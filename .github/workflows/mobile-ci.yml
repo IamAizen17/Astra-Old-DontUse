@@ -16,6 +16,7 @@ concurrency:
 jobs:
   android:
     name: Android compile and common unit tests
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +71,7 @@ jobs:
 
   ios:
     name: iOS framework and app compile
+    timeout-minutes: 60
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -83,8 +85,13 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install and verify XcodeGen
+        timeout-minutes: 10
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate --spec iosApp/project.yml --project iosApp

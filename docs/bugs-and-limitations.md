@@ -158,3 +158,18 @@ No confirmed application-runtime defects are currently recorded. The initial UI 
 ## Patched
 
 - BUG-CI-0001 and BUG-CI-0002 are recorded above with confirmed root causes and passing Android CI evidence. Keep their records intact; move entries here only if the ledger's status organization is later normalized.
+
+
+### BUG-CI-0005: Shared timeline failed to import verticalScroll
+
+- **Status:** Investigating
+- **Severity:** Medium
+- **Affected version/commit:** UI redesign commits before `62635d5591f8530557f2eb714610b2dcc2d9898c`
+- **Platform/device:** Android and iOS shared Kotlin compilation
+- **First observed:** 11 December 2026
+- **Symptoms:** Both platform compilation jobs failed in `EditorPanels.kt` with an unresolved reference to `verticalScroll`.
+- **Evidence:** Android job `48851175729` reported `EditorPanels.kt:114:56 Unresolved reference 'verticalScroll'`. The paired iOS job exited with Xcode code 65 and reported the same unresolved reference in `compileKotlinIosArm64`.
+- **Actual root cause:** The timeline layer list called the Compose Foundation `verticalScroll` modifier without importing `androidx.compose.foundation.verticalScroll`.
+- **Fix:** Add the missing Compose Foundation import. The import is present in the current source.
+- **Verification:** Android unit tests, debug APK, release APK and `apksigner` checks passed on run `48851829844` / commit `0191b92285c78d00fe0721794c82490ac37c627e`. iOS compilation and IPA packaging on that run were still pending at the time of this update. Latest UI/inspector commits are queued for cross-platform validation.
+- **Residual limitations:** Do not mark fully verified until the latest iOS framework/app build and unsigned IPA packaging complete.
