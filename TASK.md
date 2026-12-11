@@ -270,8 +270,8 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [x] Redesign the new-composition form and the initial editor workspace presentation.
 - [x] Add Android adaptive launcher icon resources sourced from the documented mark.
 - [x] Add an iOS AppIcon asset source and generate its square 1024px image during the macOS Xcode build.
-- [ ] Run Android unit tests and debug APK build on CI; inspect the resulting APK resources.
-- [ ] Verify XcodeGen, iOS asset catalog compilation and unsigned IPA packaging on macOS CI.
+- [x] Run Android unit tests and debug APK build on CI; inspect the resulting APK resources (run 57, commit `62635d5591f8530557f2eb714610b2dcc2d9898c`).
+- [ ] Verify XcodeGen, iOS asset catalog compilation and unsigned IPA packaging on macOS CI (job is queued; not yet verified).
 - [ ] Review the updated UI on a physical Android device and adjust spacing/contrast based on the actual display.
 
 **Scope boundary:** this pass improves the UI shell only. Project persistence, media import, preview rendering/playback, editing operations, effects, keyframes and export remain unavailable until their native services are implemented.
