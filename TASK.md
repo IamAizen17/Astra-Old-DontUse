@@ -26,6 +26,7 @@ This is the durable implementation queue. Update it whenever work starts, change
 - [ ] Add Kotlin Multiplatform / Compose application skeleton for iOS and Android.
 - [ ] Establish C++/Kotlin bridge contracts for each platform.
 - [ ] Add CI for C++ builds, Kotlin checks, static analysis, and tests.
+- [x] Add a manually triggered combined iOS IPA + Android APK release workflow (workflow scaffold; app projects and signing secrets remain prerequisites).
 - [ ] Add formatting, lint, sanitizers, dependency audit, and secret scanning.
 - [ ] Create architecture decision records for graphics, shader compiler, media stack, AI runtime, and project storage.
 
@@ -127,9 +128,11 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 ## P9: AI runtime and AI features
 
 - [ ] Define `.astramodel` package manifest, integrity, provenance and licensing metadata.
-- [ ] Integrate ONNX Runtime with provider negotiation.
+- [ ] Integrate ONNX Runtime with GPU-first provider negotiation and CPU fallback.
+- [ ] Implement capability tiers that can disable all AI functionality on unsupported/low-resource devices.
 - [ ] Add Core ML and NNAPI acceleration where supported and measured.
 - [ ] Add XNNPACK/CPU fallback and quantized model support.
+- [ ] Add AI provider fallback, capability-tier, and AI-disabled-mode tests.
 - [ ] Implement memory budget, model lifecycle, cancellation and thermal adaptation.
 - [ ] Prioritize segmentation, tracking, rotoscoping, object removal, upscaling and AI-assisted editing.
 - [ ] Add model output validation, privacy controls and offline-first behavior.
@@ -155,6 +158,12 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Validate memory pressure, thermal behavior, background/foreground, interruptions, and long sessions.
 - [ ] Run security, crash, export, and project-recovery audits.
 - [ ] Publish only features that meet documented acceptance criteria.
+
+## Release automation
+
+- [x] Add `.github/workflows/mobile-release.yml` with `workflow_dispatch` only.
+- [ ] Add the documented repository signing secrets and verify signed IPA/APK builds after app targets exist.
+- [ ] Run the combined release workflow against a real app build and validate installation on physical devices.
 
 ## Active work item
 
