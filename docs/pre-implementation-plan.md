@@ -241,18 +241,6 @@ Only after Phases A-C are reviewed:
 
 ### Gate 1: Engine semantics
 
-- Verify the current repository state, branch protections, CI permissions, and release workflow.
-- Add minimal CMake/C++20 and Kotlin Multiplatform application shells.
-- Prove the Compose Multiplatform UI can launch and exchange data with the native engine on both iOS and Android.
-- Prove Metal initialization on iOS and Vulkan detection/initialization plus GLES fallback on Android.
-- Verify the actual iOS unsigned IPA packaging route. An unsigned app bundle can be packaged for later signing; it is not directly installable until signed. Do not require Apple signing secrets for the unsigned workflow.
-- Verify Android keystore workflow and keep private signing material outside Git history.
-- Add CI build/test jobs before feature implementation.
-
-**Exit criteria:** clean checkout builds the empty app shells and native library on both platforms; a minimal native call succeeds; graphics surfaces initialize; release packaging is documented and reproducible.
-
-### Gate 1: Engine semantics
-
 - Finalize timebase, project IDs, composition/layer/property models, render-order rules, and command/undo model.
 - Finalize project package, SQLite schema, save/recovery, migrations, and asset ownership.
 - Add deterministic unit, round-trip, migration, fuzz, and crash-recovery tests.
