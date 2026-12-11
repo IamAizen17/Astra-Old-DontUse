@@ -495,3 +495,9 @@ Astra must preserve its own cross-platform architecture and engine boundaries. A
 - Render queue operations are cancellable and recoverable where the platform encoder permits.
 - Export validation tests verify stream metadata, frame timing/count, audio sync, and output integrity.
 - Project Overview and Projects tab display the same persisted project set and correct metadata.
+
+## 15. Detailed UI/UX specification
+
+The screen inventory, navigation map, AEP/AEPX/FFX import flows, compatibility report, missing-dependency handling, editor workspaces, timeline modes, property inspector, graph editor, export flow, diagnostics, responsive behavior, and UI acceptance criteria are expanded in [UI/UX Specification](ui-ux-specification.md).
+
+The detailed specification is a draft. AEP/FFX-dependent behavior remains gated by Phase A research, and implementation remains gated by review and approval of Phases A-C.
