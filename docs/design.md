@@ -158,7 +158,7 @@ Astra uses an original mobile-first visual system informed by the information hi
 
 - Dark-first, AMOLED-friendly surfaces with near-black application backgrounds and layered charcoal panels.
 - Compact, information-dense typography for technical metadata, timeline labels, property names, and controls. Use a clear larger type scale only for page titles and primary actions.
-- Neutral greys form the majority of the interface. Use a restrained blue accent for active focus, selection, and primary actions; reserve semantic colors for statuses such as cache readiness, warnings, and errors.
+- Neutral greys form the majority of the interface. Use a restrained violet accent derived from the Astra brand mark for active focus, selection, and primary actions; reserve semantic colors for statuses such as cache readiness, warnings, and errors.
 - Prefer thin separators, subtle surface contrast, and clear alignment over decorative card borders, gradients, glow, or excessive rounding.
 - Use compact radii for functional panels and controls. Larger radii are acceptable for modal sheets and touch targets where they improve ergonomics.
 - Maintain consistent spacing tokens based on a 4 px unit, with 8 px as the normal spacing increment.
@@ -168,7 +168,7 @@ Astra uses an original mobile-first visual system informed by the information hi
 
 ### 12.2 Initial design tokens
 
-These are starting tokens. Validate contrast, legibility, OLED behavior, and device rendering before treating them as final.
+These are starting tokens. Validate contrast, legibility, OLED behavior, and device rendering before treating them as final. The shipped Astra mark and brand sheet in `docs/` define the brand palette: violet `#D8B4FE`, `#A855F7`, `#6D28D9`, near-black `#0B0A12`, and white `#F5F3FF`. The interface uses these colors selectively; it does not reproduce the logo's glow as a persistent screen effect.
 
 | Token | Initial value | Usage |
 |---|---|---|
@@ -180,7 +180,7 @@ These are starting tokens. Validate contrast, legibility, OLED behavior, and dev
 | Secondary text | `#A5AAB4` | Supporting labels and metadata |
 | Muted text | `#858B96` | Hints and secondary metadata |
 | Divider | `#30333A` | Panel and row separators |
-| Accent | `#78A9E8` | Focus, selection, primary action |
+| Accent | `#A855F7` | Focus, selection, primary action |
 | Success | Semantic green | Completed/cache-ready state |
 | Warning | Semantic amber | Performance or compatibility warning |
 | Error | Semantic red | Invalid input and failures |

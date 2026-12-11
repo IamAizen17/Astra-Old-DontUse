@@ -9,6 +9,7 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.astra
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
     OTHER_LDFLAGS: "$(inherited) -framework ComposeApp"
 targets:
@@ -22,8 +23,10 @@ targets:
     info:
       path: iosApp/Info.plist
     preBuildScripts:
-      - name: Build Compose Multiplatform framework
+      - name: Prepare Astra app icon and build Compose framework
         script: |
           set -euo pipefail
+          ICONSET="$SRCROOT/iosApp/Assets.xcassets/AppIcon.appiconset"
+          sips -c 1219 1219 -z 1024 1024 "$ICONSET/AstraIconSource.png" --out "$ICONSET/AppIcon.png" >/dev/null
           cd "$SRCROOT/.."
           gradle :composeApp:embedAndSignAppleFrameworkForXcode

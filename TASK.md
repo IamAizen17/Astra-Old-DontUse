@@ -260,3 +260,18 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [x] Verify ephemeral release APK signing in CI; `:androidApp:assembleRelease` and `apksigner verify` passed on commit `6f9fab58dee833b042d0b5affe2c078e6b346f8a`.
 - [ ] Verify XcodeGen project generation and unsigned IPA packaging on macOS.
 - [ ] Run the complete combined release with the user's persistent Android keystore secrets.
+
+
+## UI redesign pass (11 December 2026)
+
+- [x] Inspect the documented Astra app mark and brand sheet before UI changes.
+- [x] Align shared Compose colors with the documented violet/near-black identity.
+- [x] Add Home Overview/Projects navigation plus Assets and Settings destinations with honest unavailable states.
+- [x] Redesign the new-composition form and the initial editor workspace presentation.
+- [x] Add Android adaptive launcher icon resources sourced from the documented mark.
+- [x] Add an iOS AppIcon asset source and generate its square 1024px image during the macOS Xcode build.
+- [ ] Run Android unit tests and debug APK build on CI; inspect the resulting APK resources.
+- [ ] Verify XcodeGen, iOS asset catalog compilation and unsigned IPA packaging on macOS CI.
+- [ ] Review the updated UI on a physical Android device and adjust spacing/contrast based on the actual display.
+
+**Scope boundary:** this pass improves the UI shell only. Project persistence, media import, preview rendering/playback, editing operations, effects, keyframes and export remain unavailable until their native services are implemented.
