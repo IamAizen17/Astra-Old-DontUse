@@ -37,6 +37,27 @@ jobs:
         run: |
           gradle --no-daemon --stacktrace :composeApp:testDebugUnitTest :androidApp:assembleDebug
 
+      - name: Validate release signing with an ephemeral CI key
+        env:
+          ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/astra-ci-release.jks
+          ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PASSWORD: ci-only-password
+          ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEY_ALIAS: astra-ci
+          ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEY_PASSWORD: ci-only-password
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH" \
+            -storepass "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEY_ALIAS" \
+            -keypass "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEY_PASSWORD" \
+            -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=Astra CI,O=Toxxic Tech,C=NG"
+          gradle --no-daemon --stacktrace :androidApp:assembleRelease
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose androidApp/build/outputs/apk/release/androidApp-release.apk
+          rm -f "$ORG_GRADLE_PROJECT_ASTRA_ANDROID_KEYSTORE_PATH"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
