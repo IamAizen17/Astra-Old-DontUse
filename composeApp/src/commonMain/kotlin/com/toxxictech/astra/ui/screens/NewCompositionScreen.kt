@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.toxxictech.astra.ui.CompositionPreset
 import com.toxxictech.astra.ui.components.AstraButton
 import com.toxxictech.astra.ui.components.AstraPage
@@ -133,6 +135,9 @@ private fun InputField(
             singleLine = true,
             textStyle = androidx.compose.ui.text.TextStyle(color = AstraColors.Text, fontSize = 14.sp),
             cursorBrush = SolidColor(AstraColors.Accent),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text
+            ),
             modifier = Modifier.fillMaxWidth()
         )
     }
