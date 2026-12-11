@@ -275,3 +275,17 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [ ] Review the updated UI on a physical Android device and adjust spacing/contrast based on the actual display.
 
 **Scope boundary:** this pass improves the UI shell only. Project persistence, media import, preview rendering/playback, editing operations, effects, keyframes and export remain unavailable until their native services are implemented.
+
+
+## Follow-up UI and build-stability pass (11 December 2026)
+
+- [x] Add a dedicated Projects destination instead of keeping project browsing nested inside Home.
+- [x] Add session-only project search and truthful in-memory/not-saved states.
+- [x] Keep route ownership in AstraApp and presentation in isolated screen modules.
+- [x] Remove the duplicate Home Overview/Projects segmented navigation.
+- [x] Serialize CI validation per branch and cancel superseded commits so stale builds cannot race the latest revision.
+- [ ] Verify latest Android tests, debug/release APK builds, and APK signatures after this change.
+- [ ] Verify latest XcodeGen generation, iOS compilation, and unsigned IPA packaging after this change.
+- [ ] Complete final UI/source/workflow audit and update the defect ledger with verified results.
+
+**Current build observation:** Commit `0191b92285c78d00fe0721794c82490ac37c627e` has a passing Android validation job, including common unit tests, debug APK assembly, ephemeral release APK assembly, and signature verification. Its iOS job is still running. Earlier Android and iOS failures were both caused by a missing `verticalScroll` import in `EditorPanels.kt`; the import is present in the current source and the latest Android job passes. iOS verification is pending.

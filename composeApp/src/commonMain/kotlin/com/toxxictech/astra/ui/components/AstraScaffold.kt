@@ -74,6 +74,7 @@ fun SurfaceCard(
 
 enum class AstraDestination(val label: String, val symbol: String) {
     HOME("Home", "⌂"),
+    PROJECTS("Projects", "▤"),
     ASSETS("Assets", "▦"),
     SETTINGS("Settings", "⚙")
 }

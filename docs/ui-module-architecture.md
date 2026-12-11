@@ -12,7 +12,7 @@ The shared UI lives in `composeApp/src/commonMain/kotlin/com/toxxictech/astra/ui
 | `model/` | Immutable UI-facing models and pure validation | Platform framework objects or renderer handles |
 | `theme/` | Brand colors, spacing, corner-radius and type-scale tokens plus Material theme | Screen-specific styling decisions |
 | `components/` | Reusable page scaffold, buttons, cards, headings, bottom navigation, status labels, viewer, transport, layer picker and timeline | Feature navigation or project mutation |
-| `screens/` | Home, Assets, Settings, New Composition and Editor presentation | Direct database/native engine access |
+| `screens/` | Home, Projects, Assets, Settings, New Composition and Editor presentation | Direct database/native engine access |
 | `commonTest/` | Platform-independent validation and model tests | UI rendering or device-specific assumptions |
 
 Platform entry points are deliberately thin:
@@ -32,8 +32,9 @@ The shared theme uses the brand's near-black base and restrained violet accent. 
 
 Implemented in the initial foundation and this UI pass:
 - Shared near-black Astra theme with centralized brand color, spacing and typography tokens.
-- Reusable page scaffold, outlined/primary buttons, bordered cards, section headings, status labels and Home/Assets/Settings bottom navigation.
-- Home Overview and Projects sections, a session-only composition card and an intentional empty state.
+- Reusable page scaffold, outlined/primary buttons, bordered cards, section headings, status labels and Home/Projects/Assets/Settings bottom navigation.
+- Home overview with a session-only recent composition card and an intentional empty state.
+- Dedicated Projects destination with session-scoped search, open/create actions, and explicit in-memory/not-saved states.
 - Assets and Settings overview screens that accurately report which native services are not connected.
 - New-composition form with format presets, dimensions, frame rate, duration and validation.
 - Responsive Editor shell with a composition viewer placeholder, explicit preview-unavailable state, root composition row, layer creation/selection and time ruler.
@@ -47,7 +48,7 @@ This is an interactive UI foundation, not a complete editor. It does not yet per
 For the current prototype:
 - `AstraApp` owns the route, current session composition settings, whether a session composition exists, layer list and selected layer ID. Home can reopen the current in-memory composition after leaving the editor.
 - Screens receive immutable values and callbacks.
-- Screen-local ephemeral state (for example, Home section selection or whether the add-layer strip is open) stays inside that screen.
+- Screen-local ephemeral state (for example, Projects search text or whether the add-layer strip is open) stays inside that screen.
 - IDs are currently session-local prototype identifiers. Replace them with engine/project IDs when the project model is implemented.
 
 When persistence and engine contracts are introduced:

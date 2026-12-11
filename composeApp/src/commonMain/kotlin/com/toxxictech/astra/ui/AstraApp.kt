@@ -9,10 +9,11 @@ import com.toxxictech.astra.ui.screens.AssetsScreen
 import com.toxxictech.astra.ui.screens.EditorScreen
 import com.toxxictech.astra.ui.screens.HomeScreen
 import com.toxxictech.astra.ui.screens.NewCompositionScreen
+import com.toxxictech.astra.ui.screens.ProjectsScreen
 import com.toxxictech.astra.ui.screens.SettingsScreen
 import com.toxxictech.astra.ui.theme.AstraTheme
 
-private enum class AppRoute { HOME, ASSETS, SETTINGS, NEW_COMPOSITION, EDITOR }
+private enum class AppRoute { HOME, PROJECTS, ASSETS, SETTINGS, NEW_COMPOSITION, EDITOR }
 
 @Composable
 fun AstraApp() {
@@ -25,6 +26,7 @@ fun AstraApp() {
     val navigate: (AstraDestination) -> Unit = { destination ->
         route = when (destination) {
             AstraDestination.HOME -> AppRoute.HOME
+            AstraDestination.PROJECTS -> AppRoute.PROJECTS
             AstraDestination.ASSETS -> AppRoute.ASSETS
             AstraDestination.SETTINGS -> AppRoute.SETTINGS
         }
@@ -33,6 +35,12 @@ fun AstraApp() {
     AstraTheme {
         when (route) {
             AppRoute.HOME -> HomeScreen(
+                recentComposition = composition.takeIf { hasComposition },
+                onCreateComposition = { route = AppRoute.NEW_COMPOSITION },
+                onOpenRecent = { route = AppRoute.EDITOR },
+                onNavigate = navigate
+            )
+            AppRoute.PROJECTS -> ProjectsScreen(
                 recentComposition = composition.takeIf { hasComposition },
                 onCreateComposition = { route = AppRoute.NEW_COMPOSITION },
                 onOpenRecent = { route = AppRoute.EDITOR },
