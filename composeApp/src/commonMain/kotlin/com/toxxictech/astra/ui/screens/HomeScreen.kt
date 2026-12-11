@@ -11,22 +11,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.toxxictech.astra.ui.components.AstraButton
 import com.toxxictech.astra.ui.components.AstraPage
-import com.toxxictech.astra.ui.components.SectionHeading
 import com.toxxictech.astra.ui.components.SurfaceCard
 import com.toxxictech.astra.ui.theme.AstraColors
 
 @Composable
-fun HomeScreen(onCreateComposition: () -> Unit, onOpenRecent: () -> Unit) {
+fun HomeScreen(onCreateComposition: () -> Unit) {
     AstraPage(
         title = "Astra",
         subtitle = "MOTION DESIGN WORKSPACE",
         actions = { Text("0.1.0", color = AstraColors.Muted, fontSize = 11.sp) }
     ) {
         Column(Modifier.fillMaxWidth().weight(1f)) {
-            SurfaceCard(
-                Modifier.fillMaxWidth(),
-                color = AstraColors.Elevated
-            ) {
+            SurfaceCard(Modifier.fillMaxWidth(), color = AstraColors.Elevated) {
                 Text("CREATE SOMETHING", color = AstraColors.Accent, fontSize = 10.sp)
                 Spacer(Modifier.height(9.dp))
                 Text("Your next idea starts here.", color = AstraColors.Text, fontSize = 22.sp)
@@ -40,19 +36,13 @@ fun HomeScreen(onCreateComposition: () -> Unit, onOpenRecent: () -> Unit) {
                 AstraButton("New composition", onCreateComposition, Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(28.dp))
-            SectionHeading("Recent projects", "All projects")
+            Text("Recent projects", color = AstraColors.Text, fontSize = 15.sp)
             Spacer(Modifier.height(12.dp))
             SurfaceCard(Modifier.fillMaxWidth()) {
-                Box(
-                    Modifier.fillMaxWidth().height(132.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            Modifier.size(38.dp).background(
-                                AstraColors.Elevated,
-                                RoundedCornerShape(12.dp)
-                            ),
+                            Modifier.size(38.dp).background(AstraColors.Elevated, RoundedCornerShape(12.dp)),
                             contentAlignment = Alignment.Center
                         ) { Text("A", color = AstraColors.Accent, fontSize = 20.sp) }
                         Spacer(Modifier.height(10.dp))
@@ -62,14 +52,12 @@ fun HomeScreen(onCreateComposition: () -> Unit, onOpenRecent: () -> Unit) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                Text("Home", color = AstraColors.Accent, fontSize = 12.sp)
-                Text("Assets", color = AstraColors.Muted, fontSize = 12.sp)
-                Text("Settings", color = AstraColors.Muted, fontSize = 12.sp)
-            }
+            Text(
+                "Astra Video Editor  ·  Project storage is not connected yet",
+                color = AstraColors.Muted,
+                fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 16.dp)
+            )
         }
     }
 }
