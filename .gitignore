@@ -1,0 +1,78 @@
+# Build output
+/build/
+/cmake-build-*/
+/out/
+/dist/
+/DerivedData/
+/.gradle/
+/.kotlin/
+/.idea/
+/.vscode/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Native artifacts
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.framework/
+*.xcframework/
+*.metallib
+*.spv
+*.air
+*.class
+*.jar
+
+# Generated project files
+*.iml
+local.properties
+CMakeUserPresets.json
+
+# Signing and secrets
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.mobileprovision
+*.keystore
+*.jks
+secrets/
+credentials/
+
+# User data and media
+*.astraproject
+*.astraeffect
+*.astramodel
+*.aep
+*.ffx
+*.mov
+*.mp4
+*.m4v
+*.mkv
+*.wav
+*.mp3
+*.aiff
+*.heic
+*.psd
+*.exr
+
+# Logs and crash artifacts
+*.log
+*.crash
+*.ips
+*.dSYM/
+*.profraw
+*.profdata
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
