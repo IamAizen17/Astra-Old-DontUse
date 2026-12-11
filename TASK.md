@@ -347,4 +347,4 @@ Acceptance: package validation, parameter schema, effect ordering, failure isola
 - [x] Add common unit tests for layer toggling, deletion, and unknown-ID no-op behavior.
 - [ ] Verify Android and iOS compilation plus the complete common unit-test suite on CI.
 
-**Scope:** Layer operations update only the current in-memory UI session. They do not claim project persistence, renderer visibility, or undo/redo support.
+**Scope:** Layer operations update only the current in-memory UI session. They do not claim project persistence, renderer visibility, or undo/redo support. The implementation is committed in `6f290e69512e9528ce8a5d29a9dbfcff9f3d420f`; cross-platform CI verification is pending.
