@@ -1,78 +1,78 @@
 # Mobile Build and Release Workflows
 
-**Workflow:** [`.github/workflows/mobile-release.yml`](../.github/workflows/mobile-release.yml)  
-**Trigger:** Manual only (`workflow_dispatch`). There are no push, pull-request, tag, or scheduled build triggers.
+## Workflows
 
-> **Important target mismatch:** The current workflow YAML still configures a signed iOS archive/export and expects Apple certificate/profile secrets. The agreed product artifact is an **unsigned iOS IPA** plus a **signed Android APK**. Do not treat the iOS signing instructions below as the final design or run a production release until the workflow is changed to build/package the iOS app without Apple signing. The unsigned IPA is a packaging artifact for later signing; it is not directly installable until signed.
+- [Mobile Build Validation](../.github/workflows/mobile-ci.yml): runs on pushes to `main`, pull requests, and manual dispatch. It compiles the Android app, runs the shared Android unit-test target, and compiles the iOS app without signing.
+- [Mobile Release](../.github/workflows/mobile-release.yml): manual dispatch only. It builds a signed Android release APK and an unsigned iOS IPA, then publishes both in one GitHub Release and one combined ZIP.
 
-## Release behavior
+The repository intentionally uses Gradle 8.13 with Java 17. The workflows install Gradle through the setup action; a checked-in Gradle wrapper is not currently part of this repository. The Android Gradle Plugin and Kotlin/Compose versions are pinned in `gradle/libs.versions.toml`.
 
-One run builds both platforms in parallel:
-- iOS (target): build the generated Xcode project with code signing disabled, package the resulting app bundle into an unsigned `.ipa`, and retain build diagnostics. The current YAML has not yet been converted to this target.
-- Android: run the selected Gradle release task, align and sign each APK with the supplied release keystore, then verify its signature.
-- Packaging: collect both platforms, create `Astra-Mobile-<tag>.zip`, calculate a SHA-256 checksum, and publish all outputs to one GitHub Release.
+## Android signing
 
-The release job runs only if both platform jobs succeed. The release tag is supplied manually. Use a new, unused tag for each release.
+Create a dedicated Android upload/release keystore locally and store it securely. Do not commit the keystore.
 
-## Current repository limitation
-
-The repository currently contains project documentation but no Gradle wrapper, Android app module, Xcode project/workspace, or iOS app scheme. The workflow deliberately fails with a clear preflight error until these are committed. This is automation scaffolding, not evidence that Astra currently builds or that an IPA/APK has been produced.
-
-The Android task defaults to `:app:assembleRelease`; change the manual `android_task` input if the actual application module uses another task. The iOS scheme can be supplied through `ios_scheme`; leaving it blank works only when exactly one scheme is available in the selected workspace/project. If both a workspace and project are present, the workflow prefers the workspace.
-
-## Required repository Actions secrets
-
-Configure these in **Settings → Secrets and variables → Actions**:
+The release workflow requires these repository or environment Actions secrets:
 
 | Secret | Purpose |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded Android release keystore |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded JKS or PKCS12 keystore bytes |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | Signing key alias |
-| `ANDROID_KEY_PASSWORD` | Signing key password |
+| `ANDROID_KEY_PASSWORD` | Private-key password |
 
-Generate base64 values locally without committing the source files:
+Example generation of a new JKS keystore:
 
 ```sh
-base64 < release.keystore
+keytool -genkeypair -v \
+  -keystore astra-release.jks \
+  -alias astra-release \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 < astra-release.jks
 ```
 
-Use a dedicated release keystore and protect backups. Never put signing material in the repository, workflow YAML, artifacts, or logs. Rotate credentials if they are exposed.
+Copy the base64 output into `ANDROID_KEYSTORE_BASE64`; save the passwords and alias in their corresponding secrets. Keep at least two encrypted backups. Never print secrets in CI logs or commit them to Git.
 
-## Android project integration
+The Android Gradle release variant is configured to consume the four Gradle properties injected by the workflow. The workflow fails before publishing if any signing secret is absent, and verifies the resulting APK using Android SDK `apksigner`.
 
-The workflow invokes Gradle to produce release APKs, then signs the APK outputs using Android SDK `zipalign` and `apksigner`. The release task must produce APKs under a Gradle `build/outputs/apk/**` directory. Do not configure Gradle to publish unsigned artifacts as a final release; the workflow's final APK signature is verified before upload.
+For local release builds, supply these Gradle properties:
 
-For reproducible release builds, pin the Gradle wrapper and Android Gradle Plugin versions, set application ID/version/version code, enable R8 only after validating keep rules, and retain mapping files as a separate protected build artifact if needed.
+```sh
+gradle :androidApp:assembleRelease \
+  -PASTRA_ANDROID_KEYSTORE_PATH=/secure/path/astra-release.jks \
+  -PASTRA_ANDROID_KEYSTORE_PASSWORD='…' \
+  -PASTRA_ANDROID_KEY_ALIAS=astra-release \
+  -PASTRA_ANDROID_KEY_PASSWORD='…'
+```
 
-## iOS project integration
+## Unsigned iOS IPA
 
-The agreed target is an unsigned IPA. The workflow should build the generated Xcode project with code signing disabled, locate the built `.app`, create a `Payload/` directory, place the app bundle inside it, and zip that directory as an `.ipa`. This path must not install or require Apple distribution certificates, provisioning profiles, or a Team ID.
+The iOS release job generates the Xcode project from `iosApp/project.yml` using XcodeGen, builds the app for generic iOS with:
 
-The current workflow YAML still uses the previous signed-export path. Convert and validate it against the actual generated Xcode project before considering the release pipeline ready. An unsigned IPA must be signed later with an appropriate distribution or sideloading identity before installation. If app extensions are introduced, verify their packaging and later signing requirements as part of that work.
+- `CODE_SIGNING_ALLOWED=NO`
+- `CODE_SIGNING_REQUIRED=NO`
+- `CODE_SIGN_IDENTITY=""`
 
-## Manual run
+It packages the resulting `.app` under `Payload/Astra.app` and zips that directory as `Astra-unsigned.ipa`. The workflow does not require an Apple Developer account, certificate, provisioning profile, or Team ID.
 
-1. Open the repository's **Actions** tab.
-2. Select **Mobile Release (iOS + Android)**.
-3. Select **Run workflow** on the intended source branch.
+**An unsigned IPA is not directly installable.** It must be signed later using an appropriate Apple distribution or sideloading identity. The build workflow only guarantees packaging if the CI build succeeds; device installation and signing remain separate validation steps.
+
+## Combined release
+
+1. Open GitHub Actions.
+2. Select **Mobile Release (Unsigned iOS IPA + Signed Android APK)**.
+3. Choose **Run workflow** on the intended branch.
 4. Enter a unique release tag such as `v0.1.0`.
 5. Choose whether the GitHub Release is a prerelease.
-6. Supply the Xcode scheme if auto-selection is ambiguous.
-7. Confirm the Android Gradle task and iOS export method.
-8. Start the workflow and inspect both platform jobs.
-9. Download the combined ZIP or individual APK/IPA assets from the single GitHub Release.
+6. Start the workflow.
 
-A failed platform job prevents the combined release from being published. Fix the failure and rerun the workflow; do not manually publish a partial package under the same release tag.
+Android and iOS builds run in parallel. The packaging job runs only after both succeed. It publishes the individual APK and IPA, a combined ZIP, and SHA-256 checksums in one GitHub Release.
 
-## Verification checklist before public distribution
+## Verification still required
 
-- [ ] Build both platforms from a clean checkout.
-- [ ] Verify APK signatures with `apksigner verify`.
-- [ ] Install APK on supported Android hardware.
-- [ ] Verify unsigned IPA packaging and inspect the embedded app bundle.
-- [ ] Sign the IPA through the intended downstream distribution/sideloading process and validate installation.
-- [ ] Validate app launch, permissions, media import, project save/open, preview, and export.
-- [ ] Confirm version/build numbers and release notes.
-- [ ] Confirm model/effect/media licensing and dependency notices.
-- [ ] Verify combined ZIP contents and SHA-256 checksum.
+- [ ] First clean CI run passes on both GitHub-hosted runners.
+- [ ] Verify APK signature identity against the expected keystore certificate.
+- [ ] Verify the IPA archive contains `Payload/Astra.app/Info.plist` and is unsigned.
+- [ ] Sign the IPA through the intended downstream sideload/distribution process and install it on a physical iPhone/iPad.
+- [ ] Install the Android APK on physical hardware.
+- [ ] Validate launch, orientation, safe areas, composition creation, layer creation, persistence, media import, preview, and export as those systems are implemented.
+- [ ] Verify combined ZIP contents and SHA-256 checksums.
