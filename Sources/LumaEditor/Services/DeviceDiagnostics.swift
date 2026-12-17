@@ -15,6 +15,7 @@ enum StorageCategory: String, CaseIterable, Identifiable {
     case availableDeviceStorage
 
     var id: String { rawValue }
+    var isClearable: Bool { self == .caches || self == .temporary }
 }
 
 struct StorageEntry: Identifiable {
@@ -79,6 +80,9 @@ enum DeviceDiagnostics {
     }
 
     static func clear(_ category: StorageCategory) throws -> Int64 {
+        guard category.isClearable else {
+            throw StorageCleanupError.protectedLocation
+        }
         let url: URL
         switch category {
         case .caches:

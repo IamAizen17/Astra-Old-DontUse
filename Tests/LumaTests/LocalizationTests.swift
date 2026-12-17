@@ -22,6 +22,16 @@ final class LocalizationTests: XCTestCase {
         XCTAssertFalse(LumaLanguage.isRightToLeft("en"))
     }
 
+    func testStorageCleanupOnlyAllowsRegenerableLocations() {
+        XCTAssertTrue(StorageCategory.caches.isClearable)
+        XCTAssertTrue(StorageCategory.temporary.isClearable)
+        XCTAssertFalse(StorageCategory.documents.isClearable)
+        XCTAssertFalse(StorageCategory.applicationSupport.isClearable)
+        XCTAssertFalse(StorageCategory.projectMetadata.isClearable)
+        XCTAssertFalse(StorageCategory.deviceStorage.isClearable)
+        XCTAssertFalse(StorageCategory.availableDeviceStorage.isClearable)
+    }
+
     func testUnknownLanguageFallsBackToEnglish() {
         XCTAssertEqual(LumaLanguage.localeIdentifier(for: "unknown"), "en")
         XCTAssertEqual(LumaLanguage.localeIdentifier(for: "fr"), "fr")

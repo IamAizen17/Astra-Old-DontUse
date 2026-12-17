@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 struct AboutPage: View {
+    @EnvironmentObject private var toastCenter: LumaToastCenter
     @State private var selectedTab = AboutTab.about
 
     private var version: String {
@@ -34,6 +35,7 @@ struct AboutPage: View {
         .background(EditorPalette.background.ignoresSafeArea())
         .navigationTitle("About Luma")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { toastCenter.dismiss() }
     }
 
     private var aboutContent: some View {
