@@ -28,6 +28,15 @@ struct SettingsPage: View {
 
     private let themes = ["Luma Default", "Light", "Dark", "AMOLED", "Eye Protection", "Custom"]
 
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+    }
+
+    private var appBuild: String {
+        let value = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "7"
+        return String(format: "%04d", Int(value) ?? 0)
+    }
+
     private func cleanupBackupFile() {
         guard let backupFileURL else { return }
         try? FileManager.default.removeItem(at: backupFileURL)
@@ -174,7 +183,7 @@ struct SettingsPage: View {
                             linkButton("Privacy Policy", icon: "hand.raised", url: "https://github.com/IamAizen17/Astra-Old-DontUse")
                         }
                         Text("LUMA - VIDEO EDITOR").font(.system(size: 10, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.muted)
-                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Version 1.0")
+                        Text("Version \(appVersion) · Build \(appBuild)")
                             .font(.system(size: 10)).foregroundStyle(EditorPalette.muted.opacity(0.7))
                     }
                     .frame(maxWidth: .infinity)
