@@ -16,8 +16,8 @@ vertex LumaVertexOut luma_vertex(
     constant LumaLayerUniforms &uniforms [[buffer(0)]]
 ) {
     constexpr float2 positions[6] = {
-        float2(-0.5, -0.5), float2(0.5, -0.5), float2(-0.5, 0.5),
-        float2(-0.5, 0.5), float2(0.5, -0.5), float2(0.5, 0.5)
+        float2(-1, -1), float2(1, -1), float2(-1, 1),
+        float2(-1, 1), float2(1, -1), float2(1, 1)
     };
     constexpr float2 coordinates[6] = {
         float2(0, 1), float2(1, 1), float2(0, 0),

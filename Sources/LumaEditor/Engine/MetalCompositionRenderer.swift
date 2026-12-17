@@ -141,13 +141,8 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
                 transform: Self.transform(for: item.layer.properties, compositionSize: size),
                 opacity: Float(item.layer.properties.opacity)
             )
-            guard let uniformBuffer = device.makeBuffer(
-                bytes: &uniforms,
-                length: MemoryLayout<MetalLayerUniforms>.stride,
-                options: .storageModeShared
-            ) else { continue }
-            encoder.setVertexBuffer(uniformBuffer, offset: 0, index: 0)
-            encoder.setFragmentBuffer(uniformBuffer, offset: 0, index: 0)
+            encoder.setVertexBytes(&uniforms, length: MemoryLayout<MetalLayerUniforms>.stride, index: 0)
+            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<MetalLayerUniforms>.stride, index: 0)
             encoder.setFragmentTexture(item.texture, index: 0)
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 6)
         }

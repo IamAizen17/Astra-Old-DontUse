@@ -57,7 +57,8 @@ public final class VideoFrameDecoder {
     public func decodeFrame(from url: URL, at time: CMTime) async throws -> CVPixelBuffer {
         try await Task.detached(priority: .userInitiated) {
             let asset = AVURLAsset(url: url)
-            guard let track = asset.tracks(withMediaType: .video).first else {
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            guard let track = tracks.first else {
                 throw MediaPipelineError.missingVideoTrack
             }
             let reader = try AVAssetReader(asset: asset)
