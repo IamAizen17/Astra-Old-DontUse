@@ -23,7 +23,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
         self.tags = tags
     }
 
-    var estimatedSize: String { "Metadata only" }
+    var estimatedSize: String { "0 KB" }
 }
 
 @MainActor
@@ -81,13 +81,6 @@ final class ProjectStore: ObservableObject {
         for project in imported where !projects.contains(where: { $0.id == project.id }) {
             projects.insert(project, at: 0)
         }
-        sortPinnedFirst()
-        persist()
-    }
-
-    func restore(from data: Data) throws {
-        let decoded = try JSONDecoder().decode([LumaProject].self, from: data)
-        projects = decoded
         sortPinnedFirst()
         persist()
     }
