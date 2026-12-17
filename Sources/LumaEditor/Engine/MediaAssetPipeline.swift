@@ -1,6 +1,7 @@
 import AVFoundation
 import Accelerate
 import CoreVideo
+import Combine
 import Foundation
 
 public struct MediaAssetMetadata: Equatable {
@@ -32,7 +33,7 @@ public enum MediaAssetInspector {
         if let videoTrack {
             let naturalSize = try await videoTrack.load(.naturalSize)
             let transform = try await videoTrack.load(.preferredTransform)
-            size = naturalSize.applying(transform).standardized.size
+            size = CGRect(origin: .zero, size: naturalSize).applying(transform).standardized.size
             rate = try await videoTrack.load(.nominalFrameRate)
         } else {
             size = nil
