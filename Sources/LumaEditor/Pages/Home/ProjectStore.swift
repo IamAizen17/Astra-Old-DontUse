@@ -147,8 +147,38 @@ final class ProjectStore: ObservableObject {
         persist()
     }
 
-    func duplicate(_ project: LumaProject) -> LumaProject {
-        let copy = LumaProject(name: project.name + " Copy", aspectRatio: project.aspectRatio, resolution: project.resolution, frameRate: project.frameRate, isFavourite: project.isFavourite, tags: project.tags, credits: project.credits)
+    func duplicate(_ project: LumaProject) throws -> LumaProject {
+        let copy = LumaProject(
+            name: uniqueName(for: project.name + " Copy"),
+            aspectRatio: project.aspectRatio,
+            resolution: project.resolution,
+            frameRate: project.frameRate,
+            isFavourite: project.isFavourite,
+            tags: project.tags,
+            credits: project.credits
+        )
+        let packageStore = LumaProjectPackageStore()
+        if let saved = try packageStore.loadSavedProject(for: project.id) {
+            var model = saved.project
+            model.id = copy.id
+            model.name = copy.name
+            let mediaFiles = Dictionary(uniqueKeysWithValues: saved.project.assets.map {
+                ($0.id, saved.url.appendingPathComponent($0.relativePath))
+            })
+            let documents = try FileManager.default.url(
+                for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+            )
+            let folder = documents.appendingPathComponent("Luma Projects", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var destination = folder.appendingPathComponent(LumaProjectFileNaming.fileName(for: copy.name), isDirectory: true)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                destination = folder.appendingPathComponent(
+                    "\(LumaProjectFileNaming.baseName(for: copy.name))-\(UUID().uuidString.prefix(8)).lumapjf",
+                    isDirectory: true
+                )
+            }
+            _ = try packageStore.save(model, mediaFiles: mediaFiles, to: destination)
+        }
         projects.insert(copy, at: 0)
         persist()
         return copy

@@ -212,7 +212,12 @@ struct AppShellView: View {
     private func duplicateSelectedProjects() {
         let selectedProjects = projectStore.projects.filter { selectedProjectIDs.contains($0.id) }
         for project in selectedProjects {
-            _ = projectStore.duplicate(project)
+            do {
+                _ = try projectStore.duplicate(project)
+            } catch {
+                presentError("Could not duplicate \(project.name): \(error.localizedDescription)")
+                return
+            }
         }
     }
 
