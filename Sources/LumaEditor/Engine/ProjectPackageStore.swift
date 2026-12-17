@@ -281,13 +281,17 @@ public final class ProjectAutosaveController {
         queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    public func flush(_ document: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws {
-        lock.lock()
-        pendingWork?.cancel()
-        pendingWork = nil
-        lock.unlock()
-        try queue.sync {
-            _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
+    public func flush(_ document: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) async throws {
+        cancelPending()
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                do {
+                    _ = try self.store.saveAutosave(document, mediaFiles: mediaFiles)
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
         }
     }
 

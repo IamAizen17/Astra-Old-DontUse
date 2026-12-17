@@ -277,8 +277,8 @@ final class EditorSession: ObservableObject {
     func discardRecovery() async throws {
         guard recoveryCandidate != nil else { return }
         let hadLocalChanges = hasChangesSinceOpen
-        autosave.cancelPendingAndWait()
-        try packageStore.deleteAutosave(for: document.id)
+        await autosave.cancelPendingAndWait()
+        try await Task.detached(priority: .utility) { try packageStore.deleteAutosave(for: document.id) }.value
         recoveryCandidate = nil
         hasChangesSinceOpen = hadLocalChanges
         isDirty = savedPackageURL == nil || hadLocalChanges
