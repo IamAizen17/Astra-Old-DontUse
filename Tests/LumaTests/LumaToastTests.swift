@@ -24,6 +24,17 @@ final class LumaToastTests: XCTestCase {
         XCTAssertEqual(center.toast?.message, "Second")
     }
 
+
+    func testMismatchedDismissalLeavesCurrentToastAndTimerActive() async throws {
+        let center = LumaToastCenter()
+        center.show("Current", duration: 1.5)
+
+        center.dismiss(UUID())
+        try await Task.sleep(nanoseconds: 700_000_000)
+
+        XCTAssertEqual(center.toast?.message, "Current")
+    }
+
     func testRepeatedDismissalIsIdempotent() {
         let center = LumaToastCenter()
         center.show("Dismiss me")
