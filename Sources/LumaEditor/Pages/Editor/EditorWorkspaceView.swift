@@ -2,7 +2,7 @@ import SwiftUI
 
 struct EditorWorkspaceView: View {
     @State private var projectName: String
-    @State private var isPlaying = false
+    @State private var isPlaying = false\n    @State private var playbackTask: Task<Void, Never>?\n    @State private var isRecoveryPromptPresented = false
     @State private var isAddSheetPresented = false
     @State private var isMediaImporterPresented = false
     @State private var isTransformPresented = false
@@ -17,7 +17,7 @@ struct EditorWorkspaceView: View {
     @State private var renameLayerID: UUID?
     @State private var renameText = ""
     @State private var isRenamePresented = false
-    @State private var mediaImportError: String?
+    @State private var mediaImportError: String?\n    @State private var saveError: String?
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
     @State private var selectedLayerID: UUID?
@@ -149,14 +149,42 @@ struct EditorWorkspaceView: View {
                 customHeightText = String(settings.height)
             }
             refreshPreview()
+            isRecoveryPromptPresented = session.recoveryCandidate != nil
         }
         .onDisappear {
             commitProjectName()
+            playbackTask?.cancel()
+            previewRenderer.pauseAudio()
             previewRenderer.cancel()
             try? session.flush()
         }
-        .onChange(of: currentFrame) { _ in refreshPreview() }
+        .onChange(of: currentFrame) { _ in
+            refreshPreview()
+            if isPlaying {
+                previewRenderer.updateAudio(project: session.document, assetURLs: session.resolvedAssetURLs(), frame: Int64(currentFrame))
+            }
+        }
         .onChange(of: session.document) { _ in refreshPreview() }
+        .alert("Recover Unsaved Changes?", isPresented: $isRecoveryPromptPresented) {
+            Button("Start Fresh", role: .destructive) {
+                do { try session.discardRecovery() }
+                catch { saveError = error.localizedDescription }
+            }
+            Button("Recover") {
+                do { try session.recoverChanges(); refreshPreview() }
+                catch { saveError = error.localizedDescription }
+            }
+        } message: {
+            Text("An autosaved version of this project was found. Recover it or discard it and start with the current project settings.")
+        }
+        .alert("Project Save Failed", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) { saveError = nil }
+        } message: {
+            Text(saveError ?? "The project could not be saved.")
+        }
         .onChange(of: session.selectedLayerIDs) { ids in
             selectedLayerID = ids.sorted { $0.uuidString < $1.uuidString }.first
         }
@@ -218,6 +246,23 @@ struct EditorWorkspaceView: View {
              settingsButton
             exportButton
         }
+    }
+
+    private var saveButton: some View {
+        Button {
+            do {
+                commitProjectName()
+                _ = try session.saveProject()
+            } catch {
+                saveError = error.localizedDescription
+            }
+        } label: {
+            Image(systemName: session.isDirty ? "square.and.arrow.down" : "checkmark.circle.fill")
+                .font(.headline.weight(.medium))
+                .foregroundStyle(session.isDirty ? EditorPalette.foreground : EditorPalette.accent)
+                .frame(minWidth: 40, minHeight: 44)
+        }
+        .accessibilityLabel(session.isDirty ? "Save project" : "Project saved")
     }
 
     private var settingsButton: some View {
@@ -356,7 +401,7 @@ struct EditorWorkspaceView: View {
                 session.playheadFrame = Int64(currentFrame)
             }
             Button {
-                isPlaying.toggle()
+                togglePlayback()
             } label: {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.headline.weight(.bold))
@@ -844,8 +889,42 @@ struct EditorWorkspaceView: View {
     private func commitProjectName() {
         let trimmed = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        try? session.renameProject(trimmed)
+        if session.document.name != trimmed {
+            try? session.renameProject(trimmed)
+        }
         onRename(trimmed)
+    }
+
+    private func togglePlayback() {
+        guard let composition = session.composition else { return }
+        if isPlaying {
+            isPlaying = false
+            playbackTask?.cancel()
+            playbackTask = nil
+            previewRenderer.pauseAudio()
+            return
+        }
+        let settings = composition.settings
+        let frameDuration = max(1, Int64(1_000_000_000 * Double(settings.frameRate.denominator) / Double(settings.frameRate.numerator)))
+        let assets = session.resolvedAssetURLs()
+        previewRenderer.playAudio(project: session.document, assetURLs: assets, frame: Int64(currentFrame))
+        isPlaying = true
+        playbackTask?.cancel()
+        playbackTask = Task { @MainActor in
+            while !Task.isCancelled && isPlaying {
+                do { try await Task.sleep(nanoseconds: UInt64(frameDuration)) }
+                catch { break }
+                let nextFrame = currentFrame + 1
+                if Int64(nextFrame) >= settings.durationFrames {
+                    currentFrame = 0
+                    session.playheadFrame = 0
+                    previewRenderer.seekAudio(project: session.document, assetURLs: assets, frame: 0)
+                    continue
+                }
+                currentFrame = nextFrame
+                session.playheadFrame = Int64(nextFrame)
+            }
+        }
     }
 
     private func openTransform(for layer: TimelineLayer) {

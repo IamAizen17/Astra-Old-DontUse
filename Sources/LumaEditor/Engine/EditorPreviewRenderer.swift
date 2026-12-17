@@ -13,7 +13,7 @@ private final class MetalTextureBox: NSObject {
 public final class EditorPreviewRenderer: ObservableObject {
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
     @Published public private(set) var errorMessage: String?
-    private let decoder = VideoFrameDecoder()
+    private let decoder = VideoFrameDecoder()\n    private let audioPlayback = AudioTimelinePlayback()
     private let textureCache = NSCache<NSString, MetalTextureBox>()
     private var updateTask: Task<Void, Never>?
     private var generation = UUID()
@@ -124,7 +124,7 @@ public final class EditorPreviewRenderer: ObservableObject {
         }
     }
 
-    public func cancel() {
+    public func playAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.play(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func pauseAudio() { audioPlayback.pause() }\n\n    public func stopAudio() { audioPlayback.stop() }\n\n    public func updateAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.update(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func seekAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.seek(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func cancel() {
         generation = UUID()
         updateTask?.cancel()
         updateTask = nil

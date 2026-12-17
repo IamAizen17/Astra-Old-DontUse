@@ -183,3 +183,78 @@ public enum AudioWaveformAnalyzer {
         return result
     }
 }
+
+@MainActor
+public final class AudioTimelinePlayback {
+    private var players: [UUID: AVPlayer] = [:]
+    private var activeLayerIDs = Set<UUID>()
+    private var shouldPlay = false
+
+    public init() {}
+
+    public func play(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        shouldPlay = true
+        synchronize(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func pause() {
+        shouldPlay = false
+        players.values.forEach { $0.pause() }
+    }
+
+    public func stop() {
+        shouldPlay = false
+        players.values.forEach { $0.pause() }
+        players.removeAll()
+        activeLayerIDs.removeAll()
+    }
+
+    public func seek(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        guard let composition = project.compositions.first(where: { $0.id == project.defaultCompositionID }) ?? project.compositions.first else { return }
+        for layer in composition.layers where layer.type == .audio {
+            guard let assetID = layer.assetID, let url = assetURLs[assetID],
+                  let player = players[layer.id] else { continue }
+            let sourceFrame = max(0, layer.sourceInFrame + max(0, frame - layer.startFrame))
+            let rate = composition.settings.frameRate
+            let scaled = sourceFrame.multipliedReportingOverflow(by: Int64(rate.denominator))
+            guard !scaled.overflow else { continue }
+            player.seek(to: CMTime(value: scaled.partialValue, timescale: rate.numerator), toleranceBefore: .zero, toleranceAfter: .zero)
+            if shouldPlay { player.play() }
+        }
+        synchronize(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func update(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        synchronize(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    private func synchronize(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        guard let composition = project.compositions.first(where: { $0.id == project.defaultCompositionID }) ?? project.compositions.first else { return }
+        let activeLayers = composition.layers.filter {
+            $0.type == .audio && $0.isVisible && !$0.isMuted && frame >= $0.startFrame && frame < $0.endFrame
+        }
+        let nextIDs = Set(activeLayers.map(\.id))
+        for id in activeLayerIDs.subtracting(nextIDs) {
+            players[id]?.pause()
+        }
+        for layer in activeLayers {
+            guard let assetID = layer.assetID, let url = assetURLs[assetID] else { continue }
+            let player: AVPlayer
+            if let existing = players[layer.id] {
+                player = existing
+            } else {
+                player = AVPlayer(url: url)
+                players[layer.id] = player
+                let sourceFrame = layer.sourceInFrame + max(0, frame - layer.startFrame)
+                let rate = composition.settings.frameRate
+                let scaled = sourceFrame.multipliedReportingOverflow(by: Int64(rate.denominator))
+                if !scaled.overflow {
+                    player.seek(to: CMTime(value: scaled.partialValue, timescale: rate.numerator), toleranceBefore: .zero, toleranceAfter: .zero)
+                }
+            }
+            if shouldPlay && !activeLayerIDs.contains(layer.id) { player.play() }
+            if !shouldPlay { player.pause() }
+        }
+        activeLayerIDs = nextIDs
+    }
+}
