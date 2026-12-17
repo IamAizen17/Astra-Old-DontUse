@@ -16,6 +16,7 @@ public enum ProjectValidationError: Error, Equatable {
     case parentLayerCycle
     case unsupportedSchema(Int)
     case invalidAssetPath(String)
+    case invalidLayerContent(UUID)
 }
 
 public struct RationalFrameRate: Codable, Equatable, Hashable {
@@ -81,6 +82,70 @@ public struct CompositionSettings: Codable, Equatable {
 
 public enum LayerType: String, Codable, CaseIterable {
     case video, audio, image, text, shape, null, adjustment, precomposition
+}
+
+public enum ShapeKind: String, Codable, CaseIterable {
+    case rectangle
+    case roundedRectangle
+    case ellipse
+    case line
+    case triangle
+    case polygon
+    case star
+}
+
+public enum TextAlignment: String, Codable, CaseIterable {
+    case leading
+    case center
+    case trailing
+}
+
+public struct TextLayerContent: Codable, Equatable {
+    public var text: String
+    public var fontName: String
+    public var fontSize: Double
+    public var color: RGBAColor
+    public var alignment: TextAlignment
+
+    public init(text: String = "Text", fontName: String = "Helvetica Neue", fontSize: Double = 72,
+                color: RGBAColor = RGBAColor(red: 1, green: 1, blue: 1), alignment: TextAlignment = .center) {
+        self.text = text
+        self.fontName = fontName
+        self.fontSize = fontSize
+        self.color = color
+        self.alignment = alignment
+    }
+}
+
+public struct ShapeLayerContent: Codable, Equatable {
+    public var kind: ShapeKind
+    public var fill: RGBAColor
+    public var stroke: RGBAColor
+    public var strokeWidth: Double
+    public var cornerRadius: Double
+    public var polygonSides: Int
+
+    public init(kind: ShapeKind = .rectangle,
+                fill: RGBAColor = RGBAColor(red: 0.15, green: 0.55, blue: 1),
+                stroke: RGBAColor = RGBAColor(red: 1, green: 1, blue: 1, alpha: 0),
+                strokeWidth: Double = 0, cornerRadius: Double = 24, polygonSides: Int = 6) {
+        self.kind = kind
+        self.fill = fill
+        self.stroke = stroke
+        self.strokeWidth = strokeWidth
+        self.cornerRadius = cornerRadius
+        self.polygonSides = polygonSides
+    }
+}
+
+public struct LayerContent: Codable, Equatable {
+    public var text: TextLayerContent?
+    public var shape: ShapeLayerContent?
+
+    public init(text: TextLayerContent? = nil, shape: ShapeLayerContent? = nil) {
+        self.text = text
+        self.shape = shape
+    }
 }
 
 public struct Keyframe: Codable, Equatable, Identifiable {
@@ -150,20 +215,21 @@ public struct TimelineLayer: Codable, Equatable, Identifiable {
     public var isMuted: Bool
     public var isSolo: Bool
     public var properties: LayerProperty
+    public var content: LayerContent?
 
     public init(id: UUID = UUID(), name: String, type: LayerType, order: Int64,
                 startFrame: Int64 = 0, sourceInFrame: Int64 = 0, sourceOutFrame: Int64 = 300,
                 sourceDurationFrames: Int64? = nil, assetID: UUID? = nil,
                 precompositionID: UUID? = nil, parentLayerID: UUID? = nil,
                 isVisible: Bool = true, isLocked: Bool = false, isMuted: Bool = false,
-                isSolo: Bool = false, properties: LayerProperty = LayerProperty()) {
+                isSolo: Bool = false, properties: LayerProperty = LayerProperty(), content: LayerContent? = nil) {
         self.id = id; self.name = name; self.type = type; self.order = order
         self.startFrame = startFrame; self.sourceInFrame = sourceInFrame
         self.sourceOutFrame = sourceOutFrame; self.sourceDurationFrames = sourceDurationFrames
         self.assetID = assetID; self.precompositionID = precompositionID
         self.parentLayerID = parentLayerID; self.isVisible = isVisible
         self.isLocked = isLocked; self.isMuted = isMuted; self.isSolo = isSolo
-        self.properties = properties
+        self.properties = properties; self.content = content
     }
 
     public var durationFrames: Int64 { sourceOutFrame - sourceInFrame }
@@ -312,6 +378,26 @@ public enum ProjectValidator {
                       layer.sourceDurationFrames.map({ layer.sourceOutFrame <= $0 }) ?? true,
                       layer.endFrame <= settings.durationFrames else { throw ProjectValidationError.invalidLayerTiming(layer.id) }
                 if let assetID = layer.assetID, !assetIDs.contains(assetID) { throw ProjectValidationError.invalidAssetPath("missing asset \(assetID)") }
+                if let content = layer.content {
+                    if let text = content.text {
+                        guard layer.type == .text, !text.fontName.isEmpty, text.fontName.count <= 256,
+                              text.fontSize.isFinite, (1...2048).contains(text.fontSize),
+                              text.text.count <= 100_000,
+                              [text.color.red, text.color.green, text.color.blue, text.color.alpha].allSatisfy({ $0.isFinite && (0...1).contains($0) }) else {
+                            throw ProjectValidationError.invalidLayerContent(layer.id)
+                        }
+                    }
+                    if let shape = content.shape {
+                        guard layer.type == .shape, shape.strokeWidth.isFinite, (0...4096).contains(shape.strokeWidth),
+                              shape.cornerRadius.isFinite, (0...16384).contains(shape.cornerRadius),
+                              (3...64).contains(shape.polygonSides),
+                              [shape.fill.red, shape.fill.green, shape.fill.blue, shape.fill.alpha,
+                               shape.stroke.red, shape.stroke.green, shape.stroke.blue, shape.stroke.alpha]
+                                .allSatisfy({ $0.isFinite && (0...1).contains($0) }) else {
+                            throw ProjectValidationError.invalidLayerContent(layer.id)
+                        }
+                    }
+                }
                 let propertyValues = [layer.properties.opacity, layer.properties.positionX, layer.properties.positionY,
                                       layer.properties.scaleX, layer.properties.scaleY, layer.properties.rotationDegrees,
                                       layer.properties.anchorPointX, layer.properties.anchorPointY]
