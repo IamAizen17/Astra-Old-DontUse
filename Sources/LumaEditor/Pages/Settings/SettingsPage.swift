@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 struct SettingsPage: View {
     @ObservedObject var store: ProjectStore
-    @AppStorage("luma.language") private var language = "English"
+    @AppStorage("luma.language") private var language = "en"
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
     @AppStorage("luma.showTouches") private var showTouches = false
@@ -27,8 +27,8 @@ struct SettingsPage: View {
                 section("GENERAL") {
                     settingRow("App Language", icon: "globe") {
                         Picker("App Language", selection: $language) {
-                            Text("English").tag("English")
-                            Text("Español").tag("Español")
+                            Text("English").tag("en")
+                            Text("Español").tag("es")
                         }
                         .labelsHidden().tint(EditorPalette.accent)
                     }
@@ -138,6 +138,7 @@ struct SettingsPage: View {
             }
         }
         .onAppear {
+            language = LumaLanguage.normalizedCode(for: language)
             backupDocument = LumaProjectDocument(data: (try? store.exportData()) ?? Data("[]".utf8))
         }
     }
@@ -227,7 +228,7 @@ struct LumaProjectDocument: FileDocument {
         data = configuration.file.regularFileContents ?? Data()
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
+        return FileWrapper(regularFileWithContents: data)
     }
 }
 
