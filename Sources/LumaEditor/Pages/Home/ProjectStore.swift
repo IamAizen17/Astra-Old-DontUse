@@ -23,7 +23,24 @@ struct LumaProject: Identifiable, Codable, Equatable {
         self.tags = tags
     }
 
-    var estimatedSize: String { "0 KB" }
+    var estimatedSize: String { "0 KB" }\n
+    private enum CodingKeys: String, CodingKey {
+        case id, name, aspectRatio, resolution, frameRate, updatedAt, isPinned, isFavourite, tags
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try values.decode(String.self, forKey: .name)
+        aspectRatio = try values.decode(String.self, forKey: .aspectRatio)
+        resolution = try values.decode(String.self, forKey: .resolution)
+        frameRate = try values.decode(Int.self, forKey: .frameRate)
+        updatedAt = try values.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
+        isPinned = try values.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+        isFavourite = try values.decodeIfPresent(Bool.self, forKey: .isFavourite) ?? false
+        tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []
+    }
+
 }
 
 @MainActor
