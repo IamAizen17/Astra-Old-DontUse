@@ -22,8 +22,8 @@ enum EditorPalette {
     }
 
     static var surfaceStyle: AnyShapeStyle {
-        let useLegacy = UserDefaults.standard.bool(forKey: "luma.disableLiquidGlass") ||
-            UserDefaults.standard.string(forKey: "luma.uiStyleOverride") == "iOS 16"
+        let styleOverride = UserDefaults.standard.string(forKey: "luma.uiStyleOverride") ?? "System"
+        let useLegacy = UserDefaults.standard.bool(forKey: "luma.disableLiquidGlass") || styleOverride == "iOS 16"
         if useLegacy { return AnyShapeStyle(surface) }
         if #available(iOS 18.0, *) { return AnyShapeStyle(.ultraThinMaterial) }
         return AnyShapeStyle(surface)

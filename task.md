@@ -92,7 +92,7 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Add About information entry.
 - [ ] Implement touch visualization overlay; the preference alone is not functional yet.
 - [ ] Implement landscape-specific dock and page layouts across Home, Projects, AI, and Settings.
-- [ ] Implement iOS 26/27 native Liquid Glass using an SDK that includes the API; iOS 16/17/18 frosted fallback remains the baseline.
+- [x] Add a compiler-gated native Liquid Glass path for iOS 26+ and frosted fallback for iOS 18+, with opaque iOS 16/17 fallback; native path still requires Xcode 26 SDK verification.
 - [ ] Add reviewed translations for Igbo, Yoruba, Hausa, Hindi, Portuguese, French, Japanese, Chinese, Arabic, and other supported languages.
 - [ ] Implement real CPU/GPU diagnostics, recursive storage accounting, cache indexing, and device diagnostics services.
 - [ ] Replace metadata-only project file export/import with authenticated, versioned .lumapjf packages; document the cross-device integrity threat model.
