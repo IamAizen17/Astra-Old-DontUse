@@ -150,6 +150,9 @@ struct EditorWorkspaceView: View {
             }
         }
         .onDisappear { commitProjectName(); try? session.flush() }
+        .onChange(of: session.selectedLayerIDs) { ids in
+            selectedLayerID = ids.sorted { $0.uuidString < $1.uuidString }.first
+        }
         .onChange(of: projectName) { value in
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { onRename(trimmed) }
@@ -645,7 +648,8 @@ struct EditorWorkspaceView: View {
                             .gesture(DragGesture(minimumDistance: 3).onEnded { value in
                                 let delta = Int64((value.translation.width / timelineZoom).rounded())
                                 let proposed = max(0, layer.startFrame + delta)
-                                let snapped = TimelineSnapping.snappedFrame(proposed, candidates: [session.playheadFrame], thresholdFrames: Int64(max(1, (8 / timelineZoom).rounded())))
+                                let candidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
+                                let snapped = TimelineSnapping.snappedFrame(proposed, candidates: candidates, thresholdFrames: Int64(max(1, (8 / timelineZoom).rounded())))
                                 try? session.trimStart(layer.id, to: snapped)
                             })
                         Spacer(minLength: 0)
@@ -653,7 +657,9 @@ struct EditorWorkspaceView: View {
                             .gesture(DragGesture(minimumDistance: 3).onEnded { value in
                                 let delta = Int64((value.translation.width / timelineZoom).rounded())
                                 let proposed = max(layer.startFrame + 1, layer.endFrame + delta)
-                                try? session.trimEnd(layer.id, to: proposed)
+                                let candidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
+                                let snapped = TimelineSnapping.snappedFrame(proposed, candidates: candidates, thresholdFrames: Int64(max(1, (8 / timelineZoom).rounded())))
+                                try? session.trimEnd(layer.id, to: snapped)
                             })
                     }
                     .frame(width: clipWidth, height: 30)
