@@ -245,7 +245,8 @@ struct SettingsPage: View {
 
     private func makeEncryptedBackup(password: String) {
         do {
-            let encrypted = try ProjectBackupCodec.encode(store.exportData(), password: password)
+            let projectData = try store.exportData()
+            let encrypted = try ProjectBackupCodec.encode(projectData, password: password)
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
                 .appendingPathExtension("lumabackup")
@@ -259,13 +260,16 @@ struct SettingsPage: View {
 
     private func restoreEncryptedBackup(password: String) {
         guard let pendingRestoreData else { return }
-        defer { self.pendingRestoreData = nil }
         do {
             let decoded = try ProjectBackupCodec.decode(pendingRestoreData, password: password)
             try store.restore(from: decoded)
+            self.pendingRestoreData = nil
             toastCenter.show("Project backup restored successfully.", kind: .success)
         } catch {
             toastCenter.show("Could not restore backup: \(error.localizedDescription)", kind: .error)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                showRestorePasswordPrompt = true
+            }
         }
     }
 
