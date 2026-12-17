@@ -40,6 +40,7 @@ struct AppShellView: View {
     @State private var showImporter = false
     @State private var showShareSheet = false
     @State private var exportedFileURL: URL?
+    @State private var exportDirectoryURL: URL?
     @State private var pendingExportIDs = Set<UUID>()
     @State private var showExportCreditsSheet = false
     @State private var showShellAlert = false
@@ -376,6 +377,7 @@ struct AppShellView: View {
             let packageStore = LumaProjectPackageStore()
             let exportDirectory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("LumaExport-\(UUID().uuidString)", isDirectory: true)
+            exportDirectoryURL = exportDirectory
             try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
 
             var exportedPackages: [URL] = []
@@ -414,6 +416,11 @@ struct AppShellView: View {
             exportedFileURL = selected.count == 1 ? exportedPackages[0] : exportDirectory
             showShareSheet = true
         } catch {
+            if let exportDirectoryURL {
+                try? FileManager.default.removeItem(at: exportDirectoryURL)
+            }
+            exportDirectoryURL = nil
+            exportedFileURL = nil
             presentError(error.localizedDescription)
         }
     }
@@ -438,10 +445,11 @@ struct AppShellView: View {
     }
 
     private func cleanupExportFile() {
-        guard let exportedFileURL else { return }
-        let directory = exportedFileURL.deletingLastPathComponent()
-        try? FileManager.default.removeItem(at: directory)
-        self.exportedFileURL = nil
+        if let exportDirectoryURL {
+            try? FileManager.default.removeItem(at: exportDirectoryURL)
+        }
+        exportedFileURL = nil
+        exportDirectoryURL = nil
     }
 
     private func presentError(_ message: String) {
