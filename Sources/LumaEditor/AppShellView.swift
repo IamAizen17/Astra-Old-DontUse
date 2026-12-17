@@ -29,7 +29,7 @@ struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
-    @State private var activeProject: LumaProject?
+    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?
 
     var body: some View {
         ZStack {
@@ -46,15 +46,11 @@ struct AppShellView: View {
                             onCreateProject: { isComposerPresented = true }
                         )
                     case .projects:
-                        ProjectsLandingPage(
-                            projects: projectStore.projects,
-                            onOpenProject: openProject,
-                            onCreateProject: { isComposerPresented = true }
-                        )
+                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects)
                     case .ai:
                         AIComingSoonPage()
                     case .settings:
-                        SettingsLandingPage()
+                        SettingsPage(store: projectStore)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -82,6 +78,21 @@ struct AppShellView: View {
             EditorWorkspaceView(projectName: project.name)
                 .preferredColorScheme(.dark)
         }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [UTType(filenameExtension: "lumapjf") ?? .json, .json]) { result in
+            do {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let data = try Data(contentsOf: url)
+                let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
+                projectStore.replace(with: imported)
+                selectedPage = .projects
+            } catch { importError = error.localizedDescription }
+        }
+        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
+        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK", role: .cancel) { importError = nil }
+        } message: { Text(importError ?? "") }
     }
 
     private var pageHeader: some View {
@@ -93,25 +104,20 @@ struct AppShellView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             HStack {
-                if selectedPage == .home {
-                    Image(systemName: "circle.hexagongrid.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(EditorPalette.accent)
-                        .accessibilityHidden(true)
-                } else {
-                    Button {
-                        selectedPage = .home
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.85))
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel("Back to Home")
-                }
+                Image(systemName: "circle.hexagongrid.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(EditorPalette.accent)
+                    .accessibilityHidden(true)
                 Spacer()
-                Color.clear.frame(width: 44, height: 44)
+                if selectedPage == .projects {
+                    Button { showImporter = true } label: {
+                        Image(systemName: "square.and.arrow.down")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(EditorPalette.accent)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Import .lumapjf project")
+                } else { Color.clear.frame(width: 44, height: 44) }
             }
         }
         .frame(height: 54)
@@ -122,6 +128,13 @@ struct AppShellView: View {
 
     private func openProject(_ project: LumaProject) {
         activeProject = project
+    }
+
+    private func exportProjects(_ ids: Set<UUID>) {
+        do {
+            exportDocument = LumaProjectDocument(data: try projectStore.exportData(ids: ids))
+            showExporter = true
+        } catch { importError = error.localizedDescription }
     }
 }
 
