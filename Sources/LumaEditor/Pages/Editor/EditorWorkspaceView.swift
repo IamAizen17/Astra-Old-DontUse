@@ -58,7 +58,7 @@ struct EditorWorkspaceView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Button(action: onClose) label: {
+            Button(action: onClose) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 25, weight: .regular))
                     .frame(width: 34, height: 46)
