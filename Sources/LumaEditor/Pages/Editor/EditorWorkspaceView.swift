@@ -229,6 +229,9 @@ struct EditorWorkspaceView: View {
         }
         .onChange(of: session.document) { _ in refreshPreview() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            playbackTask?.cancel()
+            playbackTask = nil
+            isPlaying = false
             previewRenderer.releaseTransientResources()
         }
         .overlay {
