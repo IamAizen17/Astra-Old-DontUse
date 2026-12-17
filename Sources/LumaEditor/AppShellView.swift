@@ -332,6 +332,7 @@ struct AppShellView: View {
 
 private struct LumaDock: View {
     @Binding var selectedPage: LumaPage
+    @AppStorage("luma.theme") private var theme = "Luma Default"
     let onCreate: () -> Void
     let selectedCount: Int
     let isSelecting: Bool
