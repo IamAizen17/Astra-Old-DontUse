@@ -39,7 +39,7 @@
     {
       "id": "backup",
       "title": "Project backup",
-      "detail": "Encrypted backup and verified restore support are being completed."
+      "detail": "Portable JSON project backup and restore are available without password protection. Backup files are not encrypted."
     },
     {
       "id": "licenses",
