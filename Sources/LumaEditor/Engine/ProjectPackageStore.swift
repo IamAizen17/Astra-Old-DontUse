@@ -6,6 +6,7 @@ public enum ProjectPackageError: Error, Equatable {
     case missingAsset(UUID)
     case assetSourceUnavailable(UUID)
     case packageWriteFailed
+    case invalidManifest
 }
 
 public struct ProjectPackageManifest: Codable, Equatable {
@@ -105,15 +106,20 @@ public final class LumaProjectPackageStore {
         guard packageURL.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
         let documentURL = packageURL.appendingPathComponent("project.json")
         guard fileManager.fileExists(atPath: documentURL.path) else { throw ProjectPackageError.missingPackageDocument }
+        let manifestURL = packageURL.appendingPathComponent("manifest.json")
+        guard fileManager.fileExists(atPath: manifestURL.path) else { throw ProjectPackageError.invalidManifest }
+        let manifest = try decoder.decode(ProjectPackageManifest.self, from: Data(contentsOf: manifestURL))
+        guard manifest.packageFormatVersion == 1 else { throw ProjectPackageError.invalidManifest }
         let data = try Data(contentsOf: documentURL)
-        var project = try Self.decodeAndMigrate(data, decoder: decoder)
+        let project = try Self.decodeAndMigrate(data, decoder: decoder)
+        guard manifest.projectID == project.id, manifest.schemaVersion == project.schemaVersion else { throw ProjectPackageError.invalidManifest }
         try ProjectValidator.validate(project)
         for asset in project.assets {
             guard Self.isSafeRelativePath(asset.relativePath) else { throw ProjectValidationError.invalidAssetPath(asset.relativePath) }
-            let assetURL = packageURL.appendingPathComponent(asset.relativePath)
-            guard fileManager.fileExists(atPath: assetURL.path) else { throw ProjectPackageError.missingAsset(asset.id) }
+            let rootPath = packageURL.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+            let assetURL = packageURL.appendingPathComponent(asset.relativePath).resolvingSymlinksInPath().standardizedFileURL
+            guard assetURL.path.hasPrefix(rootPath), fileManager.fileExists(atPath: assetURL.path) else { throw ProjectPackageError.missingAsset(asset.id) }
         }
-        project.touch(project.modifiedAt)
         return project
     }
 
@@ -167,10 +173,10 @@ public final class ProjectAutosaveController {
         self.delay = max(0, delay)
     }
 
-    public func schedule(_ document: LumaProjectDocument) {
+    public func schedule(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) {
         pendingWork?.cancel()
         let work = DispatchWorkItem { [store] in
-            _ = try? store.saveAutosave(document)
+            _ = try? store.saveAutosave(document, mediaFiles: mediaFiles)
         }
         pendingWork = work
         queue.asyncAfter(deadline: .now() + delay, execute: work)
