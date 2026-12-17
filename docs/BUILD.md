@@ -20,7 +20,7 @@ The workflow does not assume a particular simulator model or runtime name.
 
 `.github/workflows/build-ipa.yml` runs automatically on pushes to `main` and can be started manually from GitHub Actions. Manual runs offer 7, 14, 30 or 90-day artifact retention. Automatic builds default to 7 days.
 
-The artifact is named `Luma-iOS-unsigned-IPA` and contains `Luma-unsigned.ipa`. It is unsigned, so it is not directly installable or App Store-ready. Sign it with a valid Apple distribution/development certificate and provisioning profile using a compatible signing tool before installation or distribution.
+The artifact is named `Luma-iOS-unsigned-IPA` and contains `Luma-unsigned.ipa`. It is unsigned, so it is not directly installable or App Store-ready. Sign it with a valid Apple distribution/development certificate and provisioning profile using a compatible signing tool before installation or distribution. The default artifact retention is 7 days.
 
 ## Local build (optional)
 
