@@ -72,7 +72,7 @@ kernel void luma_waveform(
     for (ulong frame = startFrame; frame < endFrame; ++frame) {
         const uint localFrame = uint(frame - chunkStart);
         for (uint channel = 0; channel < parameters.channelCount; ++channel) {
-            const float sample = samples[localFrame * parameters.channelCount + channel];
+            const float sample = samples[channel * parameters.chunkFrameCount + localFrame];
             sum += sample * sample;
         }
     }

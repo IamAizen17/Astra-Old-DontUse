@@ -140,14 +140,18 @@ public enum AudioWaveformAnalyzer {
             try file.read(into: buffer, frameCount: AVAudioFrameCount(requestedFrames))
             let framesRead = Int(buffer.frameLength)
             guard framesRead > 0, let channels = buffer.floatChannelData else { break }
-            var interleaved = [Float](repeating: 0, count: framesRead * channelCount)
-            for frame in 0..<framesRead {
+            var planarSamples = [Float](repeating: 0, count: framesRead * channelCount)
+            planarSamples.withUnsafeMutableBufferPointer { destination in
+                guard let baseAddress = destination.baseAddress else { return }
                 for channel in 0..<channelCount {
-                    interleaved[frame * channelCount + channel] = channels[channel][frame]
+                    baseAddress.advanced(by: channel * framesRead).update(
+                        from: channels[channel],
+                        count: framesRead
+                    )
                 }
             }
             let partial = try analyzer.analyzeChunk(
-                samples: interleaved,
+                samples: planarSamples,
                 frameCount: framesRead,
                 channelCount: channelCount,
                 totalFrameCount: totalFrames,
