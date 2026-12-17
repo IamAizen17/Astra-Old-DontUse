@@ -403,4 +403,49 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(store.create(name: "New Project 1", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project 1 1")
         XCTAssertEqual(store.create(name: "New Project", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project 2")
     }
+
+    func testTextAndShapeLayerContentPersistsAndValidates() throws {
+        let text = TimelineLayer(
+            name: "Title", type: .text, order: 0, sourceOutFrame: 120,
+            content: LayerContent(text: TextLayerContent(
+                text: "Luma", fontName: "Helvetica Neue", fontSize: 96,
+                color: RGBAColor(red: 1, green: 0.8, blue: 0.2), alignment: .center
+            ))
+        )
+        let shape = TimelineLayer(
+            name: "Rounded Rectangle", type: .shape, order: 1, sourceOutFrame: 120,
+            content: LayerContent(shape: ShapeLayerContent(
+                kind: .roundedRectangle,
+                fill: RGBAColor(red: 0.1, green: 0.4, blue: 0.9),
+                stroke: RGBAColor(red: 1, green: 1, blue: 1),
+                strokeWidth: 4, cornerRadius: 32
+            ))
+        )
+        let project = LumaProjectModel(
+            name: "Content",
+            compositions: [Composition(name: "Main", settings: CompositionSettings(durationFrames: 120), layers: [text, shape])]
+        )
+        try ProjectValidator.validate(project)
+        let decoded = try JSONDecoder().decode(LumaProjectModel.self, from: JSONEncoder().encode(project))
+        XCTAssertEqual(decoded.compositions[0].layers[0].content?.text?.text, "Luma")
+        XCTAssertEqual(decoded.compositions[0].layers[1].content?.shape?.kind, .roundedRectangle)
+        XCTAssertEqual(decoded.compositions[0].layers[1].content?.shape?.strokeWidth, 4)
+    }
+
+    func testTextContentCommandsAreUndoableAndValidated() throws {
+        let layer = TimelineLayer(name: "Text", type: .text, order: 0, sourceOutFrame: 60,
+                                  content: LayerContent(text: TextLayerContent()))
+        let composition = Composition(name: "Main", settings: CompositionSettings(durationFrames: 60), layers: [layer])
+        let engine = try EditingCommandEngine(document: LumaProjectModel(name: "Content Commands", compositions: [composition]))
+        let edited = LayerContent(text: TextLayerContent(text: "Editable title", fontSize: 128))
+        try engine.perform(.setLayerContent(compositionID: composition.id, layerID: layer.id, content: edited), label: "Edit Text")
+        XCTAssertEqual(engine.document.compositions[0].layers[0].content?.text?.text, "Editable title")
+        try engine.undo()
+        XCTAssertEqual(engine.document.compositions[0].layers[0].content?.text?.text, "Text")
+        XCTAssertThrowsError(try engine.perform(.setLayerContent(
+            compositionID: composition.id, layerID: layer.id,
+            content: LayerContent(text: TextLayerContent(fontSize: .infinity))
+        )))
+    }
+
 }
