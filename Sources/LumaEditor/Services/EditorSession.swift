@@ -73,6 +73,7 @@ final class EditorSession: ObservableObject {
         let assetID = UUID()
         let destination = mediaDirectory.appendingPathComponent("\(assetID.uuidString).\(ext)")
         try FileManager.default.copyItem(at: sourceURL, to: destination)
+        do {
         let attributes = try? FileManager.default.attributesOfItem(atPath: destination.path)
         let asset = MediaAsset(id: assetID, relativePath: "Assets/\(assetID.uuidString).\(ext)", mediaType: layerType, byteCount: (attributes?[.size] as? NSNumber)?.int64Value)
         let metadata: MediaAssetMetadata?
@@ -102,7 +103,6 @@ final class EditorSession: ObservableObject {
             startFrame: 0, sourceInFrame: 0, sourceOutFrame: duration,
             sourceDurationFrames: sourceDurationFrames, assetID: assetID
         )
-        do {
             guard let commands else { throw EditingError.invalidValue }
             try commands.performTransaction([.addAsset(asset: asset), .addLayer(compositionID: composition.id, layer: layer)], label: "Import Media")
             mediaFiles[assetID] = destination
