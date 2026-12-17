@@ -1,7 +1,8 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
-struct SettingsPage: View {
+struct SettingsPage: View {\n    @ObservedObject var store: ProjectStore
     @AppStorage("luma.language") private var language = "English"
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.showTouches") private var showTouches = false
@@ -125,7 +126,7 @@ struct SettingsPage: View {
             }
         }
         .onAppear {
-            backupDocument = LumaProjectDocument(data: ProjectBackup.makeBackup())
+            backupDocument = LumaProjectDocument(data: (try? store.exportData()) ?? Data("[]".utf8))
         }
     }
 
@@ -182,7 +183,7 @@ struct SettingsPage: View {
 }
 
 struct LumaProjectDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
+    static var readableContentTypes: [UTType] { [UTType(filenameExtension: "lumapjf") ?? .json, .json] }
     var data: Data
 
     init(data: Data) { self.data = data }
