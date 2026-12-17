@@ -109,13 +109,10 @@
 "Add media or layer" = "Añadir archivo multimedia o capa";
 "Add to Project" = "Añadir al proyecto";
 "Select %@" = "Seleccionar %@";
-"LUMA - HOME" = "LUMA - INICIO";
-"LUMA - PROJECTS" = "LUMA - PROYECTOS";
-"LUMA - AI" = "LUMA - IA";
-"LUMA - SETTINGS" = "LUMA - AJUSTES";
 "Luma Default" = "Luma predeterminado";
 "Light" = "Claro";
 "Dark" = "Oscuro";
 "AMOLED" = "AMOLED";
 "Eye Protection" = "Protección ocular";
 "Custom" = "Personalizado";
+"%@ Layer" = "%@ Capa";
