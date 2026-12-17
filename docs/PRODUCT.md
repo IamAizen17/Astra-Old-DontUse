@@ -18,6 +18,8 @@ Build a capable mobile-first video and motion-graphics editor for Android and iO
 - Android phones and tablets.
 - iPhone and iPad.
 
+No browser, web application or desktop web target is planned.
+
 ## Performance baseline
 
 The primary reference tier is an entry-level Android device with 4 GB RAM. Use adaptive preview resolution, bounded frame caches, limited background concurrency, lazy asset loading and memory-pressure handling. 60 FPS is a target for lightweight timeline interaction, not a guarantee for every composition or device.

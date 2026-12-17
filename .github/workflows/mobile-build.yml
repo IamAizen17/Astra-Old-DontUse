@@ -1,0 +1,111 @@
+name: Luma Mobile Builds
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luma-mobile-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate TypeScript
+        run: npm run typecheck
+
+      - name: Check build credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          test -n "$EXPO_TOKEN" || (echo "::error::Add EXPO_TOKEN to GitHub Actions secrets." && exit 1)
+          test -n "$EAS_PROJECT_ID" || (echo "::error::Add EAS_PROJECT_ID to GitHub Actions secrets." && exit 1)
+
+      - name: Build APK with EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: npx eas-cli build --platform android --profile production --non-interactive --wait --json > eas-build.json
+
+      - name: Download APK
+        run: |
+          BUILD_URL="$(node -e 'const r=require("./eas-build.json"); const b=Array.isArray(r)?r[r.length-1]:r; const u=b?.artifacts?.buildUrl; if(!u) process.exit(1); process.stdout.write(u)')"
+          curl --fail --location "$BUILD_URL" --output Luma-Video-Editor-Android.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-Video-Editor-Android-APK
+          path: Luma-Video-Editor-Android.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios-ipa:
+    name: Build iOS IPA
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate TypeScript
+        run: npm run typecheck
+
+      - name: Check build credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          test -n "$EXPO_TOKEN" || (echo "::error::Add EXPO_TOKEN to GitHub Actions secrets." && exit 1)
+          test -n "$EAS_PROJECT_ID" || (echo "::error::Add EAS_PROJECT_ID to GitHub Actions secrets." && exit 1)
+
+      - name: Build IPA with EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: npx eas-cli build --platform ios --profile production --non-interactive --wait --json > eas-build.json
+
+      - name: Download IPA
+        run: |
+          BUILD_URL="$(node -e 'const r=require("./eas-build.json"); const b=Array.isArray(r)?r[r.length-1]:r; const u=b?.artifacts?.buildUrl; if(!u) process.exit(1); process.stdout.write(u)')"
+          curl --fail --location "$BUILD_URL" --output Luma-Video-Editor-iOS.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Luma-Video-Editor-iOS-IPA
+          path: Luma-Video-Editor-iOS.ipa
+          if-no-files-found: error
+          retention-days: 14

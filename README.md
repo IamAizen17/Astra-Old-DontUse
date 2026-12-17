@@ -1,38 +1,48 @@
 # Luma - Video Editor
 
-Luma is a native mobile video and motion-graphics editor for Android and iOS/iPadOS. The product is being built editor-first, with a shared React Native + TypeScript interface and a C++20 media/editing engine planned behind native platform adapters.
+Luma is a mobile video and motion-graphics editor for Android and iOS/iPadOS. The product is editor-first, with a shared React Native + TypeScript interface and a C++20 editing/media engine planned behind native platform adapters.
 
 ## Current milestone
 
-The current deliverable is the editor workspace UI, based on the supplied portrait reference. The first screen contains the project header, composition preview, transport controls, timeline playhead and add-layer sheet. Home, Projects, Assets and Settings screens are intentionally deferred.
+The editor workspace is the first product surface and follows the supplied portrait reference: project header, composition preview, transport controls, centered timeline playhead, timecode and add-layer sheet. Home and the project library are deferred until the editor foundation is accepted.
 
-The editor screen is currently a UI foundation. It does not yet decode media, render effects, persist projects, or export video. Those systems will be implemented after the editor workspace structure is accepted.
+The current editor is a UI foundation. It does not yet decode media, render effects, persist projects or export video. Those systems are implemented in later engine milestones.
 
-## Platform and technology direction
+## Platform and technology
 
-- Targets: Android and iOS/iPadOS.
-- Shared application UI: React Native + TypeScript.
-- Native app tooling: Expo development/build tooling.
-- Editing and media engine: C++20, exposed through a stable C ABI.
-- iOS integration: Swift adapter and Metal rendering.
-- Android integration: Kotlin/JNI adapter and Vulkan, with OpenGL ES fallback where required.
-- Media: native hardware codecs where available; FFmpeg components where they provide required format support.
+- Android phones and tablets.
+- iPhone and iPad.
+- Shared UI: React Native + TypeScript.
+- Native app tooling: Expo.
+- Editing/media engine: C++20 behind a versioned C ABI.
+- iOS adapter: Swift; renderer: Metal.
+- Android adapter: Kotlin/JNI; renderer: Vulkan with a compatibility fallback.
+- Media: native hardware codecs where possible, with FFmpeg components where required.
 
-## Run locally
+## Build APK and IPA with GitHub Actions
+
+The `Luma Mobile Builds` workflow builds both native packages through EAS and uploads them as GitHub Actions artifacts.
+
+Required repository secrets:
+- `EXPO_TOKEN`
+- `EAS_PROJECT_ID`
+
+Complete the one-time Expo/EAS and Apple signing setup in [Build Guide](docs/BUILD.md). After setup, push to `main` or manually run the workflow from the GitHub Actions tab.
+
+## Local development
 
 ```sh
 npm install
+npm run typecheck
 npx expo start
 ```
-
-Use `npx expo start --android` or `npx expo start --ios` to launch the app on a device or simulator.
 
 ## Documentation
 
 - [Product foundation](docs/PRODUCT.md)
 - [Mobile UI architecture](docs/UI_ARCHITECTURE.md)
 - [Editor workspace specification](docs/EDITOR_UI.md)
+- [Android and iOS build guide](docs/BUILD.md)
 - [Roadmap](docs/ROADMAP.md)
 
-Display name: **Luma - Video Editor**  
-Planned repository name: **Luma-Video-Editor**.
+Application name: **Luma - Video Editor**.

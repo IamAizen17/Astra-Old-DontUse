@@ -8,6 +8,8 @@
 - Kotlin/JNI for Android platform integration.
 - C++20 for the shared editing and media engine.
 
+This is a mobile-only application. Do not add React Native Web, browser bundles, WebAssembly targets, web-specific dependencies or web build scripts.
+
 ## Editor workspace regions
 
 - Project header: back affordance, project title, lock, settings and export.
