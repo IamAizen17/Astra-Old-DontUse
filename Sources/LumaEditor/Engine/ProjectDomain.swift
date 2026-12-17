@@ -345,8 +345,8 @@ public enum ProjectValidator {
         for composition in project.compositions {
             guard !composition.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProjectValidationError.emptyName }
             let settings = composition.settings
-            guard settings.width > 0, settings.height > 0 else { throw ProjectValidationError.invalidResolution }
-            guard settings.frameRate.numerator > 0, settings.frameRate.denominator > 0 else { throw ProjectValidationError.invalidFrameRate }
+            guard (1...16_384).contains(settings.width), (1...16_384).contains(settings.height) else { throw ProjectValidationError.invalidResolution }
+            guard settings.frameRate.numerator > 0, settings.frameRate.denominator > 0, settings.frameRate.framesPerSecond.isFinite, settings.frameRate.framesPerSecond <= 240 else { throw ProjectValidationError.invalidFrameRate }
             let color = settings.background
             guard [color.red, color.green, color.blue, color.alpha].allSatisfy({ $0.isFinite && (0...1).contains($0) }) else { throw ProjectValidationError.invalidResolution }
             guard settings.durationFrames > 0 else { throw ProjectValidationError.invalidDuration }

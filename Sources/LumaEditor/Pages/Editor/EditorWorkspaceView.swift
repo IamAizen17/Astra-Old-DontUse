@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct EditorWorkspaceView: View {
     @State private var projectName: String
@@ -6,6 +7,8 @@ struct EditorWorkspaceView: View {
     @State private var isAddSheetPresented = false
     @State private var isMediaImporterPresented = false
     @State private var isTransformPresented = false
+    @State private var isContentEditorPresented = false
+    @State private var contentLayerID: UUID?
     @State private var transformLayerID: UUID?
     @State private var transformX = 0.0
     @State private var transformY = 0.0
@@ -125,6 +128,27 @@ struct EditorWorkspaceView: View {
             transformSheet
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $isContentEditorPresented) {
+            if let id = contentLayerID, let layer = layers.first(where: { $0.id == id }) {
+                LayerContentEditorSheet(layer: layer) { content in
+                    do {
+                        if let text = content.text {
+                            try session.updateText(id, text: text.text, fontName: text.fontName,
+                                                    fontSize: text.fontSize, color: text.color, alignment: text.alignment)
+                        } else if let shape = content.shape {
+                            try session.updateShape(id, kind: shape.kind, fill: shape.fill, stroke: shape.stroke,
+                                                    strokeWidth: shape.strokeWidth, cornerRadius: shape.cornerRadius,
+                                                    polygonSides: shape.polygonSides)
+                        }
+                    } catch {
+                        saveError = error.localizedDescription
+                    }
+                    contentLayerID = nil
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
         }
         .alert("Rename Layer", isPresented: $isRenamePresented) {
             TextField("Layer name", text: $renameText)
@@ -469,24 +493,6 @@ struct EditorWorkspaceView: View {
     private var timeline: some View {
         GeometryReader { geometry in
             ZStack(alignment: .top) {
-                Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(
-                        DragGesture(minimumDistance: 12)
-                            .onChanged { value in
-                                guard timelineInteraction == .idle || timelineInteraction == .panning else { return }
-                                if timelinePanStartOrigin == nil {
-                                    timelinePanStartOrigin = timelineOriginFrame
-                                    timelineInteraction = .panning
-                                }
-                                let origin = timelinePanStartOrigin ?? timelineOriginFrame
-                                timelineOriginFrame = max(0, origin - Double(value.translation.width) / Double(timelineZoom))
-                            }
-                            .onEnded { _ in
-                                timelinePanStartOrigin = nil
-                                if timelineInteraction == .panning { timelineInteraction = .idle }
-                            }
-                    )
                 VStack(spacing: 0) {
                     timelineHeader
                     if !layers.isEmpty {
@@ -568,6 +574,22 @@ struct EditorWorkspaceView: View {
             }
             .background(EditorPalette.background)
             .clipped()
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 12)
+                    .onChanged { value in
+                        guard timelineInteraction == .idle || timelineInteraction == .panning else { return }
+                        if timelinePanStartOrigin == nil {
+                            timelinePanStartOrigin = timelineOriginFrame
+                            timelineInteraction = .panning
+                        }
+                        let origin = timelinePanStartOrigin ?? timelineOriginFrame
+                        timelineOriginFrame = max(0, origin - Double(value.translation.width) / Double(timelineZoom))
+                    }
+                    .onEnded { _ in
+                        timelinePanStartOrigin = nil
+                        if timelineInteraction == .panning { timelineInteraction = .idle }
+                    }
+            )
             .simultaneousGesture(
                 MagnificationGesture()
                     .onChanged { scale in
@@ -673,7 +695,7 @@ struct EditorWorkspaceView: View {
                     .position(x: geometry.size.width / 2, y: 10)
             }
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+            .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { value in
                 guard timelineInteraction == .idle || timelineInteraction == .scrubbing else { return }
                 timelineInteraction = .scrubbing
                 let normalized = min(max(value.location.x / max(geometry.size.width, 1), 0), 1)
@@ -729,7 +751,7 @@ struct EditorWorkspaceView: View {
                             selectedLayerID = layer.id
                             session.select(layer.id)
                         }
-                        .gesture(DragGesture(minimumDistance: 4).onChanged { _ in
+                        .highPriorityGesture(DragGesture(minimumDistance: 4).onChanged { _ in
                             if timelineInteraction == .idle || timelineInteraction == .moving(layer.id) {
                                 timelineInteraction = .moving(layer.id)
                             }
@@ -792,6 +814,12 @@ struct EditorWorkspaceView: View {
         .onLongPressGesture { session.select(layer.id, extending: true) }
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
         .contextMenu {
+            if layer.type == .text || layer.type == .shape {
+                Button {
+                    contentLayerID = layer.id
+                    isContentEditorPresented = true
+                } label: { Label("Edit Content", systemImage: "slider.horizontal.3") }
+            }
             Button { openTransform(for: layer) } label: { Label("Transform", systemImage: "move.3d") }
             Button {
                 renameLayerID = layer.id
@@ -1159,3 +1187,132 @@ private enum EditorAddCategory: String, CaseIterable, Identifiable {
         }
     }
 }
+
+private struct LayerContentEditorSheet: View {
+    let layer: TimelineLayer
+    let onSave: (LayerContent) -> Void
+    @Environment(.dismiss) private var dismiss
+    @State private var text: String
+    @State private var fontName: String
+    @State private var fontSize: Double
+    @State private var textColor: Color
+    @State private var textAlignment: TextAlignment
+    @State private var shapeKind: ShapeKind
+    @State private var fillColor: Color
+    @State private var strokeColor: Color
+    @State private var strokeWidth: Double
+    @State private var cornerRadius: Double
+    @State private var polygonSides: Int
+
+    init(layer: TimelineLayer, onSave: @escaping (LayerContent) -> Void) {
+        self.layer = layer
+        self.onSave = onSave
+        let textContent = layer.content?.text ?? TextLayerContent(text: layer.name)
+        let shapeContent = layer.content?.shape ?? ShapeLayerContent()
+        _text = State(initialValue: textContent.text)
+        _fontName = State(initialValue: textContent.fontName)
+        _fontSize = State(initialValue: textContent.fontSize)
+        _textColor = State(initialValue: Self.color(textContent.color))
+        _textAlignment = State(initialValue: textContent.alignment)
+        _shapeKind = State(initialValue: shapeContent.kind)
+        _fillColor = State(initialValue: Self.color(shapeContent.fill))
+        _strokeColor = State(initialValue: Self.color(shapeContent.stroke))
+        _strokeWidth = State(initialValue: shapeContent.strokeWidth)
+        _cornerRadius = State(initialValue: shapeContent.cornerRadius)
+        _polygonSides = State(initialValue: shapeContent.polygonSides)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if layer.type == .text {
+                    Section("Text Content") {
+                        TextEditor(text: $text).frame(minHeight: 110)
+                        TextField("Font name", text: $fontName)
+                        HStack {
+                            Text("Font size")
+                            Spacer()
+                            Text(fontSize.formatted(.number.precision(.fractionLength(0)))).monospacedDigit()
+                        }
+                        Slider(value: $fontSize, in: 1...512, step: 1)
+                        ColorPicker("Text color", selection: $textColor, supportsOpacity: true)
+                        Picker("Alignment", selection: $textAlignment) {
+                            Text("Left").tag(TextAlignment.leading)
+                            Text("Center").tag(TextAlignment.center)
+                            Text("Right").tag(TextAlignment.trailing)
+                        }
+                    }
+                } else if layer.type == .shape {
+                    Section("Shape") {
+                        Picker("Type", selection: $shapeKind) {
+                            ForEach(ShapeKind.allCases, id: .self) { kind in
+                                Text(kind.rawValue.capitalized).tag(kind)
+                            }
+                        }
+                        ColorPicker("Fill", selection: $fillColor, supportsOpacity: true)
+                        ColorPicker("Stroke", selection: $strokeColor, supportsOpacity: true)
+                        HStack {
+                            Text("Stroke width")
+                            Spacer()
+                            Text(strokeWidth.formatted(.number.precision(.fractionLength(1)))).monospacedDigit()
+                        }
+                        Slider(value: $strokeWidth, in: 0...64, step: 0.5)
+                        if shapeKind == .roundedRectangle {
+                            HStack {
+                                Text("Corner radius")
+                                Spacer()
+                                Text(cornerRadius.formatted(.number.precision(.fractionLength(0)))).monospacedDigit()
+                            }
+                            Slider(value: $cornerRadius, in: 0...248, step: 1)
+                        }
+                        if shapeKind == .polygon || shapeKind == .star {
+                            Stepper("Sides: (polygonSides)", value: $polygonSides, in: 3...64)
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(EditorPalette.background)
+            .navigationTitle(layer.type == .text ? "Edit Text" : "Edit Shape")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        if layer.type == .text {
+                            onSave(LayerContent(text: TextLayerContent(
+                                text: text, fontName: fontName, fontSize: fontSize,
+                                color: Self.rgba(textColor), alignment: textAlignment
+                            )))
+                        } else {
+                            onSave(LayerContent(shape: ShapeLayerContent(
+                                kind: shapeKind, fill: Self.rgba(fillColor), stroke: Self.rgba(strokeColor),
+                                strokeWidth: strokeWidth, cornerRadius: cornerRadius, polygonSides: polygonSides
+                            )))
+                        }
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+        }
+        .tint(EditorPalette.accent)
+    }
+
+    private static func color(_ value: RGBAColor) -> Color {
+        Color(.sRGB, red: value.red, green: value.green, blue: value.blue, opacity: value.alpha)
+    }
+
+    private static func rgba(_ value: Color) -> RGBAColor {
+        let color = UIColor(value)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return RGBAColor(red: Double(red), green: Double(green), blue: Double(blue), alpha: Double(alpha))
+    }
+}
+

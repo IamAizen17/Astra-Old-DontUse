@@ -87,7 +87,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                         let pixelTexture = try renderer.texture(from: pixelBuffer)
                         renderLayers.append(MetalRenderLayer(layer: layer, pixelBufferTexture: pixelTexture))
                     case .shape:
-                        guard let content = layer.content?.shape else { continue }
+                        let content = layer.content?.shape ?? ShapeLayerContent()
                         let key = "shape:\(layer.id.uuidString):\(Self.signature(content))" as NSString
                         let texture: MTLTexture
                         if let cached = self.textureCache.object(forKey: key) {
@@ -100,7 +100,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                         }
                         renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 420, height: 280)))
                     case .text:
-                        guard let content = layer.content?.text else { continue }
+                        let content = layer.content?.text ?? TextLayerContent(text: layer.name)
                         let key = "text:\(layer.id.uuidString):\(Self.signature(content))" as NSString
                         let texture: MTLTexture
                         if let cached = self.textureCache.object(forKey: key) {
