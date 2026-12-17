@@ -97,9 +97,21 @@ struct AppShellView: View {
             }
     }
 
+    @ViewBuilder
     private func shell(isLandscape: Bool) -> some View {
-        let dockEdge: Edge = isLandscape ? .leading : .bottom
-        return ZStack {
+        if isLandscape {
+            shellContent.safeAreaInset(edge: .leading, spacing: 0) {
+                projectDock(isLandscape: true)
+            }
+        } else {
+            shellContent.safeAreaInset(edge: .bottom, spacing: 0) {
+                projectDock(isLandscape: false)
+            }
+        }
+    }
+
+    private var shellContent: some View {
+        ZStack {
             EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 pageHeader
@@ -113,7 +125,16 @@ struct AppShellView: View {
                             onCreateProject: { isComposerPresented = true }
                         )
                     case .projects:
-                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects, onSelectionChanged: { ids, active in selectedProjectIDs = ids; isProjectMultiSelect = active })
+                        ProjectsPage(
+                            store: projectStore,
+                            onOpen: openProject,
+                            onImport: { showImporter = true },
+                            onExport: exportProjects,
+                            onSelectionChanged: { ids, active in
+                                selectedProjectIDs = ids
+                                isProjectMultiSelect = active
+                            }
+                        )
                     case .ai:
                         AIComingSoonPage()
                     case .settings:
@@ -131,9 +152,6 @@ struct AppShellView: View {
         .preferredColorScheme(theme == "Light" ? .light : .dark)
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
-        .safeAreaInset(edge: dockEdge, spacing: 0) {
-            projectDock(isLandscape: isLandscape)
-        }
     }
 
     private func projectDock(isLandscape: Bool) -> LumaDock {
