@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 struct LumaProject: Identifiable, Codable, Equatable {
     let id: UUID
