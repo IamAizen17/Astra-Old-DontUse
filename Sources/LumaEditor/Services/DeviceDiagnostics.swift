@@ -13,6 +13,7 @@ enum StorageCategory: String, CaseIterable, Identifiable {
     case projectMetadata
     case deviceStorage
     case availableDeviceStorage
+    case totalDeviceStorage
 
     var id: String { rawValue }
     var isClearable: Bool { self == .caches || self == .temporary }
