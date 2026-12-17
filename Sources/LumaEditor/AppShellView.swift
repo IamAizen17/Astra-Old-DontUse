@@ -86,7 +86,6 @@ struct AppShellView: View {
                                 activeProject = project
                             }
                         )
-                        .ignoresSafeArea()
                         .zIndex(1)
                     }
                 }
@@ -97,7 +96,7 @@ struct AppShellView: View {
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .overlay(alignment: .top) {
             if let toast = toastCenter.toast {
-                LumaToastView(toast: toast).zIndex(20)
+                LumaToastView(toast: toast) { toastCenter.dismiss(toast.id) }.zIndex(20)
             }
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.86), value: toastCenter.toast?.id)
@@ -327,10 +326,15 @@ struct AppShellView: View {
 
     private func writeProjectExport(ids: Set<UUID>) {
         do {
+            let selected = projectStore.projects.filter { ids.contains($0.id) }
             let data = try projectStore.exportData(ids: ids)
-            let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Luma-Projects-\(UUID().uuidString)")
-                .appendingPathExtension("lumapjf")
+            let baseName = selected.count == 1
+                ? LumaProjectFileNaming.baseName(for: selected[0].name)
+                : "Luma_Projects"
+            let exportDirectory = FileManager.default.temporaryDirectory
+                .appendingPathComponent("LumaExport-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
+            let url = exportDirectory.appendingPathComponent(baseName).appendingPathExtension("lumapjf")
             try data.write(to: url, options: .atomic)
             exportedFileURL = url
             showShareSheet = true
@@ -346,7 +350,8 @@ struct AppShellView: View {
 
     private func cleanupExportFile() {
         guard let exportedFileURL else { return }
-        try? FileManager.default.removeItem(at: exportedFileURL)
+        let directory = exportedFileURL.deletingLastPathComponent()
+        try? FileManager.default.removeItem(at: directory)
         self.exportedFileURL = nil
     }
 

@@ -115,16 +115,12 @@ struct EditorWorkspaceView: View {
                     settingsButton
                     exportButton
                 }
-                Text("AI tools unavailable")
-                    .font(.caption)
-                    .foregroundStyle(EditorPalette.muted)
-                    .padding(.leading, 54)
-            }
+             }
         }
         .buttonStyle(.plain)
         .foregroundStyle(EditorPalette.foreground)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
         .frame(maxWidth: .infinity)
         .background(EditorPalette.background)
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
@@ -145,15 +141,7 @@ struct EditorWorkspaceView: View {
                 .submitLabel(.done)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-            Button {} label: {
-                Image(systemName: "sparkles")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(EditorPalette.muted)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .disabled(true)
-            .accessibilityLabel("AI features unavailable")
-            settingsButton
+             settingsButton
             exportButton
         }
     }

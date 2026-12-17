@@ -1,5 +1,22 @@
 import SwiftUI
 
+enum LumaProjectFileNaming {
+    static func baseName(for projectName: String) -> String {
+        let forbidden = CharacterSet(charactersIn: "/\\\\:?%*|\"<>")
+        let normalized = projectName
+            .components(separatedBy: forbidden)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        let bounded = String(normalized.prefix(100))
+        return bounded.isEmpty ? "Luma_Project" : bounded
+    }
+
+    static func fileName(for projectName: String) -> String {
+        baseName(for: projectName) + ".lumapjf"
+    }
+}
+
 struct ProjectCredits: Codable, Equatable {
     var watermarkEnabled: Bool
     var creatorName: String

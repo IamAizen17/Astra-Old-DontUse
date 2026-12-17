@@ -214,8 +214,9 @@ struct SettingsPage: View {
         do {
             let data = try store.exportData()
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
+                .appendingPathComponent("Luma_Backup")
                 .appendingPathExtension("lumabackup")
+            try? FileManager.default.removeItem(at: url)
             try data.write(to: url, options: .atomic)
             backupFileURL = url
             showBackupShareSheet = true

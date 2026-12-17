@@ -333,3 +333,71 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Verify toast swipe dismissal and editor layouts with VoiceOver and Dynamic Type accessibility sizes.
 - [ ] Run the iOS Simulator build and full XCTest suite; inspect logs and resolve failures.
 - [ ] Verify composition changes survive project close/reopen and duplication.
+
+
+## User-requested editor stability and functional vertical slice (2026-12-17)
+
+### P0 - Immediate stability and file handling
+- [x] Remove the toast view's EnvironmentObject lookup from UIKit gesture and accessibility dismissal callbacks; inject an explicit dismissal closure from the app root.
+- [x] Make touch indicator position updates bypass implicit Core Animation interpolation and use precise touch coordinates.
+- [x] Enable multi-touch delivery on the host window while the touch overlay is attached, then restore the prior window setting when detached.
+- [x] Export a single project using a sanitized project-name filename; use Luma_Projects.lumapjf for multi-project exports.
+- [x] Name project metadata backups exactly Luma_Backup.lumabackup.
+- [x] Remove the editor's full-screen safe-area override so its top bar starts below the status bar, notch, or Dynamic Island.
+- [x] Reduce editor top-bar vertical padding and remove the disabled AI placeholder control.
+- [ ] Run iOS simulator tests and verify toast swipe, accessibility dismissal, and touch tracking on physical devices.
+
+### P0 - Real project document and session
+- [ ] Connect each Projects-library record to a canonical LumaProjectModel document and a stable package URL derived from the sanitized project name.
+- [ ] Save native .lumapjf packages by project name, resolve duplicate filenames deterministically, and preserve stable project IDs across rename/move operations.
+- [ ] Keep Luma_Backup.lumabackup as the single user-facing metadata backup filename; make backup writes atomic and restore transactional.
+- [ ] Persist composition settings, ordered tracks, layers, assets, transforms, keyframes, and editor state in the canonical document.
+- [ ] Add dirty-state tracking, debounced autosave, save-before-close/background, and surfaced save failures.
+- [ ] Add crash-recovery discovery, validated restore/discard flow, revision conflict detection, and bounded recovery journals.
+- [ ] Add migration tests for every supported schema and interruption/corruption tests for atomic writes and recovery.
+
+### P0 - Real layer creation and selection
+- [ ] Replace EditorWorkspaceView's transient layer state with layers owned by the active project document and command engine.
+- [ ] Add media-backed video, image, and audio layers plus editable text and vector/shape layers.
+- [ ] Assign stable unique layer IDs and persist type-specific source and property data.
+- [ ] Define deterministic insertion order, selection, multi-selection, focus, rename, duplicate, and delete commands.
+- [ ] Add layer property validation and tests for identity, order, selection, undo, redo, duplicate, and deletion.
+
+### P0 - Timeline interaction
+- [ ] Render timeline tracks and clips from the canonical composition document, not placeholder rows.
+- [ ] Implement clip dragging, source-bounded start/end trimming, split, duplicate, and delete as undoable transactions.
+- [ ] Implement ruler scrubbing and playhead movement independently from viewport panning.
+- [ ] Implement anchored pinch zoom, horizontal pan, fit composition/selection, and playback-follow.
+- [ ] Implement snapping to playhead, clip edges, markers, and frame boundaries with a configurable threshold.
+- [ ] Implement multi-select and track ordering while preserving stable IDs and deterministic z/order semantics.
+- [ ] Add coordinate-transform, gesture-arbitration, snapping, trim-boundary, zoom-anchor, and interaction regression tests.
+
+### P0 - Transform engine and preview manipulation
+- [ ] Bind preview rendering to the active composition and selected layer.
+- [ ] Implement position, scale, rotation, anchor point, opacity, and validated numeric editing through typed engine commands.
+- [ ] Add direct preview manipulation with gesture arbitration that does not conflict with timeline scrolling or touch visualization.
+- [ ] Group continuous drag updates into one undo transaction and restore the pre-gesture state on cancellation.
+- [ ] Add transform serialization, undo/redo, coordinate-space, bounds, and persistence tests.
+
+### P0 - Functional composition settings
+- [ ] Persist exact pixel dimensions and rational FPS in the canonical project document.
+- [ ] Validate custom dimensions, aspect ratio, supported frame-rate ranges, and renderer/device constraints before applying changes.
+- [ ] Preserve custom settings after project reopen and schema migration.
+- [ ] Update preview geometry and timeline timebase transactionally when composition settings change.
+- [ ] Add settings validation, reopen, migration, and renderer-compatibility tests.
+
+### P1 - Compact adaptive editor design
+- [ ] Audit the complete editor at iPhone 11-sized portrait dimensions, landscape, iPad split view, and accessibility Dynamic Type sizes.
+- [ ] Keep the top bar below system safe areas and use compact, consistent control heights without reducing essential touch targets.
+- [ ] Rebalance preview, transport, timeline, and contextual panels so the timeline remains usable on short screens.
+- [ ] Use compact contextual panels and avoid expanding panels that push or resize the composition preview unexpectedly.
+- [ ] Verify light/dark themes, localization expansion, VoiceOver labels, and Reduce Motion behavior.
+
+### P0 - End-to-end acceptance workflow
+- [ ] Create a project, import media, add image/video/audio/text/shape layers, and verify stable IDs and insertion order.
+- [ ] Move and trim clips, scrub and zoom the timeline, snap to boundaries, and multi-select layers.
+- [ ] Transform a layer directly in preview and through numeric controls; verify undo/redo.
+- [ ] Change custom composition dimensions and FPS, save, terminate/relaunch, and reopen with all state intact.
+- [ ] Force-quit during edits and verify safe recovery without overwriting the last valid project.
+- [ ] Export a rendered video and verify frame rate, dimensions, audio synchronization, and preview/export parity.
+- [ ] Mark the vertical slice complete only after automated CI and physical-device verification pass.

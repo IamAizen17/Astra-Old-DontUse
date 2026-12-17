@@ -26,11 +26,14 @@ struct TouchCaptureOverlay: UIViewRepresentable {
         weak var window: UIWindow?
         private weak var indicator: TouchIndicatorView?
         private var recognizer: TouchTrackingGestureRecognizer?
+        private var previousMultipleTouchEnabled: Bool?
 
         func attach(to newWindow: UIWindow) {
             guard window !== newWindow else { return }
             detach()
             window = newWindow
+            previousMultipleTouchEnabled = newWindow.isMultipleTouchEnabled
+            newWindow.isMultipleTouchEnabled = true
 
             let overlay = TouchIndicatorView(frame: newWindow.bounds)
             overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -58,6 +61,10 @@ struct TouchCaptureOverlay: UIViewRepresentable {
                 window.removeGestureRecognizer(recognizer)
             }
             recognizer = nil
+            if let window, let previousMultipleTouchEnabled {
+                window.isMultipleTouchEnabled = previousMultipleTouchEnabled
+            }
+            previousMultipleTouchEnabled = nil
             indicator?.removeFromSuperview()
             indicator = nil
             window = nil
@@ -105,14 +112,15 @@ private final class TouchTrackingGestureRecognizer: UIGestureRecognizer {
         for touch in touches {
             let identifier = ObjectIdentifier(touch)
             activeTouches.insert(identifier)
-            onTouch(.began(identifier, touch.location(in: view)))
+            onTouch(.began(identifier, touch.preciseLocation(in: view)))
         }
         state = state == .possible ? .began : .changed
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches {
-            onTouch(.moved(ObjectIdentifier(touch), touch.location(in: view)))
+        let activeTouchesInEvent = event.allTouches ?? touches
+        for touch in activeTouchesInEvent where activeTouches.contains(ObjectIdentifier(touch)) {
+            onTouch(.moved(ObjectIdentifier(touch), touch.preciseLocation(in: view)))
         }
         state = .changed
     }
@@ -163,6 +171,8 @@ private final class TouchIndicatorView: UIView {
     private func begin(identifier: ObjectIdentifier, at point: CGPoint) {
         end(identifier: identifier)
 
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         let ripple = CAShapeLayer()
         ripple.bounds = CGRect(x: 0, y: 0, width: 30, height: 30)
         ripple.path = UIBezierPath(ovalIn: ripple.bounds).cgPath
@@ -196,12 +206,16 @@ private final class TouchIndicatorView: UIView {
         ripple.add(pulse, forKey: "touch.ripple")
 
         indicators[identifier] = IndicatorLayers(dot: dot, ripple: ripple)
+        CATransaction.commit()
     }
 
     private func move(identifier: ObjectIdentifier, to point: CGPoint) {
         guard let layers = indicators[identifier] else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         layers.dot.position = point
         layers.ripple.position = point
+        CATransaction.commit()
     }
 
     private func end(identifier: ObjectIdentifier) {

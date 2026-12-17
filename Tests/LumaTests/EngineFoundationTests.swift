@@ -309,6 +309,11 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(store.projects, [project])
     }
 
+    func testProjectFileNamesUseProjectNameAndStripPathSeparators() {
+        XCTAssertEqual(LumaProjectFileNaming.fileName(for: "  My/Project: Edit  "), "My-Project- Edit.lumapjf")
+        XCTAssertEqual(LumaProjectFileNaming.fileName(for: "..."), "Luma_Project.lumapjf")
+    }
+
     @MainActor
     func testProjectStoreAddsIncrementingSuffixForDuplicateNames() {
         let defaults = UserDefaults.standard

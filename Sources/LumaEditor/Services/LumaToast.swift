@@ -75,7 +75,7 @@ final class LumaToastCenter: ObservableObject {
 
 struct LumaToastView: View {
     let toast: LumaToast
-    @EnvironmentObject private var center: LumaToastCenter
+    let onDismiss: () -> Void
     @State private var dragOffset: CGSize = .zero
 
     var body: some View {
@@ -108,7 +108,7 @@ struct LumaToastView: View {
                 }
                 .onEnded { value in
                     if abs(value.translation.width) > 56 || value.translation.height < -42 {
-                        center.dismiss(toast.id)
+                        onDismiss()
                     } else {
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                             dragOffset = .zero
@@ -118,7 +118,7 @@ struct LumaToastView: View {
         )
         .accessibilityHint("Swipe left, right, or up to dismiss")
         .accessibilityAction(named: Text("Dismiss notification")) {
-            center.dismiss(toast.id)
+            onDismiss()
         }
         .onChange(of: toast.id) { _ in
             dragOffset = .zero
