@@ -21,6 +21,14 @@ enum EditorPalette {
         }
     }
 
+    static var surfaceStyle: AnyShapeStyle {
+        let useLegacy = UserDefaults.standard.bool(forKey: "luma.disableLiquidGlass") ||
+            UserDefaults.standard.string(forKey: "luma.uiStyleOverride") == "iOS 16"
+        if useLegacy { return AnyShapeStyle(surface) }
+        if #available(iOS 18.0, *) { return AnyShapeStyle(.ultraThinMaterial) }
+        return AnyShapeStyle(surface)
+    }
+
     static var line: Color { theme == "Light" ? Color.black.opacity(0.10) : Color.white.opacity(0.10) }
     static var muted: Color {
         theme == "Light" ? Color(red: 0.32, green: 0.35, blue: 0.40) : Color(red: 0.61, green: 0.66, blue: 0.74)

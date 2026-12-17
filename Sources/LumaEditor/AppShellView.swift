@@ -208,14 +208,7 @@ private struct LumaDock: View {
     let onDuplicate: () -> Void
     let onDelete: () -> Void
     let isLandscape: Bool
-    @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
-    @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
-
-    private var dockMaterial: AnyShapeStyle {
-        if disableLiquidGlass || uiStyleOverride == "iOS 16" { return AnyShapeStyle(EditorPalette.surface) }
-        if #available(iOS 18.0, *) { return AnyShapeStyle(.ultraThinMaterial) }
-        return AnyShapeStyle(EditorPalette.surface)
-    }
+    private var dockMaterial: AnyShapeStyle { EditorPalette.surfaceStyle }
 
     var body: some View {
         Group {
@@ -535,16 +528,18 @@ private struct CompositionSheet: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("NEW COMPOSITION").font(.system(size: 11, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.accent)
+                    ZStack {
+                        VStack(spacing: 4) {
+                            Text("NEW COMPOSITION").font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.accent)
                             Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                         }
-                        Spacer()
-                        Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 38, height: 38).background(EditorPalette.surface, in: Circle())
+                        HStack {
+                            Spacer()
+                            Button { dismiss() } label: {
+                                Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.8)).frame(width: 38, height: 38).background(EditorPalette.surface, in: Circle())
+                            }
+                            .accessibilityLabel("Close")
                         }
-                        .accessibilityLabel("Close")
                     }
                     fieldLabel("PROJECT NAME")
                     TextField("Project name", text: $projectName)
