@@ -111,19 +111,7 @@ struct AppShellView: View {
                     .accessibilityLabel("Back to Home")
                 }
                 Spacer()
-                if selectedPage == .projects {
-                    Button {
-                        isComposerPresented = true
-                    } label: {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(EditorPalette.accent)
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Import Luma project")
-                } else {
-                    Color.clear.frame(width: 44, height: 44)
-                }
+                Color.clear.frame(width: 44, height: 44)
             }
         }
         .frame(height: 54)
@@ -271,7 +259,6 @@ private struct AIComingSoonPage: View {
                 Image(systemName: "sparkles")
                     .font(.system(size: 54, weight: .light))
                     .foregroundStyle(EditorPalette.accent)
-                    .symbolEffect(.pulse, options: .repeating)
                 Image(systemName: "sparkle")
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(.white)
@@ -326,7 +313,7 @@ private struct SettingsLandingPage: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title).font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0) {
-                ForEach(rows, id: \.0) { row in
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: 12) {
                         Image(systemName: row.1).foregroundStyle(EditorPalette.accent).frame(width: 23)
                         Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
