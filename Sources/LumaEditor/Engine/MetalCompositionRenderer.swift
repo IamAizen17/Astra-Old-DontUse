@@ -159,17 +159,16 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
     private static func transform(for properties: LayerProperty, compositionSize: CGSize) -> simd_float4x4 {
         let width = max(Float(compositionSize.width), 1)
         let height = max(Float(compositionSize.height), 1)
-        let translation = simd_float3(
+        let translation = SIMD3<Float>(
             Float(properties.positionX) * 2 / width,
             -Float(properties.positionY) * 2 / height,
             0
         )
-        let anchor = simd_float3(
+        let anchor = SIMD3<Float>(
             (Float(properties.anchorPointX) - 0.5) * 2,
             (0.5 - Float(properties.anchorPointY)) * 2,
             0
         )
-        let scale = simd_float3(Float(properties.scaleX), Float(properties.scaleY), 1)
         let radians = Float(properties.rotationDegrees) * .pi / 180
         let rotation = simd_float4x4(
             SIMD4(cos(radians), sin(radians), 0, 0),
@@ -177,11 +176,17 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
             SIMD4(0, 0, 1, 0),
             SIMD4(0, 0, 0, 1)
         )
-        let scaleMatrix = simd_float4x4(diagonal: SIMD4(scale.x, scale.y, 1, 1))
-        let translate = simd_float4x4(translation: translation)
-        let toAnchor = simd_float4x4(translation: anchor)
-        let fromAnchor = simd_float4x4(translation: -anchor)
-        return translate * toAnchor * rotation * scaleMatrix * fromAnchor
+        let scale = simd_float4x4(diagonal: SIMD4(Float(properties.scaleX), Float(properties.scaleY), 1, 1))
+        return translationMatrix(translation) * translationMatrix(anchor) * rotation * scale * translationMatrix(-anchor)
+    }
+
+    private static func translationMatrix(_ value: SIMD3<Float>) -> simd_float4x4 {
+        simd_float4x4(
+            SIMD4(1, 0, 0, 0),
+            SIMD4(0, 1, 0, 0),
+            SIMD4(0, 0, 1, 0),
+            SIMD4(value.x, value.y, value.z, 1)
+        )
     }
 }
 
