@@ -24,7 +24,7 @@ Status legend: `[x]` implemented in source; `[ ]` not complete. A checked implem
 - [x] Connect the selected language preference to SwiftUI's environment locale.
 - [x] Normalize legacy stored language values (`English` / `Español`) to stable language codes.
 - [x] Add tests for language-code normalization.
-- [ ] Audit every user-facing string in all pages, menus, alerts, accessibility labels, and editor controls.
+- [ ] Audit every remaining user-facing string in all pages, menus, alerts, accessibility labels, and editor controls. The editor's first translation batch is included; full coverage remains open.
 - [ ] Add plural-aware and formatted localized messages where needed.
 - [ ] Verify layout at longer translated string lengths and right-to-left readiness.
 - [ ] Add more languages only after translation review.
