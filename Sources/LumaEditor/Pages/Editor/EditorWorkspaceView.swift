@@ -633,7 +633,10 @@ struct EditorWorkspaceView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12)
                     .onChanged { value in
-                        guard timelineInteraction == .idle || timelineInteraction == .panning else { return }
+                        guard timelineInteraction == .idle || timelineInteraction == .panning,
+                              abs(value.translation.width) > abs(value.translation.height),
+                              value.startLocation.y >= 36,
+                              value.startLocation.y <= geometry.size.height - 64 else { return }
                         if timelinePanStartOrigin == nil {
                             timelinePanStartOrigin = timelineOriginFrame
                             timelineInteraction = .panning

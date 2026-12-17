@@ -150,7 +150,10 @@ public final class LumaProjectPackageStore {
     }
 
     public func autosavePackageURL(for projectID: UUID) throws -> URL {
-        try autosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+        let current = try autosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+        if fileManager.fileExists(atPath: current.path) { return current }
+        let legacy = try legacyAutosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+        return fileManager.fileExists(atPath: legacy.path) ? legacy : current
     }
 
     public func loadSavedProject(for projectID: UUID) throws -> SavedProjectPackage? {
@@ -174,8 +177,9 @@ public final class LumaProjectPackageStore {
     }
 
     public func deleteAutosave(for projectID: UUID) throws {
-        let url = try autosavePackageURL(for: projectID)
-        if fileManager.fileExists(atPath: url.path) {
+        let current = try autosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+        let legacy = try legacyAutosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+        for url in [current, legacy] where fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)
         }
     }
@@ -188,17 +192,27 @@ public final class LumaProjectPackageStore {
     }
 
     public func recoverableProjects() throws -> [LumaProjectModel] {
-        let root = try autosaveDirectory()
-        let urls = try fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "lumapjf" }
-        return urls.compactMap { try? open(from: $0) }.sorted { $0.modifiedAt > $1.modifiedAt }
+        let roots = [try autosaveDirectory(), try legacyAutosaveDirectory()]
+        var urls: [URL] = []
+        for root in roots where fileManager.fileExists(atPath: root.path) {
+            urls.append(contentsOf: try fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension.lowercased() == "lumapjf" })
+        }
+        let projects = urls.compactMap { try? open(from: $0) }
+        return Dictionary(grouping: projects, by: \.id).compactMap { $0.value.max { $0.modifiedAt < $1.modifiedAt } }
+            .sorted { $0.modifiedAt > $1.modifiedAt }
     }
 
     private func autosaveDirectory() throws -> URL {
         let base = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let directory = base.appendingPathComponent("Luma/Autosaves", isDirectory: true)
+        let directory = base.appendingPathComponent("Luma/Luma_Backup", isDirectory: true)
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
+    }
+
+    private func legacyAutosaveDirectory() throws -> URL {
+        let base = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        return base.appendingPathComponent("Luma/Autosaves", isDirectory: true)
     }
 
     private static func isSafeRelativePath(_ path: String) -> Bool {
