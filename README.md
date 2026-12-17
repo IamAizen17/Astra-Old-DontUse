@@ -1,21 +1,24 @@
 # Luma - Video Editor
 
-Luma is a cross-platform video and motion-graphics editor designed around a shared editing experience and a performance-conscious native engine.
+Luma is a native mobile video and motion-graphics editor for Android and iOS/iPadOS. The product is being built editor-first, with a shared React Native + TypeScript interface and a C++20 media/editing engine planned behind native platform adapters.
 
 ## Current milestone
 
-The repository has been reset to a clean Luma foundation. The first implementation milestone is the shared editor workspace UI, based on the supplied portrait editor reference. Home, Projects, Assets and Settings are intentionally deferred until the editor shell is reviewed.
+The current deliverable is the editor workspace UI, based on the supplied portrait reference. The first screen contains the project header, composition preview, transport controls, timeline playhead and add-layer sheet. Home, Projects, Assets and Settings screens are intentionally deferred.
 
-## Technology direction
+The editor screen is currently a UI foundation. It does not yet decode media, render effects, persist projects, or export video. Those systems will be implemented after the editor workspace structure is accepted.
 
-- Shared interface: React Native + TypeScript
-- iOS and Android: Expo native targets
-- Web: React Native Web
-- Planned editing engine: C++20
-- Planned rendering: Metal (Apple), Vulkan (Android), WebGPU/WebGL (browser)
-- Planned media integration: native hardware codecs, with FFmpeg where appropriate
+## Platform and technology direction
 
-The UI is currently a presentation prototype. It does not decode media, render effects, save projects or export video yet.
+- Targets: Android and iOS/iPadOS only.
+- Shared application UI: React Native + TypeScript.
+- Native app tooling: Expo development/build tooling.
+- Editing and media engine: C++20, exposed through a stable C ABI.
+- iOS integration: Swift adapter and Metal rendering.
+- Android integration: Kotlin/JNI adapter and Vulkan, with OpenGL ES fallback where required.
+- Media: native hardware codecs where available; FFmpeg components where they provide required format support.
+
+There is no browser or web application target in this project.
 
 ## Run locally
 
@@ -24,13 +27,13 @@ npm install
 npx expo start
 ```
 
-Use `npx expo start --android`, `npx expo start --ios` or `npx expo start --web` for a specific target.
+Use `npx expo start --android` or `npx expo start --ios` to launch the app on a device or simulator.
 
 ## Documentation
 
 - [Product foundation](docs/PRODUCT.md)
-- [UI architecture](docs/UI_ARCHITECTURE.md)
-- [Editor UI specification](docs/EDITOR_UI.md)
+- [Mobile UI architecture](docs/UI_ARCHITECTURE.md)
+- [Editor workspace specification](docs/EDITOR_UI.md)
 - [Roadmap](docs/ROADMAP.md)
 
 Display name: **Luma - Video Editor**  
