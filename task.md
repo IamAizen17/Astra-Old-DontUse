@@ -11,9 +11,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Project/composition/layer domain models, validation, stable IDs, rational frame rates, and precomposition-cycle checks (CI verification pending).
 - [x] Timeline frame/time conversion, clip ranges, source-bounded trim/split, track relationships, and shared viewport coordinate mapping (CI verification pending).
 - [x] Transactional layer editing commands, validation rollback, undo/redo, and commit callback for autosave integration (CI verification pending).
-- [x] Portable .lumapjf package serialization, media copying, atomic replacement, manifest validation, schema migration hook, autosave and recovery scanning (CI verification pending).
 - [x] C ABI rational frame conversion with Swift interoperability coverage (CI verification pending).
-- [x] Initial portable .lumapjf package with project manifest, composition/layer serialization, asset copying, atomic replacement, and package validation. Full media dependency types and migration fixtures remain.
+- [x] Portable .lumapjf package with manifest, composition/layer serialization, media copying, atomic replacement, package validation, version-0 normalization hook, autosave and recovery scanning (CI verification pending).
 - [ ] Real media decode, composition rendering, audio playback, and export.
 - [ ] Editor workspace is a scaffold, not a completed Alight Motion-class editor.
 
@@ -31,8 +30,9 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 ## Build and test fixes
 - [x] Fix LumaProjectDocument FileDocument conformance by returning the generated FileWrapper.
 - [ ] Confirm the FileDocument fix passes the iOS Simulator test build.
-- [x] Install an iOS Simulator runtime and select an available iPhone dynamically in CI.
-- [ ] Add regression coverage for project document import/export and malformed project files.
+- [x] Install the iOS 18.5 Simulator runtime and select a compatible iPhone 16-class device type in CI (workflow verification pending).
+- [x] Add project package round-trip, asset portability, malformed input, schema migration, timeline, command, and ABI regression tests (CI verification pending).
+- [ ] Add FileDocument UI import/export regression coverage.
 - [ ] Keep the test suite independent of simulator-only assumptions where possible.
 
 ## Localization
@@ -53,7 +53,7 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Complete visual QA on iPhone and iPad in portrait and landscape.
 - [ ] Implement touch visualization rather than only persisting its preference.
 - [ ] Implement accurate recursive storage accounting and engine-backed stress testing.
-- [ ] Complete project media packaging and full composition serialization for .lumapjf.
+- [ ] Connect the project library and file-import/export UI to the native .lumapjf package store.
 
 ## Editor and engine
 - [ ] Complete the remaining engine and editor foundation checklist in docs/EDITOR_FOUNDATION_TASKS.md.
