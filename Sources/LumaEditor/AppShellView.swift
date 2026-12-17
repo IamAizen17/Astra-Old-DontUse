@@ -44,7 +44,8 @@ struct AppShellView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            shell(isLandscape: isLandscape)
+            shell(isLandscape: geometry.size.width > geometry.size.height)
+        }
     }
 
     private func shell(isLandscape: Bool) -> some View {
@@ -80,7 +81,7 @@ struct AppShellView: View {
         .preferredColorScheme(theme == "Light" ? .light : .dark)
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
         .safeAreaInset(edge: isLandscape ? .leading : .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true }, isLandscape: geometry.size.width > geometry.size.height)
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true }, isLandscape: isLandscape)
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
@@ -121,7 +122,6 @@ struct AppShellView: View {
         .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }
-        }
     }
 
     private var pageHeader: some View {
