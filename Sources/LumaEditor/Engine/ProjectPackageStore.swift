@@ -156,6 +156,24 @@ public final class LumaProjectPackageStore {
         return fileManager.fileExists(atPath: legacy.path) ? legacy : current
     }
 
+    public func deleteSavedProjects(for projectID: UUID) throws {
+        let documents = try fileManager.url(
+            for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        let folders = [
+            documents.appendingPathComponent("Luma Projects", isDirectory: true),
+            documents.appendingPathComponent("Luma Project Copies", isDirectory: true)
+        ]
+        for folder in folders where fileManager.fileExists(atPath: folder.path) {
+            let urls = try fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension.lowercased() == "lumapjf" }
+            for url in urls {
+                guard let project = try? open(from: url), project.id == projectID else { continue }
+                try fileManager.removeItem(at: url)
+            }
+        }
+    }
+
     public func loadSavedProject(for projectID: UUID) throws -> SavedProjectPackage? {
         let documents = try fileManager.url(
             for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true

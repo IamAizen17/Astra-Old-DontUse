@@ -128,7 +128,22 @@ final class ProjectStore: ObservableObject {
     }
 
     func delete(ids: Set<UUID>) {
+        let packageStore = LumaProjectPackageStore()
+        for id in ids {
+            try? packageStore.deleteSavedProjects(for: id)
+            try? packageStore.deleteAutosave(for: id)
+        }
         projects.removeAll { ids.contains($0.id) }
+        persist()
+    }
+
+    func insertImported(_ project: LumaProject) {
+        if let index = projects.firstIndex(where: { $0.id == project.id }) {
+            projects[index] = project
+        } else {
+            projects.insert(project, at: 0)
+        }
+        sortPinnedFirst()
         persist()
     }
 

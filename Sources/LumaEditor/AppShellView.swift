@@ -236,17 +236,61 @@ struct AppShellView: View {
             let url = try result.get()
             let hasSecurityScope = url.startAccessingSecurityScopedResource()
             defer {
-                if hasSecurityScope {
-                    url.stopAccessingSecurityScopedResource()
-                }
+                if hasSecurityScope { url.stopAccessingSecurityScopedResource() }
             }
-            let data = try Data(contentsOf: url)
-            let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
-            projectStore.replace(with: imported)
+            var isDirectory: ObjCBool = false
+            FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+            if isDirectory.boolValue && url.pathExtension.lowercased() == "lumapjf" {
+                let packageStore = LumaProjectPackageStore()
+                var imported = try packageStore.open(from: url)
+                if projectStore.projects.contains(where: { $0.id == imported.id }) {
+                    imported.id = UUID()
+                }
+                let mediaFiles = Dictionary(uniqueKeysWithValues: imported.assets.map {
+                    ($0.id, url.appendingPathComponent($0.relativePath))
+                })
+                let documents = try FileManager.default.url(
+                    for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+                )
+                let folder = documents.appendingPathComponent("Luma Projects", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let baseName = LumaProjectFileNaming.baseName(for: imported.name)
+                var destination = folder.appendingPathComponent(LumaProjectFileNaming.fileName(for: imported.name), isDirectory: true)
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    destination = folder.appendingPathComponent("\(baseName)-\(UUID().uuidString.prefix(8)).lumapjf", isDirectory: true)
+                }
+                let saved = try packageStore.save(imported, mediaFiles: mediaFiles, to: destination)
+                guard let composition = saved.compositions.first(where: { $0.id == saved.defaultCompositionID }) ?? saved.compositions.first else {
+                    throw ProjectPackageError.missingPackageDocument
+                }
+                let settings = composition.settings
+                let metadata = LumaProject(
+                    id: saved.id,
+                    name: saved.name,
+                    aspectRatio: "\(settings.width):\(settings.height)",
+                    resolution: Self.resolutionLabel(for: settings.height),
+                    frameRate: Int(settings.frameRate.framesPerSecond.rounded())
+                )
+                projectStore.insertImported(metadata)
+            } else {
+                let data = try Data(contentsOf: url)
+                let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
+                projectStore.replace(with: imported)
+            }
             navigate(to: .projects)
             toastCenter.show("Project imported successfully.", kind: .success)
         } catch {
             presentError(error.localizedDescription)
+        }
+    }
+
+    private static func resolutionLabel(for height: Int) -> String {
+        switch height {
+        case 0..<600: return "480p"
+        case 600..<900: return "720p"
+        case 900..<1300: return "1080p"
+        case 1300..<1900: return "2K"
+        default: return "4K"
         }
     }
 
@@ -328,20 +372,64 @@ struct AppShellView: View {
     private func writeProjectExport(ids: Set<UUID>) {
         do {
             let selected = projectStore.projects.filter { ids.contains($0.id) }
-            let data = try projectStore.exportData(ids: ids)
-            let baseName = selected.count == 1
-                ? LumaProjectFileNaming.baseName(for: selected[0].name)
-                : "Luma_Projects"
+            guard !selected.isEmpty else { return }
+            let packageStore = LumaProjectPackageStore()
             let exportDirectory = FileManager.default.temporaryDirectory
                 .appendingPathComponent("LumaExport-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: exportDirectory, withIntermediateDirectories: true)
-            let url = exportDirectory.appendingPathComponent(baseName).appendingPathExtension("lumapjf")
-            try data.write(to: url, options: .atomic)
-            exportedFileURL = url
+
+            var exportedPackages: [URL] = []
+            for metadata in selected {
+                let saved = try packageStore.loadSavedProject(for: metadata.id)
+                var project: LumaProjectModel
+                var mediaFiles: [UUID: URL] = [:]
+                if let saved {
+                    project = saved.project
+                    mediaFiles = Dictionary(uniqueKeysWithValues: saved.project.assets.map {
+                        ($0.id, saved.url.appendingPathComponent($0.relativePath))
+                    })
+                    project.name = metadata.name
+                } else {
+                    let dimensions = Self.compositionDimensions(
+                        resolution: metadata.resolution,
+                        aspectRatio: metadata.aspectRatio
+                    )
+                    let rate = try RationalFrameRate(Int32(min(max(metadata.frameRate, 1), 240)))
+                    let settings = CompositionSettings(
+                        width: dimensions.width,
+                        height: dimensions.height,
+                        frameRate: rate,
+                        durationFrames: Int64(min(max(metadata.frameRate, 1), 240) * 30)
+                    )
+                    project = try LumaProjectFactory.create(name: metadata.name, settings: settings)
+                    project.id = metadata.id
+                }
+                let destination = exportDirectory.appendingPathComponent(
+                    LumaProjectFileNaming.fileName(for: metadata.name), isDirectory: true
+                )
+                let savedExport = try packageStore.save(project, mediaFiles: mediaFiles, to: destination)
+                guard savedExport.id == metadata.id else { throw ProjectPackageError.invalidManifest }
+                exportedPackages.append(destination)
+            }
+            exportedFileURL = selected.count == 1 ? exportedPackages[0] : exportDirectory
             showShareSheet = true
         } catch {
             presentError(error.localizedDescription)
         }
+    }
+
+    private static func compositionDimensions(resolution: String, aspectRatio: String) -> (width: Int, height: Int) {
+        let height: Int
+        switch resolution {
+        case "480p": height = 480
+        case "720p": height = 720
+        case "2K": height = 1440
+        case "4K": height = 2160
+        default: height = 1080
+        }
+        let parts = aspectRatio.split(separator: ":").compactMap { Int($0) }
+        let ratio = parts.count == 2 && parts.allSatisfy({ $0 > 0 }) ? Double(parts[0]) / Double(parts[1]) : 16.0 / 9.0
+        return (min(max(Int((Double(height) * ratio).rounded()), 1), 16_384), height)
     }
 
     private var shareSheetItems: [Any] {
@@ -1053,10 +1141,7 @@ private struct LumaProjectImportPicker: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let types = [
-            UTType(filenameExtension: "lumapjf") ?? .json,
-            .json
-        ]
+        let types: [UTType] = [.package, .json]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         picker.delegate = context.coordinator
         return picker
