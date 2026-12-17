@@ -29,7 +29,7 @@ struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
-    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?
+    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?\n    @State private var selectedProjectCount = 0\n    @State private var isProjectMultiSelect = false
 
     var body: some View {
         ZStack {
@@ -46,7 +46,7 @@ struct AppShellView: View {
                             onCreateProject: { isComposerPresented = true }
                         )
                     case .projects:
-                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects)
+                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects, onSelectionChanged: { count, active in selectedProjectCount = count; isProjectMultiSelect = active })
                     case .ai:
                         AIComingSoonPage()
                     case .settings:
@@ -57,7 +57,7 @@ struct AppShellView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true })
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectCount, isSelecting: isProjectMultiSelect, onExport: { exportProjects(Set(projectStore.projects.prefix(selectedProjectCount).map(\.id))) }, onDuplicate: { }, onDelete: { })
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
