@@ -49,45 +49,93 @@ public enum MediaAssetInspector {
     }
 }
 
-/// AVAssetReader delegates compressed-media decoding to the platform's hardware codecs when available.
-/// Returned pixel buffers are suitable for direct CVMetalTextureCache wrapping.
-public final class VideoFrameDecoder {
+/// Stateful AVAssetReader decoder. Sequential requests reuse the reader instead of decoding
+/// the entire file from its first frame on every preview refresh.
+public actor VideoFrameDecoder {
+    private struct ReaderState {
+        let reader: AVAssetReader
+        let output: AVAssetReaderTrackOutput
+        var lastTime: CMTime
+        var lastBuffer: CVPixelBuffer
+    }
+
+    private var readers: [URL: ReaderState] = [:]
+
     public init() {}
 
-    public func decodeFrame(from url: URL, at time: CMTime) async throws -> CVPixelBuffer {
-        try await Task.detached(priority: .userInitiated) {
-            let asset = AVURLAsset(url: url)
-            let tracks = try await asset.loadTracks(withMediaType: .video)
-            guard let track = tracks.first else {
-                throw MediaPipelineError.missingVideoTrack
+    public func decodeFrame(from url: URL, at requestedTime: CMTime) async throws -> CVPixelBuffer {
+        let time = CMTimeMaximum(requestedTime, .zero)
+        if var state = readers[url], CMTimeCompare(time, state.lastTime) >= 0,
+           state.reader.status == .reading {
+            if CMTimeCompare(time, state.lastTime) == 0 { return state.lastBuffer }
+            if let buffer = try nextFrame(from: &state, atOrAfter: time) {
+                readers[url] = state
+                return buffer
             }
-            let reader = try AVAssetReader(asset: asset)
-            let output = AVAssetReaderTrackOutput(
-                track: track,
-                outputSettings: [
-                    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-                    kCVPixelBufferMetalCompatibilityKey as String: true
-                ]
-            )
-            output.alwaysCopiesSampleData = false
-            let frameDuration = CMTime(value: 1, timescale: max(time.timescale, 1))
-            reader.timeRange = CMTimeRange(start: CMTimeMaximum(time, .zero), duration: frameDuration)
-            guard reader.canAdd(output) else { throw MediaPipelineError.readerCreationFailed }
-            reader.add(output)
-            guard reader.startReading() else { throw reader.error ?? MediaPipelineError.readerCreationFailed }
+        }
 
-            while reader.status == .reading {
-                guard let sample = output.copyNextSampleBuffer() else { break }
-                let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
-                if CMTimeCompare(presentationTime, time) >= 0 {
-                    guard let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
-                        throw MediaPipelineError.frameDecodeFailed
-                    }
-                    return pixelBuffer
-                }
+        readers[url]?.reader.cancelReading()
+        readers.removeValue(forKey: url)
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration)
+        guard CMTimeCompare(time, duration) < 0 else { throw MediaPipelineError.frameDecodeFailed }
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        guard let track = tracks.first else { throw MediaPipelineError.missingVideoTrack }
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(
+            track: track,
+            outputSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                kCVPixelBufferMetalCompatibilityKey as String: true
+            ]
+        )
+        output.alwaysCopiesSampleData = false
+        reader.timeRange = CMTimeRange(start: time, duration: CMTimeSubtract(duration, time))
+        guard reader.canAdd(output) else { throw MediaPipelineError.readerCreationFailed }
+        reader.add(output)
+        guard reader.startReading() else { throw reader.error ?? MediaPipelineError.readerCreationFailed }
+
+        var state: ReaderState?
+        while reader.status == .reading {
+            if Task.isCancelled {
+                reader.cancelReading()
+                throw CancellationError()
             }
-            throw reader.error ?? MediaPipelineError.frameDecodeFailed
-        }.value
+            guard let sample = output.copyNextSampleBuffer() else { break }
+            let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
+            guard let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
+                throw MediaPipelineError.frameDecodeFailed
+            }
+            state = ReaderState(
+                reader: reader,
+                output: output,
+                lastTime: presentationTime,
+                lastBuffer: pixelBuffer
+            )
+            if CMTimeCompare(presentationTime, time) >= 0 {
+                readers[url] = state
+                return pixelBuffer
+            }
+        }
+        throw reader.error ?? MediaPipelineError.frameDecodeFailed
+    }
+
+    private func nextFrame(from state: inout ReaderState, atOrAfter time: CMTime) throws -> CVPixelBuffer? {
+        while state.reader.status == .reading {
+            if Task.isCancelled {
+                state.reader.cancelReading()
+                throw CancellationError()
+            }
+            guard let sample = state.output.copyNextSampleBuffer() else { break }
+            let presentationTime = CMSampleBufferGetPresentationTimeStamp(sample)
+            guard let pixelBuffer = CMSampleBufferGetImageBuffer(sample) else {
+                throw MediaPipelineError.frameDecodeFailed
+            }
+            state.lastTime = presentationTime
+            state.lastBuffer = pixelBuffer
+            if CMTimeCompare(presentationTime, time) >= 0 { return pixelBuffer }
+        }
+        return nil
     }
 }
 
