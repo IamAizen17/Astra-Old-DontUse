@@ -25,17 +25,20 @@ public final class MetalPixelBufferTexture {
 public struct MetalRenderLayer {
     public let layer: TimelineLayer
     public let texture: MTLTexture
+    public let size: CGSize
     private let pixelBufferBacking: MetalPixelBufferTexture?
 
-    public init(layer: TimelineLayer, texture: MTLTexture) {
+    public init(layer: TimelineLayer, texture: MTLTexture, size: CGSize? = nil) {
         self.layer = layer
         self.texture = texture
+        self.size = size ?? CGSize(width: texture.width, height: texture.height)
         pixelBufferBacking = nil
     }
 
     public init(layer: TimelineLayer, pixelBufferTexture: MetalPixelBufferTexture) {
         self.layer = layer
         texture = pixelBufferTexture.texture
+        size = CGSize(width: texture.width, height: texture.height)
         pixelBufferBacking = pixelBufferTexture
     }
 }
@@ -124,6 +127,36 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         ])
     }
 
+    public func loadTexture(from image: CGImage) throws -> MTLTexture {
+        try textureLoader.newTexture(cgImage: image, options: [
+            .SRGB: false,
+            .textureStorageMode: MTLStorageMode.private.rawValue,
+            .textureUsage: MTLTextureUsage.shaderRead.rawValue
+        ])
+    }
+
+    public func setBackgroundColor(_ color: RGBAColor, in view: MTKView) {
+        view.clearColor = MTLClearColor(
+            red: color.red, green: color.green, blue: color.blue, alpha: color.alpha
+        )
+    }
+
+    public func validate(_ settings: CompositionSettings) throws {
+        let maximum = device.maxTextureDimension2D
+        guard settings.width > 0, settings.height > 0,
+              settings.width <= maximum, settings.height <= maximum else {
+            throw MetalRendererError.textureCreationFailed
+        }
+        let pixels = settings.width.multipliedReportingOverflow(by: settings.height)
+        guard !pixels.overflow else { throw MetalRendererError.textureCreationFailed }
+        let bytes = pixels.partialValue.multipliedReportingOverflow(by: 4 * 3)
+        guard !bytes.overflow else { throw MetalRendererError.textureCreationFailed }
+        let budget = device.recommendedMaxWorkingSetSize
+        if budget > 0, UInt64(bytes.partialValue) > budget / 3 {
+            throw MetalRendererError.textureCreationFailed
+        }
+    }
+
     public func texture(from pixelBuffer: CVPixelBuffer) throws -> MetalPixelBufferTexture {
         let width = CVPixelBufferGetWidth(pixelBuffer)
         let height = CVPixelBufferGetHeight(pixelBuffer)
@@ -137,7 +170,11 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
               let texture = CVMetalTextureGetTexture(cvTexture) else {
             throw MetalRendererError.textureCreationFailed
         }
-        return texture
+        return MetalPixelBufferTexture(texture: texture, backing: cvTexture)
+    }
+
+    public func flushTextureCache() {
+        CVMetalTextureCacheFlush(textureCache, 0)
     }
 
     public func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -156,7 +193,7 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         encoder.setRenderPipelineState(pipeline)
         for item in frameLayers where item.layer.isVisible && item.layer.type != .audio {
             var uniforms = MetalLayerUniforms(
-                transform: Self.transform(for: item.layer.properties, compositionSize: size),
+                transform: Self.transform(for: item.layer.properties, layerSize: item.size, compositionSize: size),
                 opacity: Float(item.layer.properties.opacity)
             )
             encoder.setVertexBytes(&uniforms, length: MemoryLayout<MetalLayerUniforms>.stride, index: 0)
@@ -169,7 +206,7 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         commandBuffer.commit()
     }
 
-    private static func transform(for properties: LayerProperty, compositionSize: CGSize) -> simd_float4x4 {
+    private static func transform(for properties: LayerProperty, layerSize: CGSize, compositionSize: CGSize) -> simd_float4x4 {
         let width = max(Float(compositionSize.width), 1)
         let height = max(Float(compositionSize.height), 1)
         let translation = SIMD3<Float>(
@@ -177,9 +214,11 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
             -Float(properties.positionY) * 2 / height,
             0
         )
+        let normalizedWidth = Float(layerSize.width) / width
+        let normalizedHeight = Float(layerSize.height) / height
         let anchor = SIMD3<Float>(
-            (Float(properties.anchorPointX) - 0.5) * 2,
-            (0.5 - Float(properties.anchorPointY)) * 2,
+            (Float(properties.anchorPointX) - 0.5) * 2 * normalizedWidth,
+            (0.5 - Float(properties.anchorPointY)) * 2 * normalizedHeight,
             0
         )
         let radians = Float(properties.rotationDegrees) * .pi / 180
@@ -189,7 +228,10 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
             SIMD4(0, 0, 1, 0),
             SIMD4(0, 0, 0, 1)
         ))
-        let scale = simd_float4x4(diagonal: SIMD4(Float(properties.scaleX), Float(properties.scaleY), 1, 1))
+        let scale = simd_float4x4(diagonal: SIMD4(
+            normalizedWidth * Float(properties.scaleX),
+            normalizedHeight * Float(properties.scaleY), 1, 1
+        ))
         return translationMatrix(translation) * translationMatrix(anchor) * rotation * scale * translationMatrix(-anchor)
     }
 
