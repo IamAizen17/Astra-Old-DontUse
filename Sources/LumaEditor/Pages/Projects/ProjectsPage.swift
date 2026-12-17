@@ -4,7 +4,9 @@ import UniformTypeIdentifiers
 struct ProjectsPage: View {
     @ObservedObject var store: ProjectStore
     let onOpen: (LumaProject) -> Void
-    let onImport: () -> Void\n    let onExport: (Set<UUID>) -> Void\n    let onSelectionChanged: (Set<UUID>, Bool) -> Void
+    let onImport: () -> Void
+    let onExport: (Set<UUID>) -> Void
+    let onSelectionChanged: (Set<UUID>, Bool) -> Void
     @State private var search = ""
     @State private var sort: ProjectSort = .recent
     @State private var selected = Set<UUID>()
