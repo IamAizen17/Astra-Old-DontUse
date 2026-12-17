@@ -27,7 +27,7 @@ enum LumaPage: String, CaseIterable {
 }
 
 struct AppShellView: View {
-    @StateObject private var projectStore = ProjectStore()
+    @StateObject private var projectStore = ProjectStore()\n    @AppStorage("luma.theme") private var theme = "Luma Default"
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
@@ -64,8 +64,8 @@ struct AppShellView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects where selectedProjectIDs.contains(project.id) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
+        .preferredColorScheme(theme == "Light" ? .light : .dark)\n        .safeAreaInset(edge: .bottom, spacing: 0) {
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
@@ -112,7 +112,7 @@ struct AppShellView: View {
             Text(selectedPage.title)
                 .font(.system(size: 17, weight: .heavy, design: .rounded))
                 .tracking(2.1)
-                .foregroundStyle(.white)
+                .foregroundStyle(EditorPalette.foreground)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             HStack {
@@ -263,7 +263,7 @@ private struct ProjectsLandingPage: View {
                                     .frame(width: 42, height: 42)
                                     .background(EditorPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(project.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                                    Text(project.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(EditorPalette.foreground)
                                     Text("\(project.aspectRatio)  ·  \(project.resolution)  ·  \(project.frameRate) FPS")
                                         .font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
                                 }
@@ -300,7 +300,7 @@ private struct AIComingSoonPage: View {
                     .foregroundStyle(EditorPalette.accent)
                 Image(systemName: "sparkle")
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(EditorPalette.foreground)
                     .offset(x: 82, y: -52)
                     .rotationEffect(.degrees(isOrbiting ? 360 : 0))
             }
@@ -308,7 +308,7 @@ private struct AIComingSoonPage: View {
             .animation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: isPulsing)
             Text("A smarter way to create")
                 .font(.system(size: 23, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(EditorPalette.foreground)
             Text("LUMA AI IS COMING SOON")
                 .font(.system(size: 11, weight: .bold))
                 .tracking(2.2)
@@ -335,7 +335,7 @@ private struct SettingsLandingPage: View {
                 settingsGroup("PERFORMANCE", rows: [("Stress Test", "speedometer"), ("Storage Management", "externaldrive"), ("Clear Cache", "trash"), ("Device Information", "iphone")])
                 settingsGroup("SUPPORT", rows: [("Open Source Licenses", "doc.text"), ("Discord", "bubble.left.and.bubble.right"), ("Report a Bug", "ladybug"), ("About", "info.circle")])
                 VStack(spacing: 9) {
-                    Text("Follow Luma").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                    Text("Follow Luma").font(.system(size: 14, weight: .semibold)).foregroundStyle(EditorPalette.foreground)
                     Text("TikTok  ·  YouTube  ·  Privacy Policy").font(.system(size: 12)).foregroundStyle(EditorPalette.muted)
                     Text("Luma - Video Editor").font(.system(size: 10, weight: .medium)).foregroundStyle(EditorPalette.muted.opacity(0.8))
                 }
@@ -356,7 +356,7 @@ private struct SettingsLandingPage: View {
                     let row = entry.element
                     HStack(spacing: 12) {
                         Image(systemName: row.1).foregroundStyle(EditorPalette.accent).frame(width: 23)
-                        Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
+                        Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(EditorPalette.foreground)
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(EditorPalette.muted)
                     }
@@ -380,7 +380,7 @@ private struct EmptyProjectsView: View {
                 .foregroundStyle(EditorPalette.accent)
             Text("Your projects will live here")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(EditorPalette.foreground)
             Text("Create your first composition to start editing.")
                 .font(.system(size: 12))
                 .foregroundStyle(EditorPalette.muted)
@@ -436,7 +436,7 @@ private struct CompositionSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("NEW COMPOSITION").font(.system(size: 11, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.accent)
-                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                         }
                         Spacer()
                         Button { dismiss() } label: {
@@ -475,7 +475,7 @@ private struct CompositionSheet: View {
                         .aspectRatio(ratioValue, contentMode: .fit)
                         .frame(maxWidth: 105, maxHeight: 70)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(resolvedRatio).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(.white)
+                            Text(resolvedRatio).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                             Text("Composition shape preview").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
                         }
                         Spacer()
@@ -495,7 +495,7 @@ private struct CompositionSheet: View {
                     }
                     HStack(spacing: 10) {
                         Image(systemName: "paintpalette").foregroundStyle(EditorPalette.accent)
-                        Text("Preview backdrop colour").font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                        Text("Preview backdrop colour").font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
                         Spacer()
                         Text("LATER").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted)
                     }
