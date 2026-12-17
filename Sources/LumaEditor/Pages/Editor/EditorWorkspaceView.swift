@@ -3,7 +3,9 @@ import UIKit
 
 struct EditorWorkspaceView: View {
     @State private var projectName: String
-    @State private var isPlaying = false\n    @State private var playbackTask: Task<Void, Never>?\n    @State private var isRecoveryPromptPresented = false
+    @State private var isPlaying = false
+    @State private var playbackTask: Task<Void, Never>?
+    @State private var isRecoveryPromptPresented = false
     @State private var isAddSheetPresented = false
     @State private var isMediaImporterPresented = false
     @State private var isTransformPresented = false
@@ -20,15 +22,19 @@ struct EditorWorkspaceView: View {
     @State private var renameLayerID: UUID?
     @State private var renameText = ""
     @State private var isRenamePresented = false
-    @State private var mediaImportError: String?\n    @State private var saveError: String?
+    @State private var mediaImportError: String?
+    @State private var saveError: String?
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
     @State private var selectedLayerID: UUID?
-    @StateObject private var session: EditorSession\n    @StateObject private var previewRenderer = EditorPreviewRenderer()
+    @StateObject private var session: EditorSession
+    @StateObject private var previewRenderer = EditorPreviewRenderer()
     private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
-    @State private var pinchStartZoom: CGFloat?\n    @State private var timelinePanStartOrigin: Double?\n    @State private var timelineInteraction: TimelineInteraction = .idle
+    @State private var pinchStartZoom: CGFloat?
+    @State private var timelinePanStartOrigin: Double?
+    @State private var timelineInteraction: TimelineInteraction = .idle
     @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []

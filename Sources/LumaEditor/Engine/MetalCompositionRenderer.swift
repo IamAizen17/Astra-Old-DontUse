@@ -58,7 +58,8 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
     private let textureCache: CVMetalTextureCache
     private let lock = NSLock()
     private var layers: [MetalRenderLayer] = []
-    private var compositionSize = CGSize(width: 1080, height: 1920)\n    private var backgroundColor = RGBAColor.black
+    private var compositionSize = CGSize(width: 1080, height: 1920)
+    private var backgroundColor = RGBAColor.black
 
     public init(device: MTLDevice? = MTLCreateSystemDefaultDevice()) throws {
         guard let device else { throw MetalRendererError.deviceUnavailable }
@@ -102,11 +103,20 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         view.enableSetNeedsDisplay = false
         view.isPaused = false
         view.preferredFramesPerSecond = 60
-        lock.lock()\n        let background = backgroundColor\n        lock.unlock()\n        view.clearColor = MTLClearColor(red: background.red, green: background.green, blue: background.blue, alpha: background.alpha)
+        lock.lock()
+        let background = backgroundColor
+        lock.unlock()
+        view.clearColor = MTLClearColor(red: background.red, green: background.green, blue: background.blue, alpha: background.alpha)
         return view
     }
 
-    public func setBackgroundColor(_ color: RGBAColor) {\n        lock.lock()\n        backgroundColor = color\n        lock.unlock()\n    }\n\n    public func setCompositionSize(_ size: CGSize) {
+    public func setBackgroundColor(_ color: RGBAColor) {
+        lock.lock()
+        backgroundColor = color
+        lock.unlock()
+    }
+
+    public func setCompositionSize(_ size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }
         lock.lock()
         compositionSize = size

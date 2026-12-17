@@ -12,11 +12,14 @@ private final class MetalTextureBox: NSObject {
 @MainActor
 public final class EditorPreviewRenderer: ObservableObject {
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
-    @Published public private(set) var errorMessage: String?\n    @Published public private(set) var waveforms: [UUID: [Float]] = [:]
-    private let decoder = VideoFrameDecoder()\n    private let audioPlayback = AudioTimelinePlayback()
+    @Published public private(set) var errorMessage: String?
+    @Published public private(set) var waveforms: [UUID: [Float]] = [:]
+    private let decoder = VideoFrameDecoder()
+    private let audioPlayback = AudioTimelinePlayback()
     private let textureCache = NSCache<NSString, MetalTextureBox>()
     private var updateTask: Task<Void, Never>?
-    private var generation = UUID()\n    private var waveformLoadingIDs = Set<UUID>()
+    private var generation = UUID()
+    private var waveformLoadingIDs = Set<UUID>()
 
     public init() {
         textureCache.totalCostLimit = 96 * 1_024 * 1_024
@@ -143,7 +146,23 @@ public final class EditorPreviewRenderer: ObservableObject {
         }
     }
 
-    public func playAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.play(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func pauseAudio() { audioPlayback.pause() }\n\n    public func stopAudio() { audioPlayback.stop() }\n\n    public func updateAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.update(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func seekAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {\n        audioPlayback.seek(project: project, assetURLs: assetURLs, frame: frame)\n    }\n\n    public func cancel() {
+    public func playAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        audioPlayback.play(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func pauseAudio() { audioPlayback.pause() }
+
+    public func stopAudio() { audioPlayback.stop() }
+
+    public func updateAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        audioPlayback.update(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func seekAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
+        audioPlayback.seek(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func cancel() {
         generation = UUID()
         updateTask?.cancel()
         updateTask = nil

@@ -139,7 +139,11 @@ public final class LumaProjectPackageStore {
         return project
     }
 
-    public func autosavePackageURL(for projectID: UUID) throws -> URL {\n        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)\n    }\n\n    public func deleteAutosave(for projectID: UUID) throws {
+    public func autosavePackageURL(for projectID: UUID) throws -> URL {
+        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)
+    }
+
+    public func deleteAutosave(for projectID: UUID) throws {
         let url = try autosavePackageURL(for: projectID)
         if fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)
