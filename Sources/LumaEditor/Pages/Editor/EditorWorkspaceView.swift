@@ -228,6 +228,9 @@ struct EditorWorkspaceView: View {
             }
         }
         .onChange(of: session.document) { _ in refreshPreview() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            previewRenderer.releaseTransientResources()
+        }
         .overlay {
             if session.isSaving {
                 ZStack {

@@ -58,7 +58,7 @@ public actor VideoFrameDecoder {
         var lastBuffer: CVPixelBuffer
     }
 
-    private var readers: [URL: ReaderState] = [:]
+    private var readers: [URL: ReaderState] = [:]\n    private var accessOrder: [URL] = []\n    private let maximumCachedReaders = 3
 
     public init() {}
 
@@ -66,15 +66,17 @@ public actor VideoFrameDecoder {
         let time = CMTimeMaximum(requestedTime, .zero)
         if var state = readers[url], CMTimeCompare(time, state.lastTime) >= 0,
            state.reader.status == .reading {
+            touch(url)
             if CMTimeCompare(time, state.lastTime) == 0 { return state.lastBuffer }
             if let buffer = try nextFrame(from: &state, atOrAfter: time) {
                 readers[url] = state
+                touch(url)
                 return buffer
             }
         }
 
-        readers[url]?.reader.cancelReading()
-        readers.removeValue(forKey: url)
+        removeReader(for: url)
+        evictForNewReader()
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         guard CMTimeCompare(time, duration) < 0 else { throw MediaPipelineError.frameDecodeFailed }
@@ -113,10 +115,43 @@ public actor VideoFrameDecoder {
             )
             if CMTimeCompare(presentationTime, time) >= 0 {
                 readers[url] = state
+                touch(url)
                 return pixelBuffer
             }
         }
         throw reader.error ?? MediaPipelineError.frameDecodeFailed
+    }
+
+    public func retainOnly(_ urls: Set<URL>) {
+        for url in Array(readers.keys) where !urls.contains(url) {
+            removeReader(for: url)
+        }
+        while readers.count > maximumCachedReaders {
+            guard let oldest = accessOrder.first else { break }
+            removeReader(for: oldest)
+        }
+    }
+
+    public func clear() {
+        for url in Array(readers.keys) { removeReader(for: url) }
+    }
+
+    private func touch(_ url: URL) {
+        accessOrder.removeAll { $0 == url }
+        accessOrder.append(url)
+    }
+
+    private func evictForNewReader() {
+        while readers.count >= maximumCachedReaders {
+            guard let oldest = accessOrder.first else { break }
+            removeReader(for: oldest)
+        }
+    }
+
+    private func removeReader(for url: URL) {
+        readers[url]?.reader.cancelReading()
+        readers.removeValue(forKey: url)
+        accessOrder.removeAll { $0 == url }
     }
 
     private func nextFrame(from state: inout ReaderState, atOrAfter time: CMTime) throws -> CVPixelBuffer? {

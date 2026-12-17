@@ -78,6 +78,12 @@ public final class EditorPreviewRenderer: ObservableObject {
             defer { self.finishRendering(token: token) }
             var renderLayers: [MetalRenderLayer] = []
             var firstLayerError: String?
+            let activeVideoURLs = Set(composition.orderedLayers.compactMap { layer -> URL? in
+                guard layer.type == .video, request.frame >= layer.startFrame, request.frame < layer.endFrame,
+                      let assetID = layer.assetID else { return nil }
+                return request.assetURLs[assetID]
+            })
+            await self.decoder.retainOnly(activeVideoURLs)
             for layer in composition.orderedLayers where layer.isVisible &&
                 request.frame >= layer.startFrame && request.frame < layer.endFrame && layer.type != .audio {
                 guard !Task.isCancelled, self.generation == token else { return }
@@ -221,6 +227,15 @@ public final class EditorPreviewRenderer: ObservableObject {
 
     public func seekAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
         audioPlayback.seek(project: project, assetURLs: assetURLs, frame: frame)
+    }
+
+    public func releaseTransientResources() {
+        textureCache.removeAllObjects()
+        layerSizes = [:]
+        metalRenderer?.setLayers([])
+        metalRenderer?.flushTextureCache()
+        audioPlayback.pause()
+        Task { await decoder.clear() }
     }
 
     public func cancel() {
