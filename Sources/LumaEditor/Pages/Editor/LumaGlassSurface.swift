@@ -2,20 +2,13 @@ import SwiftUI
 
 struct LumaGlassSurface: ViewModifier {
     let radius: CGFloat
-    @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
     @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
 
     @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if uiStyleOverride == "iOS 16" {
+        if uiStyleOverride == "iOS 16" || UserDefaults.standard.string(forKey: "luma.theme") == "Light" {
             content.background(EditorPalette.surface, in: shape)
-        } else if disableLiquidGlass {
-            if #available(iOS 18.0, *) {
-                content.background(.ultraThinMaterial, in: shape)
-            } else {
-                content.background(EditorPalette.surface, in: shape)
-            }
         } else if #available(iOS 26.0, *), uiStyleOverride == "iOS 18" {
             content.background(.ultraThinMaterial, in: shape)
         } else if #available(iOS 26.0, *) {
