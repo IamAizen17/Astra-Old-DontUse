@@ -1,0 +1,226 @@
+import AVFoundation
+import Combine
+import Metal
+import SwiftUI
+import UIKit
+
+private final class MetalTextureBox: NSObject {
+    let texture: MTLTexture
+    init(_ texture: MTLTexture) { self.texture = texture }
+}
+
+@MainActor
+public final class EditorPreviewRenderer: ObservableObject {
+    @Published public private(set) var metalRenderer: MetalCompositionRenderer?
+    @Published public private(set) var errorMessage: String?
+    private let decoder = VideoFrameDecoder()
+    private let textureCache = NSCache<NSString, MetalTextureBox>()
+    private var updateTask: Task<Void, Never>?
+    private var generation = UUID()
+
+    public init() {
+        textureCache.totalCostLimit = 96 * 1_024 * 1_024
+        metalRenderer = try? MetalCompositionRenderer()
+    }
+
+    public func render(
+        project: LumaProjectModel,
+        assetURLs: [UUID: URL],
+        frame: Int64
+    ) {
+        updateTask?.cancel()
+        let token = UUID()
+        generation = token
+        guard let renderer = metalRenderer,
+              let composition = project.compositions.first(where: { $0.id == project.defaultCompositionID }) ?? project.compositions.first else {
+            errorMessage = "Metal preview is unavailable on this device."
+            return
+        }
+        let settings = composition.settings
+        renderer.setCompositionSize(CGSize(width: settings.width, height: settings.height))
+        renderer.setBackgroundColor(settings.background)
+        do {
+            try renderer.validate(settings)
+        } catch {
+            errorMessage = "This composition exceeds the current GPU texture or memory limits."
+            renderer.setLayers([])
+            return
+        }
+
+        updateTask = Task { [weak self] in
+            guard let self else { return }
+            var renderLayers: [MetalRenderLayer] = []
+            for layer in composition.orderedLayers where layer.isVisible &&
+                frame >= layer.startFrame && frame < layer.endFrame && layer.type != .audio {
+                guard !Task.isCancelled, self.generation == token else { return }
+                do {
+                    switch layer.type {
+                    case .image:
+                        guard let assetID = layer.assetID, let url = assetURLs[assetID] else { continue }
+                        let key = "image:\(assetID.uuidString)" as NSString
+                        let texture: MTLTexture
+                        if let cached = self.textureCache.object(forKey: key) {
+                            texture = cached.texture
+                        } else {
+                            texture = try renderer.loadTexture(from: url)
+                            self.textureCache.setObject(
+                                MetalTextureBox(texture),
+                                forKey: key,
+                                cost: texture.width * texture.height * 4
+                            )
+                        }
+                        renderLayers.append(MetalRenderLayer(
+                            layer: layer,
+                            texture: texture,
+                            size: Self.fittedSize(texture: texture, composition: settings)
+                        ))
+                    case .video:
+                        guard let assetID = layer.assetID, let url = assetURLs[assetID] else { continue }
+                        let sourceFrame = layer.sourceInFrame + (frame - layer.startFrame)
+                        let rate = settings.frameRate
+                        let scaledFrame = sourceFrame.multipliedReportingOverflow(by: Int64(rate.denominator))
+                        guard !scaledFrame.overflow else { continue }
+                        let time = CMTime(value: scaledFrame.partialValue, timescale: rate.numerator)
+                        let pixelBuffer = try await self.decoder.decodeFrame(from: url, at: time)
+                        guard !Task.isCancelled, self.generation == token else { return }
+                        let pixelTexture = try renderer.texture(from: pixelBuffer)
+                        renderLayers.append(MetalRenderLayer(layer: layer, pixelBufferTexture: pixelTexture))
+                    case .shape:
+                        guard let content = layer.content?.shape else { continue }
+                        let key = "shape:\(layer.id.uuidString):\(Self.signature(content))" as NSString
+                        let texture: MTLTexture
+                        if let cached = self.textureCache.object(forKey: key) {
+                            texture = cached.texture
+                        } else {
+                            let image = LayerContentTextureFactory.shapeImage(content)
+                            guard let cgImage = image.cgImage else { continue }
+                            texture = try renderer.loadTexture(from: cgImage)
+                            self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
+                        }
+                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 420, height: 280)))
+                    case .text:
+                        guard let content = layer.content?.text else { continue }
+                        let key = "text:\(layer.id.uuidString):\(Self.signature(content))" as NSString
+                        let texture: MTLTexture
+                        if let cached = self.textureCache.object(forKey: key) {
+                            texture = cached.texture
+                        } else {
+                            let image = LayerContentTextureFactory.textImage(content)
+                            guard let cgImage = image.cgImage else { continue }
+                            texture = try renderer.loadTexture(from: cgImage)
+                            self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
+                        }
+                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 900, height: 360)))
+                    default:
+                        continue
+                    }
+                } catch {
+                    self.errorMessage = "A layer could not be decoded: \(error.localizedDescription)"
+                }
+            }
+            guard !Task.isCancelled, self.generation == token else { return }
+            renderer.setLayers(renderLayers)
+            self.errorMessage = nil
+        }
+    }
+
+    public func cancel() {
+        generation = UUID()
+        updateTask?.cancel()
+        updateTask = nil
+    }
+
+    private static func fittedSize(texture: MTLTexture, composition: CompositionSettings) -> CGSize {
+        let width = CGFloat(texture.width)
+        let height = CGFloat(texture.height)
+        let factor = min(1, CGFloat(composition.width) * 0.9 / width, CGFloat(composition.height) * 0.9 / height)
+        return CGSize(width: width * factor, height: height * factor)
+    }
+
+    private static func signature<T: Encodable>(_ value: T) -> String {
+        guard let data = try? JSONEncoder().encode(value) else { return UUID().uuidString }
+        return data.base64EncodedString()
+    }
+}
+
+private enum LayerContentTextureFactory {
+    static func shapeImage(_ content: ShapeLayerContent) -> UIImage {
+        let size = CGSize(width: 512, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let bounds = CGRect(x: 8, y: 8, width: 496, height: 496)
+            let path: UIBezierPath
+            switch content.kind {
+            case .rectangle:
+                path = UIBezierPath(rect: bounds)
+            case .roundedRectangle:
+                path = UIBezierPath(roundedRect: bounds, cornerRadius: min(CGFloat(content.cornerRadius), 248))
+            case .ellipse:
+                path = UIBezierPath(ovalIn: bounds)
+            case .line:
+                path = UIBezierPath()
+                path.move(to: CGPoint(x: bounds.minX, y: bounds.midY))
+                path.addLine(to: CGPoint(x: bounds.maxX, y: bounds.midY))
+            case .triangle, .polygon, .star:
+                path = polygonPath(in: bounds, sides: content.kind == .triangle ? 3 : content.polygonSides, star: content.kind == .star)
+            }
+            path.lineJoinStyle = .round
+            path.lineCapStyle = .round
+            if content.kind != .line {
+                UIColor(content.fill).setFill()
+                path.fill()
+            }
+            if content.strokeWidth > 0 {
+                UIColor(content.stroke).setStroke()
+                path.lineWidth = CGFloat(content.strokeWidth)
+                path.stroke()
+            }
+            context.cgContext.setAllowsAntialiasing(true)
+            context.cgContext.setShouldAntialias(true)
+        }
+    }
+
+    static func textImage(_ content: TextLayerContent) -> UIImage {
+        let size = CGSize(width: 1024, height: 512)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            let paragraph = NSMutableParagraphStyle()
+            switch content.alignment {
+            case .leading: paragraph.alignment = .left
+            case .center: paragraph.alignment = .center
+            case .trailing: paragraph.alignment = .right
+            }
+            paragraph.lineBreakMode = .byWordWrapping
+            let font = UIFont(name: content.fontName, size: CGFloat(content.fontSize)) ?? .systemFont(ofSize: CGFloat(content.fontSize))
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: UIColor(content.color),
+                .paragraphStyle: paragraph
+            ]
+            let rect = CGRect(x: 16, y: 16, width: 992, height: 480)
+            (content.text as NSString).draw(in: rect, withAttributes: attributes)
+        }
+    }
+
+    private static func polygonPath(in bounds: CGRect, sides: Int, star: Bool) -> UIBezierPath {
+        let path = UIBezierPath()
+        let count = star ? sides * 2 : sides
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        let radius = min(bounds.width, bounds.height) * 0.48
+        for index in 0..<count {
+            let angle = Double(index) * .pi * 2 / Double(count) - .pi / 2
+            let scale = star && index.isMultiple(of: 2) ? 1.0 : (star ? 0.45 : 1.0)
+            let point = CGPoint(
+                x: center.x + CGFloat(cos(angle) * Double(radius) * scale),
+                y: center.y + CGFloat(sin(angle) * Double(radius) * scale)
+            )
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.close()
+        return path
+    }
+}

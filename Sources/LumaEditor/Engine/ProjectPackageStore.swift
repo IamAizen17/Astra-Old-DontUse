@@ -136,7 +136,7 @@ public final class LumaProjectPackageStore {
         return project
     }
 
-    public func saveAutosave(_ project: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws -> URL {
+    public func autosavePackageURL(for projectID: UUID) throws -> URL {\n        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)\n    }\n\n    public func saveAutosave(_ project: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws -> URL {
         let root = try autosaveDirectory()
         let destination = root.appendingPathComponent("\(project.id.uuidString).lumapjf", isDirectory: true)
         try save(project, mediaFiles: mediaFiles, to: destination)

@@ -30,7 +30,7 @@ final class EditorSession: ObservableObject {
         return document.compositions.first(where: { $0.id == id })
     }
 
-    var layers: [TimelineLayer] { composition?.orderedLayers ?? [] }
+    var layers: [TimelineLayer] { composition?.orderedLayers ?? [] }\n\n    func resolvedAssetURLs() -> [UUID: URL] {\n        var result = mediaFiles\n        guard let packageURL = try? packageStore.autosavePackageURL(for: document.id) else { return result }\n        for asset in document.assets where result[asset.id] == nil {\n            let candidate = packageURL.appendingPathComponent(asset.relativePath).standardizedFileURL\n            if candidate.path.hasPrefix(packageURL.standardizedFileURL.path + \"/\"), FileManager.default.fileExists(atPath: candidate.path) {\n                result[asset.id] = candidate\n            }\n        }\n        return result\n    }
     var compositionID: UUID? { composition?.id }
     var canUndo: Bool { commands?.canUndo ?? false }
     var canRedo: Bool { commands?.canRedo ?? false }

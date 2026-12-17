@@ -70,6 +70,8 @@ public final class VideoFrameDecoder {
                 ]
             )
             output.alwaysCopiesSampleData = false
+            let frameDuration = CMTime(value: 1, timescale: max(time.timescale, 1))
+            reader.timeRange = CMTimeRange(start: CMTimeMaximum(time, .zero), duration: frameDuration)
             guard reader.canAdd(output) else { throw MediaPipelineError.readerCreationFailed }
             reader.add(output)
             guard reader.startReading() else { throw reader.error ?? MediaPipelineError.readerCreationFailed }
