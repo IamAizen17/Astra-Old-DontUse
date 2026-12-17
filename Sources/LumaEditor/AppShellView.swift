@@ -369,6 +369,7 @@ private struct ProjectsLandingPage: View {
 private struct AIComingSoonPage: View {
     @State private var isOrbiting = false
     @State private var isPulsing = false
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
 
     var body: some View {
         VStack(spacing: 22) {
@@ -386,8 +387,8 @@ private struct AIComingSoonPage: View {
                     .offset(x: 82, y: -52)
                     .rotationEffect(.degrees(isOrbiting ? 360 : 0))
             }
-            .animation(.linear(duration: 12).repeatForever(autoreverses: false), value: isOrbiting)
-            .animation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: isPulsing)
+            .animation(reduceMotion ? nil : .linear(duration: 12).repeatForever(autoreverses: false), value: isOrbiting)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: isPulsing)
             Text("A smarter way to create")
                 .font(.system(size: 23, weight: .bold, design: .rounded))
                 .foregroundStyle(EditorPalette.foreground)
@@ -404,7 +405,20 @@ private struct AIComingSoonPage: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity)
-        .onAppear { isOrbiting = true; isPulsing = true }
+        .onAppear {
+            guard !reduceMotion else { return }
+            isOrbiting = true
+            isPulsing = true
+        }
+        .onChange(of: reduceMotion) { enabled in
+            if enabled {
+                isOrbiting = false
+                isPulsing = false
+            } else {
+                isOrbiting = true
+                isPulsing = true
+            }
+        }
     }
 }
 
