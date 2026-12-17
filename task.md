@@ -141,12 +141,11 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 Implementation status: checked items are in source; all new code remains pending the final iOS CI run and device QA.
 
 ### P0 - Data integrity and crash fixes
-- [x] Add password-derived PBKDF2-SHA256 and AES-256-GCM encryption for portable `.lumabackup` files.
-- [x] Add encrypted backup restore with authentication and legacy JSON restore compatibility.
-- [x] Add codec tests for round-trip, wrong-password, corrupted-payload, and weak-password cases.
+- [x] Remove password protection from project backups; export and restore readable JSON metadata without a password.
+- [x] Add XCTest coverage for passwordless JSON backup export and restore.
 - [x] Stabilize manual toast dismissal, cancel stale auto-dismiss work, and animate compact left-entry notifications.
-- [ ] Verify backup codec and toast changes in a successful iOS CI run.
-- [ ] Verify backup creation, cross-device restore, wrong-password retry, and share-sheet dismissal on device.
+- [ ] Verify backup creation, Files sharing, and restore on an iOS device.
+- [ ] Add media-aware project backup only after the engine package store is integrated; clearly label current backups as metadata-only and unencrypted.
 
 ### P1 - Core shell and composition UX
 - [x] Replace single-tap touch markers with simultaneous multitouch tracking, live positions, animated ripples, and fade-out.
