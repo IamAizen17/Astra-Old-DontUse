@@ -139,9 +139,14 @@ struct EditorWorkspaceView: View {
                 }
             }
         }
-        .alert("Media Import Failed", isPresented: Binding(get: { mediaImportError != nil }, set: { if !$0 { mediaImportError = nil } })) {
-            Button("OK", role: .cancel) { mediaImportError = nil }
-        } message: { Text(mediaImportError ?? "The selected media could not be imported.") }
+        .alert("Editor Error", isPresented: Binding(
+            get: { mediaImportError != nil || saveError != nil },
+            set: { if !$0 { mediaImportError = nil; saveError = nil } }
+        )) {
+            Button("OK", role: .cancel) { mediaImportError = nil; saveError = nil }
+        } message: {
+            Text(saveError ?? mediaImportError ?? "The requested editor operation failed.")
+        }
         .sheet(isPresented: $isTransformPresented) {
             transformSheet
                 .presentationDetents([.medium, .large])
@@ -210,29 +215,23 @@ struct EditorWorkspaceView: View {
             }
         }
         .onChange(of: session.document) { _ in refreshPreview() }
-        .alert("Recover Unsaved Changes?", isPresented: $isRecoveryPromptPresented) {
-            Button("Start Fresh", role: .destructive) {
-                do { try session.discardRecovery() }
-                catch { saveError = error.localizedDescription }
-            }
+        .confirmationDialog("Recover Unsaved Changes?", isPresented: $isRecoveryPromptPresented, titleVisibility: .visible) {
             Button("Recover") {
                 do {
                     try session.recoverChanges()
                     projectName = session.document.name
                     refreshPreview()
+                } catch {
+                    saveError = error.localizedDescription
                 }
+            }
+            Button("Start Fresh", role: .destructive) {
+                do { try session.discardRecovery() }
                 catch { saveError = error.localizedDescription }
             }
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("An autosaved version of this project was found. Recover it or discard it and start with the current project settings.")
-        }
-        .alert("Project Save Failed", isPresented: Binding(
-            get: { saveError != nil },
-            set: { if !$0 { saveError = nil } }
-        )) {
-            Button("OK", role: .cancel) { saveError = nil }
-        } message: {
-            Text(saveError ?? "The project could not be saved.")
+            Text("An autosaved version of this project was found. Recover it or discard it and start with the saved project.")
         }
         .onChange(of: session.selectedLayerIDs) { ids in
             selectedLayerID = ids.sorted { $0.uuidString < $1.uuidString }.first
