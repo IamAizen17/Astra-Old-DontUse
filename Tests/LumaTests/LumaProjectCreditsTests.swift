@@ -1,5 +1,5 @@
 import XCTest
-@testable import LumaEditor
+@testable import Luma
 
 final class LumaProjectCreditsTests: XCTestCase {
     func testCreditsSurviveProjectJSONRoundTrip() throws {

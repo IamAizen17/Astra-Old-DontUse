@@ -338,13 +338,13 @@ Status rule: mark a task complete only after implementation, automated tests, an
 ## User-requested editor stability and functional vertical slice (2026-12-17)
 
 ### P0 - Immediate stability and file handling
-- [x] Remove the toast view's EnvironmentObject lookup from UIKit gesture and accessibility dismissal callbacks; inject an explicit dismissal closure from the app root.
-- [x] Make touch indicator position updates bypass implicit Core Animation interpolation and use precise touch coordinates.
-- [x] Enable multi-touch delivery on the host window while the touch overlay is attached, then restore the prior window setting when detached.
-- [x] Export a single project using a sanitized project-name filename; use Luma_Projects.lumapjf for multi-project exports.
-- [x] Name project metadata backups exactly Luma_Backup.lumabackup.
-- [x] Remove the editor's full-screen safe-area override so its top bar starts below the status bar, notch, or Dynamic Island.
-- [x] Reduce editor top-bar vertical padding and remove the disabled AI placeholder control.
+- [ ] Remove the toast view's EnvironmentObject lookup from UIKit gesture and accessibility dismissal callbacks; inject an explicit dismissal closure from the app root.
+- [ ] Make touch indicator position updates bypass implicit Core Animation interpolation and use precise touch coordinates.
+- [ ] Enable multi-touch delivery on the host window while the touch overlay is attached, then restore the prior window setting when detached.
+- [ ] Export a single project using a sanitized project-name filename; use Luma_Projects.lumapjf for multi-project exports.
+- [ ] Name project metadata backups exactly Luma_Backup.lumabackup.
+- [ ] Remove the editor's full-screen safe-area override so its top bar starts below the status bar, notch, or Dynamic Island.
+- [ ] Reduce editor top-bar vertical padding and remove the disabled AI placeholder control.
 - [ ] Run iOS simulator tests and verify toast swipe, accessibility dismissal, and touch tracking on physical devices.
 
 ### P0 - Real project document and session

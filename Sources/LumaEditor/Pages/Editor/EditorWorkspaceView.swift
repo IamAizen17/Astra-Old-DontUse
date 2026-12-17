@@ -112,10 +112,10 @@ struct EditorWorkspaceView: View {
                         .submitLabel(.done)
                         .lineLimit(1)
                     Spacer(minLength: 4)
-                    settingsButton
+                   settingsButton
                     exportButton
                 }
-             }
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(EditorPalette.foreground)
