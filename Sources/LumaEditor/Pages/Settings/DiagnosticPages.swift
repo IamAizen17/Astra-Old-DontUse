@@ -189,10 +189,10 @@ struct StorageManagementPage: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(entry.title)
+                    Text(LocalizedStringKey(entry.title))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(EditorPalette.foreground)
-                    Text(entry.detail)
+                    Text(LocalizedStringKey(entry.detail))
                         .font(.system(size: 10))
                         .foregroundStyle(EditorPalette.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -253,11 +253,11 @@ struct DeviceInformationPage: View {
                             .foregroundStyle(EditorPalette.muted)
                         ForEach(section.rows) { row in
                             HStack(alignment: .top, spacing: 12) {
-                                Text(row.title)
+                                Text(LocalizedStringKey(row.title))
                                     .font(.system(size: 12, weight: .medium))
                                     .foregroundStyle(EditorPalette.muted)
                                 Spacer(minLength: 8)
-                                Text(row.value)
+                                Text(LocalizedStringKey(row.value))
                                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                                     .foregroundStyle(EditorPalette.foreground)
                                     .multilineTextAlignment(.trailing)

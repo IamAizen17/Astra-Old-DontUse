@@ -55,14 +55,14 @@ enum DeviceDiagnostics {
         let caches = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
         let temporary = manager.temporaryDirectory
         let projectData = UserDefaults.standard.data(forKey: "luma.projects.v2") ?? Data()
-        let projectCount = (try? JSONDecoder.pretty.decode([LumaProject].self, from: projectData).count) ?? 0
+        _ = (try? JSONDecoder.pretty.decode([LumaProject].self, from: projectData).count) ?? 0
 
         var result = [
             StorageEntry(category: .documents, title: "Documents", detail: "Project files and user documents. Protected from cleanup.", bytes: documents.map(directorySize) ?? 0, canClear: false),
             StorageEntry(category: .applicationSupport, title: "Application Support", detail: "Persistent app data and support files. Protected from cleanup.", bytes: support.map(directorySize) ?? 0, canClear: false),
             StorageEntry(category: .caches, title: "Regenerable Cache", detail: "Preview and temporary cache files. Safe to regenerate.", bytes: caches.map(directorySize) ?? 0, canClear: true),
             StorageEntry(category: .temporary, title: "Temporary Files", detail: "Short-lived files created during app operations.", bytes: directorySize(at: temporary), canClear: true),
-            StorageEntry(category: .projectMetadata, title: "Project Metadata", detail: "\(projectCount) projects stored in app preferences. Never removed by storage cleanup.", bytes: Int64(projectData.count), canClear: false)
+            StorageEntry(category: .projectMetadata, title: "Project Metadata", detail: "Project metadata is stored in app preferences and is never removed by cleanup.", bytes: Int64(projectData.count), canClear: false)
         ]
 
         let fileSystem = (try? manager.attributesOfFileSystem(forPath: NSHomeDirectory())) ?? [:]

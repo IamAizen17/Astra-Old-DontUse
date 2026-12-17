@@ -71,6 +71,8 @@ struct AppShellView: View {
             }
         )
         .environmentObject(toastCenter)
+        .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
+        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .overlay(alignment: .top) {
             if let toast = toastCenter.toast {
                 LumaToastView(toast: toast).zIndex(20)
@@ -149,8 +151,6 @@ struct AppShellView: View {
             }
         }
         .preferredColorScheme(theme == "Light" ? .light : .dark)
-        .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
-        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
     }
 
     private func projectDock(isLandscape: Bool) -> LumaDock {
