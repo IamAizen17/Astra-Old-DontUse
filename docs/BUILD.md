@@ -28,4 +28,9 @@ xcodegen generate
 xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
 
-The app bundle identifier is `com.toxxictech.lumaeditor`. Never commit certificates, private keys or provisioning profiles.
+The app bundle identifier is `com.toxxictech.lumaeditor`. The app icon is compiled from `Sources/LumaEditor/Assets.xcassets/AppIcon.appiconset` via `ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`. Never commit certificates, private keys or provisioning profiles.
+
+
+## Branch verification
+
+The iOS CI workflow runs on every branch push. The unsigned IPA workflow is intentionally restricted to `main` pushes and manual dispatch; a passing simulator test run does not prove that an archive or IPA build succeeds.
