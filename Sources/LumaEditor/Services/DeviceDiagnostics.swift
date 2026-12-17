@@ -12,6 +12,7 @@ enum StorageCategory: String, CaseIterable, Identifiable {
     case temporary
     case projectMetadata
     case deviceStorage
+    case availableDeviceStorage
 
     var id: String { rawValue }
 }
@@ -55,7 +56,6 @@ enum DeviceDiagnostics {
         let caches = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
         let temporary = manager.temporaryDirectory
         let projectData = UserDefaults.standard.data(forKey: "luma.projects.v2") ?? Data()
-        _ = (try? JSONDecoder.pretty.decode([LumaProject].self, from: projectData).count) ?? 0
 
         var result = [
             StorageEntry(category: .documents, title: "Documents", detail: "Project files and user documents. Protected from cleanup.", bytes: documents.map(directorySize) ?? 0, canClear: false),

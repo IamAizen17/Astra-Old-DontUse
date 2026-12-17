@@ -221,20 +221,29 @@ struct StorageManagementPage: View {
     }
 
     private func refresh() {
-        entries = DeviceDiagnostics.storageEntries()
+        Task {
+            let updated = await Task.detached(priority: .utility) {
+                DeviceDiagnostics.storageEntries()
+            }.value
+            entries = updated
+        }
     }
 
     private func clear(_ category: StorageCategory) {
         guard !isClearing else { return }
         isClearing = true
-        do {
-            let bytes = try DeviceDiagnostics.clear(category)
-            refresh()
-            toastCenter.show("Cleared \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)). Protected project data was kept.", kind: .success)
-        } catch {
-            toastCenter.show("Could not clear storage: \(error.localizedDescription)", kind: .error)
+        Task {
+            do {
+                let bytes = try await Task.detached(priority: .utility) {
+                    try DeviceDiagnostics.clear(category)
+                }.value
+                refresh()
+                toastCenter.show("Cleared \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)). Protected project data was kept.", kind: .success)
+            } catch {
+                toastCenter.show("Could not clear storage: \(error.localizedDescription)", kind: .error)
+            }
+            isClearing = false
         }
-        isClearing = false
     }
 }
 

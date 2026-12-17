@@ -61,7 +61,7 @@ struct LumaToastView: View {
             Image(systemName: toast.kind.symbol)
                 .font(.system(size: 19, weight: .semibold))
                 .foregroundStyle(toast.kind.tint)
-            Text(toast.message)
+            Text(LocalizedStringKey(toast.message))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(EditorPalette.foreground)
                 .fixedSize(horizontal: false, vertical: true)

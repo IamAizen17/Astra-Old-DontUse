@@ -1,6 +1,8 @@
 import Foundation
 
 enum LumaLanguage {
+    static let supportedLanguageCodes = ["en", "es", "ig", "yo", "ha", "hi", "pt", "fr", "ja", "zh-Hans", "ar"]
+
     static func normalizedCode(for preference: String) -> String {
         switch preference.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "es", "español", "spanish": return "es"
@@ -19,5 +21,9 @@ enum LumaLanguage {
 
     static func localeIdentifier(for preference: String) -> String {
         normalizedCode(for: preference)
+    }
+
+    static func isRightToLeft(_ preference: String) -> Bool {
+        normalizedCode(for: preference) == "ar"
     }
 }

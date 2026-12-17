@@ -13,6 +13,15 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(LumaLanguage.localeIdentifier(for: "Spanish"), "es")
     }
 
+    func testEverySupportedLanguageHasStableLocaleIdentifier() {
+        XCTAssertEqual(LumaLanguage.supportedLanguageCodes.count, 11)
+        for code in LumaLanguage.supportedLanguageCodes {
+            XCTAssertEqual(LumaLanguage.localeIdentifier(for: code), code)
+        }
+        XCTAssertTrue(LumaLanguage.isRightToLeft("ar"))
+        XCTAssertFalse(LumaLanguage.isRightToLeft("en"))
+    }
+
     func testUnknownLanguageFallsBackToEnglish() {
         XCTAssertEqual(LumaLanguage.localeIdentifier(for: "unknown"), "en")
         XCTAssertEqual(LumaLanguage.localeIdentifier(for: "fr"), "fr")
