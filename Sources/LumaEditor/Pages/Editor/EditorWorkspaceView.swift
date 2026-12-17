@@ -258,15 +258,15 @@ struct EditorWorkspaceView: View {
                             Text(selected.name).foregroundStyle(.white)
                         }
                     }
-                    .scaleEffect(x: selected.properties.scaleX, y: selected.properties.scaleY)
+                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY))
                     .rotationEffect(.degrees(selected.properties.rotationDegrees))
                     .position(
-                        x: proxy.size.width / 2 + selected.properties.positionX,
-                        y: proxy.size.height / 2 + selected.properties.positionY
+                        x: proxy.size.width / 2 + CGFloat(selected.properties.positionX),
+                        y: proxy.size.height / 2 + CGFloat(selected.properties.positionY)
                     )
                     .gesture(DragGesture(minimumDistance: 2).onEnded { value in
-                        try? session.setProperty(selected.id, key: .positionX, value: selected.properties.positionX + value.translation.width)
-                        try? session.setProperty(selected.id, key: .positionY, value: selected.properties.positionY + value.translation.height)
+                        try? session.setProperty(selected.id, key: .positionX, value: selected.properties.positionX + Double(value.translation.width))
+                        try? session.setProperty(selected.id, key: .positionY, value: selected.properties.positionY + Double(value.translation.height))
                     })
                 }
             }
@@ -658,20 +658,20 @@ struct EditorWorkspaceView: View {
         .onLongPressGesture { session.select(layer.id, extending: true) }
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
         .contextMenu {
-            Button("Transform", systemImage: "move.3d") { openTransform(for: layer) }
-            Button("Rename", systemImage: "pencil") {
+            Button { openTransform(for: layer) } label: { Label("Transform", systemImage: "move.3d") }
+            Button {
                 renameLayerID = layer.id
                 renameText = layer.name
                 isRenamePresented = true
-            }
-            Button("Duplicate", systemImage: "plus.square.on.square") {
+            } label: { Label("Rename", systemImage: "pencil") }
+            Button {
                 session.select(layer.id)
                 try? session.duplicateSelected()
-            }
-            Button("Delete", systemImage: "trash", role: .destructive) {
+            } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
+            Button(role: .destructive) {
                 session.select(layer.id)
                 try? session.deleteSelected()
-            }
+            } label: { Label("Delete", systemImage: "trash") }
         }
     }
 
