@@ -155,12 +155,33 @@ public struct Composition: Codable, Equatable, Identifiable {
     public var name: String
     public var settings: CompositionSettings
     public var layers: [TimelineLayer]
+    public var tracks: [TimelineTrack]
 
-    public init(id: UUID = UUID(), name: String, settings: CompositionSettings = CompositionSettings(), layers: [TimelineLayer] = []) {
-        self.id = id; self.name = name; self.settings = settings; self.layers = layers
+    public init(id: UUID = UUID(), name: String, settings: CompositionSettings = CompositionSettings(),
+                layers: [TimelineLayer] = [], tracks: [TimelineTrack] = []) {
+        self.id = id
+        self.name = name
+        self.settings = settings
+        self.layers = layers
+        self.tracks = tracks
     }
 
-    public var orderedLayers: [TimelineLayer] { layers.sorted { $0.order == $1.order ? $0.id.uuidString < $1.id.uuidString : $0.order < $1.order } }
+    private enum CodingKeys: String, CodingKey { case id, name, settings, layers, tracks }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        settings = try values.decode(CompositionSettings.self, forKey: .settings)
+        layers = try values.decodeIfPresent([TimelineLayer].self, forKey: .layers) ?? []
+        tracks = try values.decodeIfPresent([TimelineTrack].self, forKey: .tracks) ?? []
+    }
+
+    public var orderedLayers: [TimelineLayer] {
+        layers.sorted {
+            $0.order == $1.order ? $0.id.uuidString < $1.id.uuidString : $0.order < $1.order
+        }
+    }
 }
 
 public struct MediaAsset: Codable, Equatable, Identifiable {
@@ -238,6 +259,14 @@ public enum ProjectValidator {
                       layer.sourceDurationFrames.map({ layer.sourceOutFrame <= $0 }) ?? true,
                       layer.endFrame <= settings.durationFrames else { throw ProjectValidationError.invalidLayerTiming(layer.id) }
                 if let assetID = layer.assetID, !assetIDs.contains(assetID) { throw ProjectValidationError.invalidAssetPath("missing asset \(assetID)") }
+                let propertyValues = [layer.properties.opacity, layer.properties.positionX, layer.properties.positionY,
+                                      layer.properties.scaleX, layer.properties.scaleY, layer.properties.rotationDegrees]
+                guard propertyValues.allSatisfy({ $0.isFinite }), (0...1).contains(layer.properties.opacity) else {
+                    throw ProjectValidationError.invalidLayerTiming(layer.id)
+                }
+                if let parentID = layer.parentLayerID, !layerIDs.contains(parentID) {
+                    throw ProjectValidationError.invalidLayerTiming(layer.id)
+                }
                 if layer.type == .precomposition, let child = layer.precompositionID, !compositionIDs.contains(child) {
                     throw ProjectValidationError.missingPrecomposition(child)
                 }
