@@ -8,8 +8,14 @@ struct LumaGlassSurface: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if disableLiquidGlass || uiStyleOverride == "iOS 16" {
+        if uiStyleOverride == "iOS 16" {
             content.background(EditorPalette.surface, in: shape)
+        } else if disableLiquidGlass {
+            if #available(iOS 18.0, *) {
+                content.background(.ultraThinMaterial, in: shape)
+            } else {
+                content.background(EditorPalette.surface, in: shape)
+            }
         } else if #available(iOS 26.0, *), uiStyleOverride == "iOS 18" {
             content.background(.ultraThinMaterial, in: shape)
         } else if #available(iOS 26.0, *) {
