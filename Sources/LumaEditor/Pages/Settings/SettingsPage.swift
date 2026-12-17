@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 struct SettingsPage: View {
     @ObservedObject var store: ProjectStore
     @AppStorage("luma.language") private var language = "English"
-    @AppStorage("luma.theme") private var theme = "Luma Default"\n    @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
+    @AppStorage("luma.theme") private var theme = "Luma Default"
+    @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
     @AppStorage("luma.showTouches") private var showTouches = false
     @AppStorage("luma.defaultRatio") private var defaultRatio = "16:9"
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
@@ -41,7 +42,12 @@ struct SettingsPage: View {
                         }
                         .labelsHidden().tint(EditorPalette.accent)
                     }
-                    if theme == "Custom" {\n                        divider\n                        settingRow("Accent Colour", icon: "paintpalette") {\n                            ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()\n                        }\n                    }\n                }\n                section("PROJECT DEFAULTS") {
+                    if theme == "Custom" {
+                        divider
+                        settingRow("Accent Colour", icon: "paintpalette") {
+                            ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()
+                        }
+                    }\n                }\n                section("PROJECT DEFAULTS") {
                     settingRow("Aspect Ratio", icon: "aspectratio") {
                         Picker("Aspect Ratio", selection: $defaultRatio) {
                             ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"], id: \.self) { Text($0).tag($0) }
@@ -130,7 +136,11 @@ struct SettingsPage: View {
         }
     }
 
-    private var customAccentBinding: Binding<Color> {\n        Binding(get: { Color(hex: customAccentHex) }, set: { customAccentHex = $0.toHex() })\n    }\n\n    private var divider: some View { EditorPalette.line.frame(height: 1) }
+    private var customAccentBinding: Binding<Color> {
+        Binding(get: { Color(hex: customAccentHex) }, set: { customAccentHex = $0.toHex() })
+    }
+
+    private var divider: some View { EditorPalette.line.frame(height: 1) }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
