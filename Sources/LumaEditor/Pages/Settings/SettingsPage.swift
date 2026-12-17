@@ -10,14 +10,14 @@ struct SettingsPage: View {
     @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
     @AppStorage("luma.showTouches") private var showTouches = false
     @AppStorage("luma.defaultRatio") private var defaultRatio = "16:9"
-    @AppStorage("luma.defaultCustomWidth") private var defaultCustomWidth = "1080"
+    @AppStorage("luma.defaultCustomWidth") private var defaultCustomWidth = "1920"
     @AppStorage("luma.defaultCustomHeight") private var defaultCustomHeight = "1080"
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
     @AppStorage("luma.defaultCustomResolutionWidth") private var defaultCustomResolutionWidth = "1080"
     @AppStorage("luma.defaultCustomResolutionHeight") private var defaultCustomResolutionHeight = "1080"
     @AppStorage("luma.defaultFrameRate") private var defaultFrameRate = 30
+    @AppStorage("luma.defaultCustomFrameRate") private var defaultCustomFrameRate = "30"
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
-    @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
     @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
     @State private var showBackupShareSheet = false
     @State private var showRestoreImporter = false
@@ -77,10 +77,6 @@ struct SettingsPage: View {
                         }
                         if #available(iOS 26.0, *) {
                             divider
-                            settingRow("Disable Liquid Glass", icon: "square.on.square") {
-                                Toggle("Disable Liquid Glass", isOn: $disableLiquidGlass).labelsHidden().tint(EditorPalette.accent)
-                            }
-                            divider
                             settingRow("UI Compatibility", icon: "rectangle.3.group") {
                                 Picker("UI Compatibility", selection: $uiStyleOverride) {
                                     Text("System").tag("System")
@@ -127,7 +123,17 @@ struct SettingsPage: View {
                         settingRow("Frame Rate", icon: "speedometer") {
                             Picker("Frame Rate", selection: $defaultFrameRate) {
                                 ForEach([24, 25, 30, 50, 60, 120], id: \.self) { Text("\($0) FPS").tag($0) }
+                                Text("Custom").tag(0)
                             }.labelsHidden().tint(EditorPalette.accent)
+                        }
+                        if defaultFrameRate == 0 {
+                            divider
+                            settingRow("Custom Frame Rate (FPS)", icon: "number") {
+                                TextField("1–240", text: $defaultCustomFrameRate)
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .frame(width: 72)
+                            }
                         }
                         divider
                         actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
@@ -207,6 +213,16 @@ struct SettingsPage: View {
         .onAppear {
             language = LumaLanguage.normalizedCode(for: language)
         }
+        .onChange(of: defaultRatio) { value in
+            if value == "Custom" && defaultResolution == "Custom" {
+                defaultResolution = "1080p"
+            }
+        }
+        .onChange(of: defaultResolution) { value in
+            if value == "Custom" && defaultRatio == "Custom" {
+                defaultRatio = "16:9"
+            }
+        }
     }
 
     private var customAccentBinding: Binding<Color> {
@@ -227,11 +243,19 @@ struct SettingsPage: View {
     private func settingRow<Control: View>(_ title: String, icon: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+                if let detail = settingDescription(for: title) {
+                    Text(LocalizedStringKey(detail))
+                        .font(.system(size: 10))
+                        .foregroundStyle(EditorPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer(minLength: 6)
             control().font(.system(size: 12))
         }
-        .frame(minHeight: 49)
+        .frame(minHeight: 54)
     }
 
     private func actionRow(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
@@ -251,12 +275,45 @@ struct SettingsPage: View {
     private func rowLabel(_ title: String, icon: String) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+                if let detail = settingDescription(for: title) {
+                    Text(LocalizedStringKey(detail))
+                        .font(.system(size: 10))
+                        .foregroundStyle(EditorPalette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(EditorPalette.muted)
         }
-        .frame(minHeight: 49)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
+    }
+
+    private func settingDescription(for title: String) -> String? {
+        switch title {
+        case "App Language": return "Choose the language used throughout Luma."
+        case "Show Touches": return "Display touch points and multitouch movement while using the app."
+        case "Reduce Motion": return "Limit decorative animations and transitions."
+        case "App Theme": return "Choose the colour palette used across the interface."
+        case "Accent Colour": return "Set the highlight colour for the Custom theme."
+        case "UI Compatibility": return "Choose the visual material style used by supported iOS versions."
+        case "Aspect Ratio": return "Set the default shape of new compositions."
+        case "Resolution": return "Set the default pixel dimensions of new compositions."
+        case "Frame Rate": return "Set the default playback and export frame rate."
+        case "Custom Frame Rate (FPS)": return "Enter a frame rate from 1 to 240 frames per second."
+        case "Backup Projects": return "Create an encrypted backup that can be restored later."
+        case "Restore Projects": return "Decode and restore a Luma backup from Files."
+        case "Stress Test": return "Measure a short CPU and GPU workload on this device."
+        case "Storage Management": return "Review Luma storage use and clear regenerable files."
+        case "Device Information": return "View device, performance, battery, and storage details."
+        case "Open Source Licenses": return "Review open-source components and their licence terms."
+        case "Discord Community": return "Open the Luma community server."
+        case "Report a Bug": return "Open the issue tracker to report a problem."
+        case "About Luma": return "View app information, version, build, and update notes."
+        default: return nil
+        }
     }
 
     private func linkButton(_ title: String, icon: String, url: String) -> some View {
