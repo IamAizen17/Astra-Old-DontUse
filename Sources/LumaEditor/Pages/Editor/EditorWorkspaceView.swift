@@ -25,7 +25,7 @@ struct EditorWorkspaceView: View {
     private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
-    @State private var pinchStartZoom: CGFloat?
+    @State private var pinchStartZoom: CGFloat?\n    @State private var timelinePanStartOrigin: Double?\n    @State private var timelineInteraction: TimelineInteraction = .idle
     @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []

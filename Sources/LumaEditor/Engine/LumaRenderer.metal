@@ -39,3 +39,43 @@ fragment float4 luma_fragment(
     color.a *= uniforms.opacity;
     return color;
 }
+
+struct LumaWaveformParameters {
+    uint chunkFrameCount;
+    uint channelCount;
+    uint bucketCount;
+    uint totalFrameCount;
+    uint globalStartFrame;
+};
+
+kernel void luma_waveform(
+    const device float *samples [[buffer(0)]],
+    device float *sumSquares [[buffer(1)]],
+    device uint *sampleCounts [[buffer(2)]],
+    constant LumaWaveformParameters &parameters [[buffer(3)]],
+    uint bucket [[thread_position_in_grid]]
+) {
+    if (bucket >= parameters.bucketCount) return;
+    const uint bucketStart = (bucket * parameters.totalFrameCount) / parameters.bucketCount;
+    const uint bucketEnd = ((bucket + 1) * parameters.totalFrameCount) / parameters.bucketCount;
+    const uint chunkStart = parameters.globalStartFrame;
+    const uint chunkEnd = chunkStart + parameters.chunkFrameCount;
+    const uint startFrame = max(bucketStart, chunkStart);
+    const uint endFrame = min(bucketEnd, chunkEnd);
+    if (endFrame <= startFrame) {
+        sumSquares[bucket] = 0.0;
+        sampleCounts[bucket] = 0;
+        return;
+    }
+
+    float sum = 0.0;
+    for (uint frame = startFrame; frame < endFrame; ++frame) {
+        const uint localFrame = frame - chunkStart;
+        for (uint channel = 0; channel < parameters.channelCount; ++channel) {
+            const float sample = samples[localFrame * parameters.channelCount + channel];
+            sum += sample * sample;
+        }
+    }
+    sumSquares[bucket] = sum;
+    sampleCounts[bucket] = (endFrame - startFrame) * parameters.channelCount;
+}
