@@ -53,6 +53,9 @@ struct AppShellView: View {
         GeometryReader { geometry in
             shell(isLandscape: geometry.size.width > geometry.size.height)
         }
+        .fullScreenCover(isPresented: $isEditorPresented) {
+            editorCoverContent
+        }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: importContentTypes) { (result: Result<URL, Error>) in
             importProject(result)
         }
@@ -115,8 +118,6 @@ struct AppShellView: View {
             }
             .preferredColorScheme(.dark)
         }
-        .fullScreenCover(isPresented: $isEditorPresented) { editorCoverContent }
-
     }
 
     private func importProject(_ result: Result<URL, Error>) {
@@ -209,6 +210,7 @@ struct AppShellView: View {
 
     private func openProject(_ project: LumaProject) {
         activeProject = project
+        isEditorPresented = true
     }
 
     private func exportProjects(_ ids: Set<UUID>) {
