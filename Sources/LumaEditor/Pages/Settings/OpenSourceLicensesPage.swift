@@ -63,7 +63,9 @@ struct OpenSourceLicensesPage: View {
             Text(license)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(EditorPalette.foreground)
-            Link("View full license", destination: URL(string: url)!)
+            if let destination = URL(string: url) {
+                Link("View full license", destination: destination)
+            }
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(EditorPalette.accent)
         }
