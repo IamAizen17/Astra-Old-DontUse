@@ -32,16 +32,16 @@ public struct EditingHistoryEntry: Equatable {
 }
 
 public final class EditingCommandEngine {
-    public private(set) var document: LumaProjectDocument
+    public private(set) var document: LumaProjectModel
     public private(set) var revision: UInt64 = 0
     public private(set) var history: [EditingHistoryEntry] = []
-    private var undoDocuments: [LumaProjectDocument] = []
-    private var redoDocuments: [LumaProjectDocument] = []
+    private var undoDocuments: [LumaProjectModel] = []
+    private var redoDocuments: [LumaProjectModel] = []
     private let historyLimit: Int
-    private let didCommit: ((LumaProjectDocument) -> Void)?
+    private let didCommit: ((LumaProjectModel) -> Void)?
 
-    public init(document: LumaProjectDocument, historyLimit: Int = 100,
-                didCommit: ((LumaProjectDocument) -> Void)? = nil) throws {
+    public init(document: LumaProjectModel, historyLimit: Int = 100,
+                didCommit: ((LumaProjectModel) -> Void)? = nil) throws {
         try ProjectValidator.validate(document)
         self.document = document
         self.historyLimit = max(1, historyLimit)
@@ -87,7 +87,7 @@ public final class EditingCommandEngine {
         didCommit?(document)
     }
 
-    private static func apply(_ command: EditingCommand, to project: inout LumaProjectDocument) throws {
+    private static func apply(_ command: EditingCommand, to project: inout LumaProjectModel) throws {
         switch command {
         case let .addLayer(compositionID, layer):
             try updateComposition(compositionID, in: &project) { composition in
@@ -200,13 +200,13 @@ public final class EditingCommandEngine {
         }
     }
 
-    private static func updateComposition(_ id: UUID, in project: inout LumaProjectDocument,
+    private static func updateComposition(_ id: UUID, in project: inout LumaProjectModel,
                                           body: (inout Composition) throws -> Void) throws {
         guard let index = project.compositions.firstIndex(where: { $0.id == id }) else { throw EditingError.compositionNotFound(id) }
         try body(&project.compositions[index])
     }
 
-    private static func updateLayer(_ compositionID: UUID, layerID: UUID, in project: inout LumaProjectDocument,
+    private static func updateLayer(_ compositionID: UUID, layerID: UUID, in project: inout LumaProjectModel,
                                     body: (inout TimelineLayer, Int64) throws -> Void) throws {
         try updateComposition(compositionID, in: &project) { composition in
             guard let index = composition.layers.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
