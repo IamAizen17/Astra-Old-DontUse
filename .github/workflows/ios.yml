@@ -76,7 +76,7 @@ jobs:
           name: Luma-iOS-unsigned-IPA
           path: artifacts/Luma-unsigned.ipa
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: Luma-iOS-Simulator
