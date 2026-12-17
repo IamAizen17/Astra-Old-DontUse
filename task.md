@@ -461,3 +461,32 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Validate composition dimensions, frame rate, pixel format, and memory budget against actual renderer capabilities before playback/export.
 
 Status: initial GPU/media services and persistent editable layer models are in source. Preview integration, full shape/text rendering, gesture arbitration, save/recovery UI, C++ bridge, CI verification, and physical-device validation remain incomplete.
+
+
+## Editor rendering, playback, and persistence follow-up
+
+### GPU and media
+- [x] Wire active image, video, text, and shape layers into the Metal preview compositor.
+- [x] Reuse a stateful AVAssetReader for sequential frame requests; wrap decoded BGRA pixel buffers as retained Metal textures.
+- [x] Add AVPlayer-backed multi-track audio playback tied to the editor transport clock.
+- [x] Add a Metal compute kernel for chunked RMS waveform analysis and show generated waveforms on audio clips.
+- [x] Add size-aware layer transforms and Metal device texture/memory capability checks.
+- [ ] Replace AVAssetReader scrubbing with AVPlayerItemVideoOutput for continuous real-time video playback and accurate host-time synchronization.
+- [ ] Add Metal shape SDF rendering and glyph-atlas text rendering to eliminate per-frame CPU rasterization; current text/shape rasterization occurs once per content revision before GPU composition.
+- [ ] Add bounded decoded-frame cache, cancellation propagation, and memory-pressure eviction for multi-layer 4K timelines.
+- [ ] Implement GPU effects, blend modes, masks, precomposition and final export.
+
+### Editing and persistence
+- [x] Add editable text and shape sheets backed by undoable project commands.
+- [x] Add timeline drag arbitration for scrub, clip movement, trim, pinch zoom, and viewport pan.
+- [x] Add explicit local package save, Save a Copy sharing, and a visible Save/Saved indicator.
+- [x] Prompt users to recover or discard a matching autosave rather than restoring silently.
+- [ ] Add multi-touch interaction tests on device, including pinch plus pan and simultaneous clip/trim gestures.
+- [ ] Add a save-location picker and conflict/overwrite confirmation for Save As.
+- [ ] Add autosave completion/error status and project-library metadata synchronization from the canonical project model.
+- [ ] Add full end-to-end media import, preview, audio playback, recovery, and save/restore tests on physical hardware.
+
+### Validation
+- [x] Reject project dimensions above the engine's maximum texture addressable dimension and frame rates above 240 fps.
+- [ ] Run the complete macOS simulator build and XCTest suite after the integration changes.
+- [ ] Profile GPU frame time, decoder latency, waveform generation, memory and thermals on iPhone 11.

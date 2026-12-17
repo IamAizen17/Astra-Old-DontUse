@@ -448,4 +448,20 @@ final class EngineFoundationTests: XCTestCase {
         )))
     }
 
+
+    func testProjectValidatorRejectsRendererImpossibleDimensionsAndFrameRates() throws {
+        let base = try fixture().0
+        var oversized = base
+        oversized.compositions[0].settings.width = 16_385
+        XCTAssertThrowsError(try ProjectValidator.validate(oversized)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .invalidResolution)
+        }
+
+        var excessiveRate = base
+        excessiveRate.compositions[0].settings.frameRate = try RationalFrameRate(300)
+        XCTAssertThrowsError(try ProjectValidator.validate(excessiveRate)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .invalidFrameRate)
+        }
+    }
+
 }

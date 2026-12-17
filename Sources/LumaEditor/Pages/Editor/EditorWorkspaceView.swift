@@ -281,12 +281,39 @@ struct EditorWorkspaceView: View {
                 saveError = error.localizedDescription
             }
         } label: {
-            Image(systemName: session.isDirty ? "square.and.arrow.down" : "checkmark.circle.fill")
-                .font(.headline.weight(.medium))
-                .foregroundStyle(session.isDirty ? EditorPalette.foreground : EditorPalette.accent)
-                .frame(minWidth: 40, minHeight: 44)
+            VStack(spacing: 1) {
+                Image(systemName: session.isDirty ? "square.and.arrow.down" : "checkmark.circle.fill")
+                    .font(.headline.weight(.medium))
+                    .foregroundStyle(session.isDirty ? EditorPalette.foreground : EditorPalette.accent)
+                Text(session.isDirty ? "Save" : "Saved")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(EditorPalette.muted)
+            }
+            .frame(minWidth: 42, minHeight: 44)
         }
         .accessibilityLabel(session.isDirty ? "Save project" : "Project saved")
+    }
+
+    @ViewBuilder
+    private var saveAsButton: some View {
+        if let url = session.savedPackageURL {
+            ShareLink(item: url) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.headline.weight(.medium))
+                    .frame(minWidth: 40, minHeight: 44)
+            }
+            .accessibilityLabel("Save a copy to Files or share project")
+        } else {
+            Button {
+                saveError = "Save the project once before creating a copy."
+            } label: {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.headline.weight(.medium))
+                    .foregroundStyle(EditorPalette.muted)
+                    .frame(minWidth: 40, minHeight: 44)
+            }
+            .accessibilityLabel("Save a copy")
+        }
     }
 
     private var settingsButton: some View {
@@ -783,7 +810,11 @@ struct EditorWorkspaceView: View {
                     }
                     HStack(spacing: 0) {
                         Capsule().fill(EditorPalette.accent).frame(width: 4, height: 20)
-                            .gesture(DragGesture(minimumDistance: 3).onEnded { value in
+                            .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { _ in
+                                timelineInteraction = .trimmingStart(layer.id)
+                            }.onEnded { value in
+                                defer { timelineInteraction = .idle }
+                                guard timelineInteraction == .trimmingStart(layer.id) else { return }
                                 let delta = Int64((value.translation.width / timelineZoom).rounded())
                                 let proposed = max(0, layer.startFrame + delta)
                                 let candidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
@@ -792,7 +823,11 @@ struct EditorWorkspaceView: View {
                             })
                         Spacer(minLength: 0)
                         Capsule().fill(EditorPalette.accent).frame(width: 4, height: 20)
-                            .gesture(DragGesture(minimumDistance: 3).onEnded { value in
+                            .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { _ in
+                                timelineInteraction = .trimmingEnd(layer.id)
+                            }.onEnded { value in
+                                defer { timelineInteraction = .idle }
+                                guard timelineInteraction == .trimmingEnd(layer.id) else { return }
                                 let delta = Int64((value.translation.width / timelineZoom).rounded())
                                 let proposed = max(layer.startFrame + 1, layer.endFrame + delta)
                                 let candidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
