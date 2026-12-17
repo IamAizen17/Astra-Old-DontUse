@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct ProjectsPage: View {
     @ObservedObject var store: ProjectStore
     let onOpen: (LumaProject) -> Void
-    let onImport: () -> Void\n    let onExport: (Set<UUID>) -> Void\n    let onSelectionChanged: (Int, Bool) -> Void
+    let onImport: () -> Void\n    let onExport: (Set<UUID>) -> Void\n    let onSelectionChanged: (Set<UUID>, Bool) -> Void
     @State private var search = ""
     @State private var sort: ProjectSort = .recent
     @State private var selected = Set<UUID>()
@@ -88,12 +88,12 @@ struct ProjectsPage: View {
     private var selectedExportIDs: Set<UUID> { selected }
     private var selectionHeader: some View {
         HStack(spacing: 12) {
-            Button { selected.removeAll(); isSelecting = false; onSelectionChanged(0, false) } label: {
+            Button { selected.removeAll(); isSelecting = false; onSelectionChanged([], false) } label: {
                 Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 34, height: 34)
             }
             Text("\(selected.count) PROJECTS SELECTED").font(.system(size: 12, weight: .bold)).tracking(1).lineLimit(1)
             Spacer(minLength: 4)
-            Button("Select All") { selected = Set(visibleProjects.map(\.id)); onSelectionChanged(selected.count, true) }
+            Button("Select All") { selected = Set(visibleProjects.map(\.id)); onSelectionChanged(selected, true) }
                 .font(.system(size: 12, weight: .semibold))
             Button("Delete All", role: .destructive) { deleteTarget = selected.isEmpty ? Set(visibleProjects.map(\.id)) : selected }
                 .font(.system(size: 12, weight: .semibold))
