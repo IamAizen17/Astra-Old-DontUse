@@ -488,7 +488,7 @@ struct EditorWorkspaceView: View {
                     .lineLimit(1)
                     .frame(minWidth: 82, maxWidth: 150, alignment: .leading)
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(layer.kind.tint.opacity(0.16))
+                    .fill((layer.type == .audio ? Color.blue : (layer.type == .text ? Color.purple : (layer.type == .shape ? Color.orange : Color.green))).opacity(0.16))
                     .overlay {
                         RoundedRectangle(cornerRadius: 4)
                             .stroke(layer.type == .audio ? Color.blue.opacity(0.9) : (layer.type == .text ? Color.purple.opacity(0.9) : (layer.type == .shape ? Color.orange.opacity(0.9) : Color.green.opacity(0.9))), lineWidth: 1)

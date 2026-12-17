@@ -121,7 +121,7 @@ final class EditorSession: ObservableObject {
     private func synchronizeDocument() {
         guard let commands else { return }
         document = commands.document
-        selectedLayerIDs = Set(selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } }
+        selectedLayerIDs = Set(selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } })
         autosave.schedule(document)
     }
 
