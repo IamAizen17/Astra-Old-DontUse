@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: luma-ipa-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-ipa:
