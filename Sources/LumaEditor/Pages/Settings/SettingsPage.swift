@@ -116,8 +116,7 @@ struct SettingsPage: View {
         .alert("Device Information", isPresented: $showDeviceInfo) {
             Button("Close", role: .cancel) {}
         } message: {
-            Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\
-Stress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
+            Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\nStress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
         }
         .alert("Storage Management", isPresented: $showStorageInfo) {
             Button("Close", role: .cancel) {}
@@ -149,8 +148,7 @@ Stress testing and detailed storage analysis will be enabled when the rendering 
             let values = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey])
             return total + Int64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
         }
-        return String(format: "Documents and cache storage: %.1f MB\
-Project metadata is stored separately in app preferences.", Double(bytes) / 1_048_576)
+        return String(format: "Documents and cache storage: %.1f MB\nProject metadata is stored separately in app preferences.", Double(bytes) / 1_048_576)
     }
 
     private func clearCache() {
