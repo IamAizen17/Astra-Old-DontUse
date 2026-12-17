@@ -260,7 +260,7 @@ final class EditorSession: ObservableObject {
     }
 
     func flush() async throws {
-        guard recoveryCandidate == nil, hasChangesSinceOpen else { return }
+        guard recoveryCandidate == nil, hasChangesSinceOpen, !isSaving else { return }
         try await autosave.flush(document, mediaFiles: resolvedAssetURLs())
     }
 
@@ -289,7 +289,7 @@ final class EditorSession: ObservableObject {
 
     @discardableResult
     func saveProject(copy: Bool = false) async throws -> URL {
-        guard recoveryCandidate == nil else { throw EditingError.invalidValue }
+        guard recoveryCandidate == nil, !isSaving else { throw EditingError.invalidValue }
         let documents = try FileManager.default.url(
             for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )

@@ -228,6 +228,21 @@ struct EditorWorkspaceView: View {
             }
         }
         .onChange(of: session.document) { _ in refreshPreview() }
+        .overlay {
+            if session.isSaving {
+                ZStack {
+                    Color.black.opacity(0.42).ignoresSafeArea()
+                    VStack(spacing: 10) {
+                        ProgressView().tint(.white)
+                        Text("Saving project package…")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white)
+                    }
+                    .padding(18)
+                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 12))
+                }
+            }
+        }
         .confirmationDialog("Recover Unsaved Changes?", isPresented: $isRecoveryPromptPresented, titleVisibility: .visible) {
             Button("Recover") {
                 do {
@@ -351,6 +366,7 @@ struct EditorWorkspaceView: View {
                     .font(.headline.weight(.medium))
                     .frame(minWidth: 40, minHeight: 44)
             }
+            .disabled(session.isSaving)
             .accessibilityLabel("Save a copy to Files or share project")
         } else {
             Button {
