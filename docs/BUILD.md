@@ -1,46 +1,45 @@
 # Android APK and iOS IPA Builds
 
-Luma uses GitHub Actions to orchestrate Expo Application Services (EAS) cloud builds. Both native binaries are downloaded into the GitHub Actions run and published as workflow artifacts.
+GitHub Actions orchestrates Expo Application Services (EAS) cloud builds. The two platform jobs run independently, wait for their native builds to finish, download the binaries and publish them as GitHub Actions artifacts.
 
 ## Outputs
 
 - Android: `Luma-Video-Editor-Android.apk`
 - iOS: `Luma-Video-Editor-iOS.ipa`
 
-The Android production profile is configured for APK output. The iOS profile uses internal distribution, which produces an installable, provisioned IPA for registered devices. App Store distribution is a separate release profile and is not configured yet.
+The Android production profile requests an APK, not an Android App Bundle. The iOS production profile uses internal distribution and creates a provisioned IPA for eligible registered devices. App Store distribution is a separate release configuration.
 
 ## One-time setup
 
-1. Create or sign in to an Expo account at https://expo.dev.
-2. Install the EAS CLI locally: `npm install --global eas-cli`.
-3. Authenticate: `eas login`.
-4. Create/link the EAS project from the repository root: `eas init`.
-5. Copy the EAS project UUID from the Expo project settings.
-6. In GitHub, open Settings -> Secrets and variables -> Actions and add:
-   - `EXPO_TOKEN`: an access token created from the Expo account.
-   - `EAS_PROJECT_ID`: the UUID of the linked EAS project.
-7. Configure iOS signing credentials for the EAS project. EAS can manage the Apple distribution certificate and provisioning profile, but Apple Developer Program access and device registration are required for internal device distribution.
+1. Create an Expo account at https://expo.dev.
+2. Create an Expo project for `luma-video-editor` and copy its project UUID.
+3. Create an Expo access token.
+4. In GitHub, open Settings -> Secrets and variables -> Actions and add:
+   - `EXPO_TOKEN`: the Expo access token.
+   - `EAS_PROJECT_ID`: the Expo project UUID.
+5. Configure EAS signing credentials for Android and iOS. Use an authenticated local EAS CLI session and the same project ID. EAS can manage the Android keystore and Apple signing credentials. iOS internal distribution requires Apple Developer Program access and valid device provisioning.
 
-The app config reads `EAS_PROJECT_ID` from the environment in GitHub Actions. Do not commit access tokens, signing certificates or provisioning profiles.
+The dynamic app config reads `EAS_PROJECT_ID` from the environment. Do not commit access tokens, signing certificates or provisioning profiles.
 
 ## Run a build
 
-Push to `main`, or open Actions -> Luma Mobile Builds -> Run workflow. The Android and iOS jobs run independently.
+Push to `main`, or open Actions -> Luma Mobile Builds -> Run workflow. Both platform jobs run independently.
 
-After both jobs finish, open the workflow run's Artifacts section and download the Android APK and iOS IPA separately. The build jobs fail early with a clear error if either required GitHub secret is missing.
+When the workflow completes, open the workflow run's Artifacts section and download the Android APK and iOS IPA. Artifacts are retained for 14 days.
+
+The workflow checks the required secrets before starting a cloud build and runs the TypeScript check first.
 
 ## Local commands
 
 ```sh
 npm install
 npm run typecheck
-npx eas-cli build --platform android --profile production
-npx eas-cli build --platform ios --profile production
+EAS_PROJECT_ID=<your-project-uuid> npx eas-cli build --platform android --profile production
+EAS_PROJECT_ID=<your-project-uuid> npx eas-cli build --platform ios --profile production
 ```
 
-## Signing and distribution notes
+## Signing and distribution
 
-- Android APKs are built using EAS-managed Android signing credentials.
-- iOS IPA generation requires valid Apple signing credentials and provisioning. EAS prompts for credential setup when configured interactively; complete this before relying on non-interactive GitHub builds.
-- Internal iOS distribution is not the same as App Store submission. App Store release requires a separate store distribution profile and App Store Connect configuration.
-- GitHub Actions stores the resulting binaries for 14 days. Increase `retention-days` if longer retention is required.
+- EAS Build handles Android and iOS native compilation and signing.
+- iOS internal distribution is not App Store submission. App Store releases require an App Store distribution profile and App Store Connect configuration.
+- Android Play Store submission is not part of this workflow. The workflow produces an installable APK for testing and direct distribution.

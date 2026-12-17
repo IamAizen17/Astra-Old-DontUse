@@ -25,12 +25,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Validate TypeScript
         run: npm run typecheck
@@ -47,7 +45,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
-        run: npx eas-cli build --platform android --profile production --non-interactive --wait --json > eas-build.json
+        run: npx eas-cli@latest build --platform android --profile production --non-interactive --wait --json > eas-build.json
 
       - name: Download APK
         run: |
@@ -73,12 +71,10 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: package-lock.json
+          node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Validate TypeScript
         run: npm run typecheck
@@ -95,7 +91,7 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
-        run: npx eas-cli build --platform ios --profile production --non-interactive --wait --json > eas-build.json
+        run: npx eas-cli@latest build --platform ios --profile production --non-interactive --wait --json > eas-build.json
 
       - name: Download IPA
         run: |
