@@ -27,7 +27,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: Sources/LumaEditor/Engine/Luma-Bridging-Header.h
         PRODUCT_NAME: Luma
         CODE_SIGN_STYLE: Automatic
