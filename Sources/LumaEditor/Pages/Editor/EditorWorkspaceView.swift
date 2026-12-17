@@ -473,7 +473,7 @@ struct EditorWorkspaceView: View {
         .accessibilityLabel("Timeline ruler starts at zero under the centered playhead")
     }
 
-    private func layerRow(_ layer: EditorLayer) -> some View {
+    private func layerRow(_ layer: TimelineLayer) -> some View {
         Button {
             selectedLayerID = layer.id
             session.select(layer.id)
@@ -491,7 +491,7 @@ struct EditorWorkspaceView: View {
                     .fill(layer.kind.tint.opacity(0.16))
                     .overlay {
                         RoundedRectangle(cornerRadius: 4)
-                            .stroke(layer.kind.tint.opacity(0.9), lineWidth: 1)
+                            .stroke(layer.type == .audio ? Color.blue.opacity(0.9) : (layer.type == .text ? Color.purple.opacity(0.9) : (layer.type == .shape ? Color.orange.opacity(0.9) : Color.green.opacity(0.9))), lineWidth: 1)
                     }
                     .overlay(alignment: .leading) {
                         Text(layer.type.rawValue.capitalized)

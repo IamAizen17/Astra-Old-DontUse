@@ -32,7 +32,7 @@ final class EngineFoundationTests: XCTestCase {
         let duplicateSource = try XCTUnwrap(session.layers.first)
         try session.duplicateSelected()
         XCTAssertEqual(session.layers.count, 2)
-        XCTAssertEqual(Set(session.layers.map(\\.id)).count, 2)
+        XCTAssertEqual(Set(session.layers.map(\.id)).count, 2)
         XCTAssertEqual(duplicateSource.name, "Shape Layer")
         try session.rename(shapeID, to: "Renamed Shape")
         XCTAssertEqual(session.layers.first(where: { $0.id == shapeID })?.name, "Renamed Shape")
