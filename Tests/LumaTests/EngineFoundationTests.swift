@@ -1,4 +1,5 @@
 import XCTest
+import UniformTypeIdentifiers
 @testable import Luma
 
 final class EngineFoundationTests: XCTestCase {
@@ -199,6 +200,15 @@ final class EngineFoundationTests: XCTestCase {
         try JSONEncoder().encode(ProjectPackageManifest(project: validProject)).write(to: package.appendingPathComponent("manifest.json"))
         try Data("not-json".utf8).write(to: package.appendingPathComponent("project.json"))
         XCTAssertThrowsError(try LumaProjectPackageStore().open(from: package))
+    }
+
+    func testMetadataExportDocumentRoundTripsFileWrapperData() throws {
+        let payload = Data("[{\"name\":\"Project\"}]".utf8)
+        let document = LumaProjectsExportDocument(data: payload)
+        let wrapper = try document.fileWrapper(configuration: .init(contentType: .json))
+        XCTAssertEqual(wrapper.regularFileContents, payload)
+        let reopened = try LumaProjectsExportDocument(configuration: .init(contentType: .json, file: wrapper))
+        XCTAssertEqual(reopened.data, payload)
     }
 
     func testProjectFactoryCreatesValidatedComposition() throws {
