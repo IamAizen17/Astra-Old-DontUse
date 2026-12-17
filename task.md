@@ -168,7 +168,7 @@ Implementation status: checked items are in source; all new code remains pending
 - [x] Add a bundled JSON release-notes source instead of hardcoded patch-note rows.
 - [x] Set marketing version to 0.1.0 and baseline build to 0007, based on seven distinct successful IPA-build commits in the repository history.
 - [x] Add a Luma brand mark to the project interface and About page.
-- [x] Add a 1024×1024 universal iOS AppIcon asset catalog and configure XcodeGen to compile it.
+- [ ] Add the final 1024×1024 PNG to `Assets.xcassets/AppIcon.appiconset` and configure XcodeGen to compile it.
 - [ ] Verify that the JSON release notes are bundled and displayed in the built app.
 - [ ] Verify the generated app icon in an archived IPA and on an installed device.
 
