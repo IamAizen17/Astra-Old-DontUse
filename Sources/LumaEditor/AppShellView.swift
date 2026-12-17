@@ -117,10 +117,8 @@ struct AppShellView: View {
                 selectedPage = .projects
             } catch { presentError(error.localizedDescription) }
         }
-        .sheet(isPresented: $showShareSheet, onDismiss: cleanupExportFile) {
-            if let exportedFileURL {
-                LumaShareSheet(items: [exportedFileURL])
-            }
+        .sheet(isPresented: $showShareSheet, onDismiss: { cleanupExportFile() }) {
+            LumaShareSheet(items: exportedFileURL.map { [$0] } ?? [])
         }
 
     }

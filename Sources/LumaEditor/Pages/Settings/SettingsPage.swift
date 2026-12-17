@@ -210,10 +210,8 @@ struct SettingsPage: View {
         .alert(statusTitle, isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
-        .sheet(isPresented: $showBackupShareSheet, onDismiss: cleanupBackupFile) {
-            if let backupFileURL {
-                LumaShareSheet(items: [backupFileURL])
-            }
+        .sheet(isPresented: $showBackupShareSheet, onDismiss: { cleanupBackupFile() }) {
+            LumaShareSheet(items: backupFileURL.map { [$0] } ?? [])
         }
         .fileImporter(isPresented: $showRestoreImporter, allowedContentTypes: [.json]) { result in
             do {
