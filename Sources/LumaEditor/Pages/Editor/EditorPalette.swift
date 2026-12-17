@@ -5,8 +5,9 @@ enum EditorPalette {
 
     static var background: Color {
         switch theme {
-        case "Light": return Color(red: 0.94, green: 0.95, blue: 0.96)
+        case "Light": return Color(red: 0.965, green: 0.972, blue: 0.982)
         case "AMOLED": return .black
+        case "Dark": return Color(red: 0.055, green: 0.061, blue: 0.075)
         case "Eye Protection": return Color(red: 0.13, green: 0.15, blue: 0.12)
         default: return Color(red: 0.035, green: 0.045, blue: 0.065)
         }
@@ -16,6 +17,7 @@ enum EditorPalette {
         switch theme {
         case "Light": return Color(red: 1, green: 1, blue: 1)
         case "AMOLED": return Color(red: 0.045, green: 0.045, blue: 0.05)
+        case "Dark": return Color(red: 0.105, green: 0.115, blue: 0.14)
         case "Eye Protection": return Color(red: 0.17, green: 0.19, blue: 0.15)
         default: return Color(red: 0.075, green: 0.095, blue: 0.13)
         }
@@ -23,7 +25,7 @@ enum EditorPalette {
 
     static var surfaceStyle: AnyShapeStyle {
         let styleOverride = UserDefaults.standard.string(forKey: "luma.uiStyleOverride") ?? "System"
-        if styleOverride == "iOS 16" { return AnyShapeStyle(surface) }
+        if styleOverride == "iOS 16" || theme == "Light" { return AnyShapeStyle(surface) }
         if #available(iOS 18.0, *) { return AnyShapeStyle(.ultraThinMaterial) }
         return AnyShapeStyle(surface)
     }
