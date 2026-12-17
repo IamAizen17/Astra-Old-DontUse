@@ -87,7 +87,7 @@ struct AppShellView: View {
             .preferredColorScheme(.dark)
         }
         .fullScreenCover(item: $activeProject) { project in
-            EditorWorkspaceView(projectName: project.name)
+            EditorWorkspaceView(projectName: project.name, onClose: { activeProject = nil })
                 .preferredColorScheme(.dark)
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [UTType(filenameExtension: "lumapjf") ?? .json, .json]) { result in
