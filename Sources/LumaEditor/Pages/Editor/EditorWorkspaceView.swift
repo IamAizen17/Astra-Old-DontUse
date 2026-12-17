@@ -448,21 +448,38 @@ struct EditorWorkspaceView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
             .overlay {
-                if let selectedID = selectedLayerID {
-                    Color.clear
+                if let selectedID = selectedLayerID,
+                   let selected = layers.first(where: { $0.id == selectedID }),
+                   selected.type != .audio,
+                   let layerSize = previewRenderer.layerSizes[selectedID] {
+                    let fitScale: CGFloat = previewIsFit ? 1 : 0.96
+                    let displayScale = previewScale * fitScale
+                    let rawWidth = layerSize.width * abs(CGFloat(selected.properties.scaleX))
+                    let rawHeight = layerSize.height * abs(CGFloat(selected.properties.scaleY))
+                    let radians = CGFloat(selected.properties.rotationDegrees) * .pi / 180
+                    let boundsWidth = abs(rawWidth * cos(radians)) + abs(rawHeight * sin(radians))
+                    let boundsHeight = abs(rawWidth * sin(radians)) + abs(rawHeight * cos(radians))
+                    let compositionOriginX = (proxy.size.width - CGFloat(settings.width) * displayScale) / 2
+                    let compositionOriginY = (proxy.size.height - CGFloat(settings.height) * displayScale) / 2
+                    let centerX = compositionOriginX + (CGFloat(settings.width) / 2 + CGFloat(selected.properties.positionX)) * displayScale
+                    let centerY = compositionOriginY + (CGFloat(settings.height) / 2 + CGFloat(selected.properties.positionY)) * displayScale
+                    Rectangle()
+                        .stroke(EditorPalette.accent, style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+                        .frame(width: max(32, boundsWidth * displayScale + 18), height: max(32, boundsHeight * displayScale + 18))
                         .contentShape(Rectangle())
+                        .position(x: centerX, y: centerY)
                         .gesture(
-                            DragGesture(minimumDistance: 3)
+                            DragGesture(minimumDistance: 2)
                                 .onChanged { value in
                                     previewRenderer.setInteractiveTransformOverride(
                                         selectedID,
-                                        deltaX: Double(value.translation.width / max(previewScale, 0.0001)),
-                                        deltaY: Double(value.translation.height / max(previewScale, 0.0001))
+                                        deltaX: Double(value.translation.width / max(displayScale, 0.0001)),
+                                        deltaY: Double(value.translation.height / max(displayScale, 0.0001))
                                     )
                                 }
                                 .onEnded { value in
-                                    let deltaX = Double(value.translation.width / max(previewScale, 0.0001))
-                                    let deltaY = Double(value.translation.height / max(previewScale, 0.0001))
+                                    let deltaX = Double(value.translation.width / max(displayScale, 0.0001))
+                                    let deltaY = Double(value.translation.height / max(displayScale, 0.0001))
                                     try? session.moveLayerPreview(selectedID, deltaX: deltaX, deltaY: deltaY)
                                     previewRenderer.clearInteractiveTransformOverride(selectedID)
                                     refreshPreview()
