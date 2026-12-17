@@ -85,19 +85,16 @@ public final class LumaProjectPackageStore {
             let manifestData = try encoder.encode(ProjectPackageManifest(project: project))
             try manifestData.write(to: temporary.appendingPathComponent("manifest.json"), options: .atomic)
 
-            var movedExisting = false
             if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.moveItem(at: destination, to: backup)
-                movedExisting = true
-            }
-            do {
+                _ = try fileManager.replaceItemAt(
+                    destination,
+                    withItemAt: temporary,
+                    backupItemName: backup.lastPathComponent,
+                    options: []
+                )
+                try? fileManager.removeItem(at: backup)
+            } else {
                 try fileManager.moveItem(at: temporary, to: destination)
-                if movedExisting { try? fileManager.removeItem(at: backup) }
-            } catch {
-                if movedExisting, !fileManager.fileExists(atPath: destination.path) {
-                    try? fileManager.moveItem(at: backup, to: destination)
-                }
-                throw error
             }
             return project
         } catch {
