@@ -40,8 +40,10 @@ struct AppShellView: View {
     @State private var selectedProjectIDs = Set<UUID>()
     @State private var showBulkDeleteConfirmation = false
     @State private var isProjectMultiSelect = false
+    @AppStorage("luma.showTouches") private var showTouches = false
 
     var body: some View {
+        GeometryReader { geometry in
         ZStack {
             EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
@@ -65,11 +67,16 @@ struct AppShellView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            if showTouches {
+                TouchCaptureOverlay()
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
         }
         .preferredColorScheme(theme == "Light" ? .light : .dark)
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
+        .safeAreaInset(edge: geometry.size.width > geometry.size.height ? .leading : .bottom, spacing: 0) {
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true }, isLandscape: geometry.size.width > geometry.size.height)
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
@@ -112,6 +119,7 @@ struct AppShellView: View {
         .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }
+        }
     }
 
     private var pageHeader: some View {
@@ -173,49 +181,84 @@ private struct LumaDock: View {
     let onExport: () -> Void
     let onDuplicate: () -> Void
     let onDelete: () -> Void
+    let isLandscape: Bool
+    @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
+
+    private var dockMaterial: AnyShapeStyle {
+        disableLiquidGlass ? AnyShapeStyle(EditorPalette.surface) : AnyShapeStyle(.ultraThinMaterial)
+    }
 
     var body: some View {
         Group {
             if isSelecting {
-                HStack(spacing: 0) {
-                    action("Export", icon: "square.and.arrow.up", disabled: selectedCount != 1, onExport)
-                    action("Duplicate", icon: "plus.square.on.square", disabled: selectedCount == 0, onDuplicate)
-                    action("Delete", icon: "trash", disabled: selectedCount == 0, onDelete)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 68)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
-                .background(EditorPalette.surface)
-            } else {
-                HStack(spacing: 0) {
-                    item("Home", icon: "house.fill", page: .home)
-                    item("Project", icon: "square.stack.3d.up.fill", page: .projects)
-                    Button(action: onCreate) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 25, weight: .semibold))
-                            .foregroundStyle(.black)
-                            .frame(width: 54, height: 54)
-                            .background(LinearGradient(colors: [EditorPalette.accent, Color(red: 0.24, green: 0.96, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                            .shadow(color: EditorPalette.accent.opacity(0.22), radius: 14, y: 4)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 66)
+                Group {
+                    if isLandscape {
+                        VStack(spacing: 3) {
+                            action("Export", icon: "square.and.arrow.up", disabled: selectedCount != 1, onExport)
+                            action("Duplicate", icon: "plus.square.on.square", disabled: selectedCount == 0, onDuplicate)
+                            action("Delete", icon: "trash", disabled: selectedCount == 0, onDelete)
+                        }
+                    } else {
+                        HStack(spacing: 0) {
+                            action("Export", icon: "square.and.arrow.up", disabled: selectedCount != 1, onExport)
+                            action("Duplicate", icon: "plus.square.on.square", disabled: selectedCount == 0, onDuplicate)
+                            action("Delete", icon: "trash", disabled: selectedCount == 0, onDelete)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Create new composition")
-                    item("AI", icon: "sparkles", page: .ai)
-                    item("Settings", icon: "slider.horizontal.3", page: .settings)
                 }
-                .padding(.horizontal, 8)
-                .padding(.top, 6)
-                .padding(.bottom, 2)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
-                .background(EditorPalette.surface)
+                .padding(isLandscape ? 5 : 12)
+                .frame(width: isLandscape ? 74 : nil)
+                .frame(height: isLandscape ? nil : 68)
+                .frame(maxHeight: isLandscape ? .infinity : nil)
+                .background(dockMaterial)
+            } else {
+                Group {
+                    if isLandscape {
+                        VStack(spacing: 3) {
+                            item("Home", icon: "house.fill", page: .home)
+                            item("Project", icon: "square.stack.3d.up.fill", page: .projects)
+                            createButton
+                            item("AI", icon: "sparkles", page: .ai)
+                            item("Settings", icon: "slider.horizontal.3", page: .settings)
+                        }
+                        .padding(.vertical, 8)
+                    } else {
+                        HStack(spacing: 0) {
+                            item("Home", icon: "house.fill", page: .home)
+                            item("Project", icon: "square.stack.3d.up.fill", page: .projects)
+                            createButton
+                            item("AI", icon: "sparkles", page: .ai)
+                            item("Settings", icon: "slider.horizontal.3", page: .settings)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.top, 6)
+                        .padding(.bottom, 2)
+                    }
+                }
+                .frame(width: isLandscape ? 74 : nil)
+                .frame(height: isLandscape ? nil : 74)
+                .frame(maxHeight: isLandscape ? .infinity : nil)
+                .background(dockMaterial)
             }
         }
-        .overlay(alignment: .top) { EditorPalette.line.frame(height: 1) }
-        .ignoresSafeArea(edges: .bottom)
+        .overlay(alignment: isLandscape ? .trailing : .top) { EditorPalette.line.frame(width: isLandscape ? 1 : nil, height: isLandscape ? nil : 1) }
+        .ignoresSafeArea(edges: isLandscape ? .leading : .bottom)
+    }
+
+    private var createButton: some View {
+        Button(action: onCreate) {
+            Image(systemName: "plus")
+                .font(.system(size: 25, weight: .semibold))
+                .foregroundStyle(.black)
+                .frame(width: 52, height: 52)
+                .background(LinearGradient(colors: [EditorPalette.accent, Color(red: 0.24, green: 0.96, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: EditorPalette.accent.opacity(0.22), radius: 14, y: 4)
+                .frame(width: isLandscape ? 62 : nil)
+                .frame(maxWidth: isLandscape ? nil : .infinity)
+                .frame(height: 58)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Create new composition")
     }
 
     private func action(_ title: String, icon: String, disabled: Bool, _ perform: @escaping () -> Void) -> some View {
@@ -225,7 +268,8 @@ private struct LumaDock: View {
                 Text(title).font(.system(size: 11, weight: .semibold))
             }
             .foregroundStyle(disabled ? EditorPalette.muted.opacity(0.4) : EditorPalette.accent)
-            .frame(maxWidth: .infinity)
+            .frame(width: isLandscape ? 64 : nil)
+            .frame(maxWidth: isLandscape ? nil : .infinity)
             .frame(height: 58)
         }
         .disabled(disabled)
@@ -239,7 +283,8 @@ private struct LumaDock: View {
                 Text(title).font(.system(size: 10, weight: selectedPage == page ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(selectedPage == page ? EditorPalette.accent : EditorPalette.muted)
-            .frame(maxWidth: .infinity)
+            .frame(width: isLandscape ? 64 : nil)
+            .frame(maxWidth: isLandscape ? nil : .infinity)
             .frame(height: 58)
             .contentShape(Rectangle())
         }
