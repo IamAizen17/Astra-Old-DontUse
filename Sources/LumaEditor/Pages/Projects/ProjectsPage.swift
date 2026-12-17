@@ -336,7 +336,6 @@ private struct FormSheet: View {
                     ToolbarItem(placement: .confirmationAction) { Button(LocalizedStringKey(actionTitle), action: action).disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
                 }
         }
-        .preferredColorScheme(.dark)
         .presentationDetents([.medium])
     }
 }
