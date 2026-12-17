@@ -163,7 +163,7 @@ struct SettingsPage: View {
                     }
 
                     section("SUPPORT") {
-                        actionRow("Open Source Licenses", icon: "doc.text") { open("https://opensource.org/licenses") }
+                        navigationRow("Open Source Licenses", icon: "doc.text", destination: OpenSourceLicensesPage())
                         divider
                         actionRow("Discord Community", icon: "bubble.left.and.bubble.right") { open("https://discord.com") }
                         divider
