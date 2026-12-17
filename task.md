@@ -168,8 +168,9 @@ Implementation status: checked items are in source; all new code remains pending
 - [x] Add a bundled JSON release-notes source instead of hardcoded patch-note rows.
 - [x] Set marketing version to 0.1.0 and baseline build to 0007, based on seven distinct successful IPA-build commits in the repository history.
 - [x] Add a Luma brand mark to the project interface and About page.
-- [ ] Add the final 1024×1024 app icon asset to the Xcode asset catalog.
+- [x] Add a 1024×1024 universal iOS AppIcon asset catalog and configure XcodeGen to compile it.
 - [ ] Verify that the JSON release notes are bundled and displayed in the built app.
+- [ ] Verify the generated app icon in an archived IPA and on an installed device.
 
 ### P2 - Final verification and release polish
 - [ ] Resolve any compiler or test failures from the final branch CI run.
@@ -180,3 +181,19 @@ Implementation status: checked items are in source; all new code remains pending
 - [ ] Verify the app icon, About version/build display, and JSON patch notes in an IPA.
 - [ ] Merge only after CI and device verification are successful.
 
+
+
+## Whole-project audit follow-up (2026-12-17)
+
+- [x] Audit app shell, page architecture, engine bridge, C++ ABI, project domain, timeline/commands, package store, diagnostics, localization, tests, workflows, and product documentation.
+- [x] Add docs/PROJECT_AUDIT.md with severity-ranked findings and recommended implementation sequence.
+- [x] Update README, Product, Roadmap, Engine Architecture, and Build documentation to reflect actual implementation boundaries.
+- [x] Remove backup password UI and codec; current backup is explicitly readable JSON metadata, not encrypted.
+- [x] Remove nested hard-coded dark presentation overrides so Light theme can apply consistently.
+- [ ] Verify AppIcon asset compilation and final archive on GitHub Actions.
+- [ ] Integrate ProjectStore with LumaProjectModel and LumaProjectPackageStore.
+- [ ] Replace metadata-only .lumapjf import/export with validated, bounded, media-aware packages.
+- [ ] Implement media import/decode, Metal preview, playback/seek, audio, and VideoToolbox export.
+- [ ] Replace EditorWorkspaceView local placeholder state with a persistent document/session model.
+- [ ] Harden package parser with strict size limits, normalized path containment, symlink rejection, integrity digests, and fuzz tests.
+- [ ] Add project-library integration tests, UI tests, backup importer tests, and device QA.
