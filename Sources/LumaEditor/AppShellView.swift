@@ -323,7 +323,12 @@ struct AppShellView: View {
                 UserDefaults.standard.set(dimensions[1], forKey: "luma.defaultCustomResolutionHeight")
             }
         }
-        UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
+        if [24, 25, 30, 50, 60, 120].contains(frameRate) {
+            UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
+        } else {
+            UserDefaults.standard.set(0, forKey: "luma.defaultFrameRate")
+            UserDefaults.standard.set(String(frameRate), forKey: "luma.defaultCustomFrameRate")
+        }
     }
 }
 
