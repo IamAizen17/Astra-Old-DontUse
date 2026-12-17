@@ -36,11 +36,6 @@ struct EditorWorkspaceView: View {
         return String(format: "%02d:%02d:%02d:%02d", hours, minutes, seconds, frames)
     }
 
-    private var usesTwoPaneLayout: Bool {
-        // Evaluated from the current geometry in body.
-        false
-    }
-
     var body: some View {
         GeometryReader { geometry in
             let twoPane = geometry.size.width >= 700 || geometry.size.width > geometry.size.height
