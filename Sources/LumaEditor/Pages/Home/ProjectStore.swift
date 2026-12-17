@@ -1,5 +1,22 @@
 import SwiftUI
 
+struct ProjectCredits: Codable, Equatable {
+    var watermarkEnabled: Bool
+    var creatorName: String
+    var socialLink: String
+
+    init(watermarkEnabled: Bool = false, creatorName: String = "", socialLink: String = "") {
+        self.watermarkEnabled = watermarkEnabled
+        self.creatorName = String(creatorName.prefix(80))
+        self.socialLink = String(socialLink.prefix(240))
+    }
+
+    var hasContent: Bool {
+        !creatorName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !socialLink.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 struct LumaProject: Identifiable, Codable, Equatable {
     var id: UUID
     var name: String
@@ -11,7 +28,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
     var isFavourite: Bool
     var tags: [String]
 
-    init(id: UUID = UUID(), name: String, aspectRatio: String, resolution: String, frameRate: Int, updatedAt: Date = .now, isPinned: Bool = false, isFavourite: Bool = false, tags: [String] = []) {
+    init(id: UUID = UUID(), name: String, aspectRatio: String, resolution: String, frameRate: Int, updatedAt: Date = .now, isPinned: Bool = false, isFavourite: Bool = false, tags: [String] = [], credits: ProjectCredits = ProjectCredits()) {
         self.id = id
         self.name = name
         self.aspectRatio = aspectRatio
@@ -26,7 +43,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
     var estimatedSize: String { "0 KB" }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, aspectRatio, resolution, frameRate, updatedAt, isPinned, isFavourite, tags
+        case id, name, aspectRatio, resolution, frameRate, updatedAt, isPinned, isFavourite, tags, credits
     }
 
     init(from decoder: Decoder) throws {
@@ -39,7 +56,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
         updatedAt = try values.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
         isPinned = try values.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         isFavourite = try values.decodeIfPresent(Bool.self, forKey: .isFavourite) ?? false
-        tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []
+        tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []\n        credits = try values.decodeIfPresent(ProjectCredits.self, forKey: .credits) ?? ProjectCredits()
     }
 }
 
@@ -60,10 +77,10 @@ final class ProjectStore: ObservableObject {
         sortPinnedFirst()
     }
 
-    func create(name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProject {
+    func create(name: String, aspectRatio: String, resolution: String, frameRate: Int, credits: ProjectCredits = ProjectCredits()) -> LumaProject {
         let requested = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let unique = uniqueName(for: requested.isEmpty ? "New Project" : requested)
-        let project = LumaProject(name: unique, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate)
+        let project = LumaProject(name: unique, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate, credits: credits)
         projects.insert(project, at: 0)
         persist()
         return project
@@ -96,7 +113,7 @@ final class ProjectStore: ObservableObject {
     }
 
     func duplicate(_ project: LumaProject) -> LumaProject {
-        let copy = LumaProject(name: project.name + " Copy", aspectRatio: project.aspectRatio, resolution: project.resolution, frameRate: project.frameRate, isFavourite: project.isFavourite, tags: project.tags)
+        let copy = LumaProject(name: project.name + " Copy", aspectRatio: project.aspectRatio, resolution: project.resolution, frameRate: project.frameRate, isFavourite: project.isFavourite, tags: project.tags, credits: project.credits)
         projects.insert(copy, at: 0)
         persist()
         return copy

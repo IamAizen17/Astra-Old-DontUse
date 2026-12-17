@@ -311,3 +311,12 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Add performance regression thresholds for seek latency, playback frame drops, timeline gesture latency, memory growth, and export throughput.
 - [ ] Verify on minimum-supported iPhone hardware and iPad layouts across supported OS versions.
 - [ ] Publish release exit criteria and require CI, device QA, recovery, and export validation before release.
+
+
+## Creator credits and page navigation follow-up (2026-12-17)
+- [ ] Add optional creator name, social link, and persistent watermark metadata to new project creation.
+- [ ] Preserve credits in project JSON export/import and project duplication.
+- [ ] Keep the UI explicit that project metadata credits are not yet composited into rendered video frames.
+- [ ] Add regression tests for legacy project metadata decoding, credits round-trip, and duplicate inheritance.
+- [ ] Drive page transition direction from source/destination tab order; verify Home→Projects, Projects→Home, Home→Settings, and Settings→Home.
+- [ ] Verify Reduce Motion still disables page movement and opacity transitions.

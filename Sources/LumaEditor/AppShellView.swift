@@ -32,7 +32,7 @@ struct AppShellView: View {
     @StateObject private var toastCenter = LumaToastCenter()
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.language") private var language = "en"
-    @State private var selectedPage: LumaPage = .home
+    @State private var selectedPage: LumaPage = .home\n    @State private var pageTransitionEdge: Edge = .trailing
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
     @State private var isEditorPresented = false
@@ -126,7 +126,7 @@ struct AppShellView: View {
                         HomePage(
                             projects: Array(projectStore.projects.sorted { $0.updatedAt > $1.updatedAt }.prefix(3)),
                             onOpenProject: openProject,
-                            onViewAll: { selectedPage = .projects },
+                            onViewAll: { navigate(to: .projects) },
                             onCreateProject: { isComposerPresented = true }
                         )
                     case .projects:
@@ -188,7 +188,7 @@ struct AppShellView: View {
         }
     }
 
-    private func createProject(name: String, ratio: String, resolution: String, frameRate: Int) {
+    private func createProject(name: String, ratio: String, resolution: String, frameRate: Int, credits: ProjectCredits) {
         persistCompositionDefaults(ratio: ratio, resolution: resolution, frameRate: frameRate)
         let project = projectStore.create(
             name: name,
@@ -268,6 +268,18 @@ struct AppShellView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This permanently deletes the selected project metadata. This action cannot be undone.")
+        }
+    }
+
+    private func navigate(to page: LumaPage) {
+        guard page != selectedPage else { return }
+        let order: [LumaPage] = [.home, .projects, .ai, .settings]
+        let currentIndex = order.firstIndex(of: selectedPage) ?? 0
+        let nextIndex = order.firstIndex(of: page) ?? currentIndex
+        let edge: Edge = nextIndex >= currentIndex ? .trailing : .leading
+        withAnimation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.22)) {
+            pageTransitionEdge = edge
+            selectedPage = page
         }
     }
 
@@ -668,12 +680,12 @@ private struct CompositionSheet: View {
         return Int(UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30") ?? 30
     }()
     @State private var customFrameRateText = UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30"
-    @State private var usesCustomFrameRate = {
+    @State private var showCreditsOptions = false\n    @State private var watermarkEnabled = false\n    @State private var creatorName = \"\"\n    @State private var socialLink = \"\"\n    @State private var usesCustomFrameRate = {
         guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return false }
         return UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
     }()
 
-    let onCreate: (String, String, String, Int) -> Void
+    let onCreate: (String, String, String, Int, ProjectCredits) -> Void
 
     private let ratios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"]
     private let resolutions = ["480p", "720p", "1080p", "2K", "4K"]
@@ -777,6 +789,54 @@ private struct CompositionSheet: View {
                                 }
                             }
                     }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) { showCreditsOptions.toggle() }
+                        } label: {
+                            HStack(spacing: 9) {
+                                Image(systemName: "person.crop.rectangle.badge.checkmark")
+                                    .foregroundStyle(EditorPalette.accent)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Creator credits & watermark")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(EditorPalette.foreground)
+                                    Text("Optional project ownership details")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(EditorPalette.muted)
+                                }
+                                Spacer()
+                                Image(systemName: showCreditsOptions ? "chevron.up" : "chevron.down")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(EditorPalette.muted)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if showCreditsOptions {
+                            Toggle("Keep watermark with this project", isOn: $watermarkEnabled)
+                                .font(.system(size: 12, weight: .medium))
+                                .tint(EditorPalette.accent)
+                            TextField("Creator name (optional)", text: $creatorName)
+                                .textContentType(.name)
+                                .textInputAutocapitalization(.words)
+                                .font(.system(size: 13))
+                                .padding(11)
+                                .background(EditorPalette.background, in: RoundedRectangle(cornerRadius: 9))
+                            TextField("Social link (optional)", text: $socialLink)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .font(.system(size: 13))
+                                .padding(11)
+                                .background(EditorPalette.background, in: RoundedRectangle(cornerRadius: 9))
+                            Text("Credits are saved in the project file and copied when the project is duplicated. This currently stores project metadata; it does not stamp exported video frames.")
+                                .font(.system(size: 10))
+                                .foregroundStyle(EditorPalette.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(13)
+                    .background(EditorPalette.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: 12))
                     HStack(spacing: 10) {
                         Image(systemName: "paintpalette").foregroundStyle(EditorPalette.accent)
                         Text("Preview backdrop colour").font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
@@ -796,7 +856,7 @@ private struct CompositionSheet: View {
                             guard let fps = Int(customFrameRateText), (1...240).contains(fps) else { return }
                             selectedFrameRate = fps
                         }
-                        onCreate(trimmed, resolvedRatio, resolvedResolution, selectedFrameRate)
+                        onCreate(trimmed, resolvedRatio, resolvedResolution, selectedFrameRate, ProjectCredits(watermarkEnabled: watermarkEnabled, creatorName: creatorName, socialLink: socialLink))
                     } label: {
                         Text("Create Project")
                             .font(.system(size: 15, weight: .bold))
