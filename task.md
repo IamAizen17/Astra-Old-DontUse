@@ -50,4 +50,8 @@ Status legend: `[x]` implemented in source; `[ ]` not complete. A checked implem
 ## Documentation and engineering
 - [x] Add this task tracker.
 - [x] Add repository agent instructions in `AGENT.md`.
+- [x] Fix editor back navigation so it dismisses the workspace.
+- [x] Remove a forced unwrap from project export filtering.
+- [x] Remove the invalid XcodeGen target-level resources key; localized resources are discovered recursively under the app source directory.
+- [x] Correct CI documentation for simulator runtime provisioning and unsigned IPA output.
 - [ ] Keep this tracker updated in every implementation task.

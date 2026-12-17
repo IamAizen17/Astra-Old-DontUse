@@ -42,7 +42,7 @@ xcodegen generate
 xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
 
-GitHub Actions runs the iOS Simulator build on every push and pull request. A signed IPA is produced when the iOS signing secrets and repository variable are configured. See [docs/BUILD.md](docs/BUILD.md).
+GitHub Actions runs the iOS Simulator build on every push and pull request. The workflows produce an unsigned IPA for signing and device testing. The dedicated IPA workflow runs automatically on pushes to main and can also be started manually. See [docs/BUILD.md](docs/BUILD.md).
 
 ## Documentation
 

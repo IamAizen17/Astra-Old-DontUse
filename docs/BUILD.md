@@ -2,18 +2,32 @@
 
 Luma is built and tested remotely on GitHub-hosted macOS runners. A local Mac is not required.
 
-## GitHub Actions
+## Continuous integration
 
-The workflow `.github/workflows/ios.yml` runs for pushes to every branch, pull requests and manual dispatch. It generates the Xcode project, runs XCTest on an iOS Simulator, builds the simulator app, builds a Release device app with signing disabled, and packages it as `Luma-unsigned.ipa`.
+`.github/workflows/ios.yml` runs on pushes, pull requests and manual dispatch. It:
 
-Download the IPA from the successful Actions run under Artifacts. The IPA is intentionally unsigned. Sign it with KSign or another compatible signing utility using a valid certificate and provisioning profile before installation. An unsigned IPA cannot be installed directly by iOS.
+1. Selects Xcode and installs XcodeGen.
+2. Downloads an iOS Simulator runtime when the runner image has none.
+3. Selects and boots an available iPhone Simulator dynamically.
+4. Runs XCTest on that simulator.
+5. Builds the simulator app.
+6. Builds the Release iOS device app without signing.
+7. Packages and uploads an unsigned IPA.
+
+The workflow does not assume a particular simulator model or runtime name.
+
+## IPA build
+
+`.github/workflows/build-ipa.yml` runs automatically on pushes to `main` and can be started manually from GitHub Actions. Manual runs offer 7, 14, 30 or 90-day artifact retention. Automatic builds default to 7 days.
+
+The artifact is named `Luma-iOS-unsigned-IPA` and contains `Luma-unsigned.ipa`. It is unsigned, so it is not directly installable or App Store-ready. Sign it with a valid Apple distribution/development certificate and provisioning profile using a compatible signing tool before installation or distribution.
 
 ## Local build (optional)
 
 ```sh
 brew install xcodegen
 xcodegen generate
-xcodebuild test -project Luma.xcodeproj -scheme Luma -destination 'platform=iOS Simulator,name=iPhone 16'
+xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
 
-The app bundle identifier is `com.toxxictech.lumaeditor`. Signing eligibility depends on the certificate, profile, device registration and Apple's current rules. Never commit certificates, private keys or provisioning profiles.
+The app bundle identifier is `com.toxxictech.lumaeditor`. Never commit certificates, private keys or provisioning profiles.
