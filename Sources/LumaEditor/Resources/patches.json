@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "patches": [
+    {
+      "id": "touch-visualization",
+      "title": "Multitouch visualization",
+      "detail": "Show touch points, track multiple fingers in real time, and fade animated ripple indicators after release."
+    },
+    {
+      "id": "navigation",
+      "title": "Navigation and dock",
+      "detail": "Wider navigation dock with animated transitions between app pages."
+    },
+    {
+      "id": "composition",
+      "title": "Composition defaults",
+      "detail": "Mutually exclusive custom aspect ratio and resolution controls, animated composition preview, and custom frame rates."
+    },
+    {
+      "id": "projects-library",
+      "title": "Projects library",
+      "detail": "Project, Presets, and Plugins tabs. Preset and plugin installation are planned for a future update."
+    },
+    {
+      "id": "settings",
+      "title": "Settings and themes",
+      "detail": "Clearer setting explanations, improved light and dark palettes, and reduced motion disabled by default."
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "detail": "Compact left-entering notifications with safer dismissal behavior."
+    },
+    {
+      "id": "storage",
+      "title": "Storage management",
+      "detail": "Show available device storage separately from Luma's app-owned storage."
+    },
+    {
+      "id": "backup",
+      "title": "Project backup",
+      "detail": "Encrypted backup and verified restore support are being completed."
+    },
+    {
+      "id": "licenses",
+      "title": "Open-source notices",
+      "detail": "A dedicated page lists open-source components and license information."
+    }
+  ]
+}
