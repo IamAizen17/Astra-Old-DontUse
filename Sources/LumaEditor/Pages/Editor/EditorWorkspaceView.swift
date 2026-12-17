@@ -1257,7 +1257,7 @@ private enum EditorAddCategory: String, CaseIterable, Identifiable {
 private struct LayerContentEditorSheet: View {
     let layer: TimelineLayer
     let onSave: (LayerContent) -> Void
-    @Environment(.dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @State private var fontName: String
     @State private var fontSize: Double
