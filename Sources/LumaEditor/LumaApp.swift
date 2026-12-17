@@ -4,7 +4,8 @@ import SwiftUI
 struct LumaApp: App {
     var body: some Scene {
         WindowGroup {
-            HomePage().preferredColorScheme(.dark)
+            AppShellView()
+                .preferredColorScheme(.dark)
         }
     }
 }
