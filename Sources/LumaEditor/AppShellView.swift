@@ -117,7 +117,17 @@ struct AppShellView: View {
                 selectedPage = .projects
             } catch { presentError(error.localizedDescription) }
         }
-        .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
+        .fileExporter(
+            isPresented: $showExporter,
+            document: exportDocument,
+            contentType: LumaProjectDocument.readableContentTypes[0],
+            defaultFilename: "Luma-Project",
+            onCompletion: { (result: Result<URL, Error>) in
+                if case .failure(let error) = result {
+                    presentError(error.localizedDescription)
+                }
+            }
+        )
 
     }
 
