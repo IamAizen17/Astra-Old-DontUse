@@ -235,13 +235,13 @@ struct SettingsPage: View {
         do {
             let data = try store.exportData()
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Luma-Projects-Backup-\\(UUID().uuidString)")
+                .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
                 .appendingPathExtension("lumabackup")
             try data.write(to: url, options: .atomic)
             backupFileURL = url
             showBackupShareSheet = true
         } catch {
-            toastCenter.show("Could not export backup: \\(error.localizedDescription)", kind: .error)
+            toastCenter.show("Could not export backup: \(error.localizedDescription)", kind: .error)
         }
     }
 
