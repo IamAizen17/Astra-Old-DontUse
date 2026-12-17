@@ -163,11 +163,13 @@ public enum TimelineEditing {
         let sourceSplit = sourceSplitResult.partialValue
         var left = layer
         left.sourceOutFrame = sourceSplit
+        let nextOrder = layer.order.addingReportingOverflow(1)
+        guard !nextOrder.overflow else { throw TimelineError.arithmeticOverflow }
         var right = layer
         right.id = UUID()
         right.startFrame = frame
         right.sourceInFrame = sourceSplit
-        right.order = layer.order + 1
+        right.order = nextOrder.partialValue
         return (left, right)
     }
 }
