@@ -39,7 +39,7 @@ struct ProjectsPage: View {
             if isSelecting { selectionHeader }
             else { searchAndSort }
             if visibleProjects.isEmpty {
-                VStack(spacing: 10) { Image(systemName: "square.stack.3d.up").font(.system(size: 28)).foregroundStyle(EditorPalette.accent); Text(search.isEmpty ? "No Projects Yet" : "No Matching Projects").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white); Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag.").font(.system(size: 12)).foregroundStyle(EditorPalette.muted) }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 10) { Image(systemName: "square.stack.3d.up").font(.system(size: 28)).foregroundStyle(EditorPalette.accent); Text(search.isEmpty ? "No Projects Yet" : "No Matching Projects").font(.system(size: 16, weight: .semibold)).foregroundStyle(EditorPalette.foreground); Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag.").font(.system(size: 12)).foregroundStyle(EditorPalette.muted) }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 9) {
@@ -100,7 +100,7 @@ struct ProjectsPage: View {
             Button("Delete All", role: .destructive) { deleteTarget = selected.isEmpty ? Set(visibleProjects.map(\.id)) : selected }
                 .font(.system(size: 12, weight: .semibold))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(EditorPalette.foreground)
         .padding(.horizontal, 18)
         .frame(height: 54)
         .background(EditorPalette.surface)
@@ -112,7 +112,7 @@ struct ProjectsPage: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(EditorPalette.muted)
                 TextField("Search projects", text: $search)
                     .font(.system(size: 14))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(EditorPalette.foreground)
                     .textInputAutocapitalization(.never)
             }
             .padding(.horizontal, 12)
@@ -125,7 +125,7 @@ struct ProjectsPage: View {
             } label: {
                 Label("Sort", systemImage: "arrow.up.arrow.down")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(EditorPalette.foreground)
                     .padding(.horizontal, 12)
                     .frame(height: 42)
                     .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 11))
@@ -157,7 +157,7 @@ struct ProjectsPage: View {
                 .background(EditorPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    Text(project.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    Text(project.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(EditorPalette.foreground).lineLimit(1)
                     if project.isPinned { Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(EditorPalette.accent) }
                     if project.isFavourite { Image(systemName: "star.fill").font(.system(size: 9)).foregroundStyle(.yellow) }
                 }
