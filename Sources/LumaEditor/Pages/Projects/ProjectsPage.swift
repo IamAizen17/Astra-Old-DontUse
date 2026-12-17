@@ -72,7 +72,7 @@ struct ProjectsPage: View {
             Button("Delete Permanently", role: .destructive) {
                 if let ids = deleteTarget { store.delete(ids: ids); selected.subtract(ids) }
                 deleteTarget = nil
-                if selected.isEmpty { isSelecting = false }
+                if selected.isEmpty { isSelecting = false }\n                onSelectionChanged(selected, isSelecting)
             }
             Button("Cancel", role: .cancel) { deleteTarget = nil }
         } message: {
