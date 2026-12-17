@@ -315,6 +315,15 @@ struct EditorWorkspaceView: View {
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.7))
                 }
+                if let message = previewRenderer.errorMessage, previewRenderer.metalRenderer != nil {
+                    Text(message)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.white)
+                        .padding(8)
+                        .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(8)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
@@ -698,6 +707,22 @@ struct EditorWorkspaceView: View {
                             let snapped = TimelineSnapping.snappedFrame(proposed, candidates: snapCandidates, thresholdFrames: threshold)
                             try? session.move(layer.id, to: snapped)
                         })
+                    if layer.type == .audio, let samples = previewRenderer.waveforms[layer.id], !samples.isEmpty {
+                        Canvas { context, size in
+                            var waveformPath = Path()
+                            let middle = size.height / 2
+                            for index in samples.indices {
+                                let x = CGFloat(index) / CGFloat(max(samples.count - 1, 1)) * size.width
+                                let amplitude = CGFloat(samples[index]) * size.height * 0.44
+                                waveformPath.move(to: CGPoint(x: x, y: middle - amplitude))
+                                waveformPath.addLine(to: CGPoint(x: x, y: middle + amplitude))
+                            }
+                            context.stroke(waveformPath, with: .color(.blue.opacity(0.9)), lineWidth: 1)
+                        }
+                        .frame(width: clipWidth, height: 26)
+                        .offset(x: startX)
+                        .allowsHitTesting(false)
+                    }
                     HStack(spacing: 0) {
                         Capsule().fill(EditorPalette.accent).frame(width: 4, height: 20)
                             .gesture(DragGesture(minimumDistance: 3).onEnded { value in

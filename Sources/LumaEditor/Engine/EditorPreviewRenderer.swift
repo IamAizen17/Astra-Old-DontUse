@@ -12,11 +12,11 @@ private final class MetalTextureBox: NSObject {
 @MainActor
 public final class EditorPreviewRenderer: ObservableObject {
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
-    @Published public private(set) var errorMessage: String?
+    @Published public private(set) var errorMessage: String?\n    @Published public private(set) var waveforms: [UUID: [Float]] = [:]
     private let decoder = VideoFrameDecoder()\n    private let audioPlayback = AudioTimelinePlayback()
     private let textureCache = NSCache<NSString, MetalTextureBox>()
     private var updateTask: Task<Void, Never>?
-    private var generation = UUID()
+    private var generation = UUID()\n    private var waveformLoadingIDs = Set<UUID>()
 
     public init() {
         textureCache.totalCostLimit = 96 * 1_024 * 1_024
@@ -37,6 +37,7 @@ public final class EditorPreviewRenderer: ObservableObject {
             return
         }
         let settings = composition.settings
+        loadAudioWaveforms(for: composition, assetURLs: assetURLs)
         renderer.setCompositionSize(CGSize(width: settings.width, height: settings.height))
         renderer.setBackgroundColor(settings.background)
         do {
@@ -121,6 +122,24 @@ public final class EditorPreviewRenderer: ObservableObject {
             guard !Task.isCancelled, self.generation == token else { return }
             renderer.setLayers(renderLayers)
             self.errorMessage = nil
+        }
+    }
+
+    private func loadAudioWaveforms(for composition: Composition, assetURLs: [UUID: URL]) {
+        for layer in composition.layers where layer.type == .audio {
+            guard waveforms[layer.id] == nil,
+                  !waveformLoadingIDs.contains(layer.id),
+                  let assetID = layer.assetID,
+                  let url = assetURLs[assetID] else { continue }
+            waveformLoadingIDs.insert(layer.id)
+            Task.detached(priority: .utility) { [weak self] in
+                let result = try? AudioWaveformAnalyzer.envelope(from: url)
+                await MainActor.run {
+                    guard let self else { return }
+                    self.waveformLoadingIDs.remove(layer.id)
+                    if let result { self.waveforms[layer.id] = result }
+                }
+            }
         }
     }
 

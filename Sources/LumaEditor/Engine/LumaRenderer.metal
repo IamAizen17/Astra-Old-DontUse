@@ -56,12 +56,12 @@ kernel void luma_waveform(
     uint bucket [[thread_position_in_grid]]
 ) {
     if (bucket >= parameters.bucketCount) return;
-    const uint bucketStart = (bucket * parameters.totalFrameCount) / parameters.bucketCount;
-    const uint bucketEnd = ((bucket + 1) * parameters.totalFrameCount) / parameters.bucketCount;
-    const uint chunkStart = parameters.globalStartFrame;
-    const uint chunkEnd = chunkStart + parameters.chunkFrameCount;
-    const uint startFrame = max(bucketStart, chunkStart);
-    const uint endFrame = min(bucketEnd, chunkEnd);
+    const ulong bucketStart = (ulong(bucket) * ulong(parameters.totalFrameCount)) / ulong(parameters.bucketCount);
+    const ulong bucketEnd = (ulong(bucket + 1) * ulong(parameters.totalFrameCount)) / ulong(parameters.bucketCount);
+    const ulong chunkStart = ulong(parameters.globalStartFrame);
+    const ulong chunkEnd = chunkStart + ulong(parameters.chunkFrameCount);
+    const ulong startFrame = max(bucketStart, chunkStart);
+    const ulong endFrame = min(bucketEnd, chunkEnd);
     if (endFrame <= startFrame) {
         sumSquares[bucket] = 0.0;
         sampleCounts[bucket] = 0;
@@ -70,7 +70,7 @@ kernel void luma_waveform(
 
     float sum = 0.0;
     for (uint frame = startFrame; frame < endFrame; ++frame) {
-        const uint localFrame = frame - chunkStart;
+        const uint localFrame = uint(frame - chunkStart);
         for (uint channel = 0; channel < parameters.channelCount; ++channel) {
             const float sample = samples[localFrame * parameters.channelCount + channel];
             sum += sample * sample;
