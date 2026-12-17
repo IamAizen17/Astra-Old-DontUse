@@ -223,6 +223,19 @@ public struct LumaProjectDocument: Codable, Equatable, Identifiable {
     public mutating func touch(_ date: Date = .now) { modifiedAt = date }
 }
 
+public enum LumaProjectFactory {
+    public static func create(name: String, compositionName: String = "Main Composition",
+                              settings: CompositionSettings = CompositionSettings()) throws -> LumaProjectDocument {
+        let projectName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nameForComposition = compositionName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !projectName.isEmpty, !nameForComposition.isEmpty else { throw ProjectValidationError.emptyName }
+        let composition = Composition(name: nameForComposition, settings: settings)
+        let project = LumaProjectDocument(name: projectName, compositions: [composition])
+        try ProjectValidator.validate(project)
+        return project
+    }
+}
+
 public enum ProjectValidator {
     public static func validate(_ project: LumaProjectDocument) throws {
         guard !project.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProjectValidationError.emptyName }
