@@ -103,14 +103,33 @@ public struct LayerProperty: Codable, Equatable {
     public var scaleX: Double
     public var scaleY: Double
     public var rotationDegrees: Double
+    public var anchorPointX: Double
+    public var anchorPointY: Double
     public var keyframes: [String: [Keyframe]]
 
     public init(opacity: Double = 1, positionX: Double = 0, positionY: Double = 0,
                 scaleX: Double = 1, scaleY: Double = 1, rotationDegrees: Double = 0,
+                anchorPointX: Double = 0.5, anchorPointY: Double = 0.5,
                 keyframes: [String: [Keyframe]] = [:]) {
         self.opacity = opacity; self.positionX = positionX; self.positionY = positionY
         self.scaleX = scaleX; self.scaleY = scaleY; self.rotationDegrees = rotationDegrees
+        self.anchorPointX = anchorPointX; self.anchorPointY = anchorPointY
         self.keyframes = keyframes
+    }
+
+    private enum CodingKeys: String, CodingKey { case opacity, positionX, positionY, scaleX, scaleY, rotationDegrees, anchorPointX, anchorPointY, keyframes }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        opacity = try values.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
+        positionX = try values.decodeIfPresent(Double.self, forKey: .positionX) ?? 0
+        positionY = try values.decodeIfPresent(Double.self, forKey: .positionY) ?? 0
+        scaleX = try values.decodeIfPresent(Double.self, forKey: .scaleX) ?? 1
+        scaleY = try values.decodeIfPresent(Double.self, forKey: .scaleY) ?? 1
+        rotationDegrees = try values.decodeIfPresent(Double.self, forKey: .rotationDegrees) ?? 0
+        anchorPointX = try values.decodeIfPresent(Double.self, forKey: .anchorPointX) ?? 0.5
+        anchorPointY = try values.decodeIfPresent(Double.self, forKey: .anchorPointY) ?? 0.5
+        keyframes = try values.decodeIfPresent([String: [Keyframe]].self, forKey: .keyframes) ?? [:]
     }
 }
 
@@ -294,7 +313,8 @@ public enum ProjectValidator {
                       layer.endFrame <= settings.durationFrames else { throw ProjectValidationError.invalidLayerTiming(layer.id) }
                 if let assetID = layer.assetID, !assetIDs.contains(assetID) { throw ProjectValidationError.invalidAssetPath("missing asset \(assetID)") }
                 let propertyValues = [layer.properties.opacity, layer.properties.positionX, layer.properties.positionY,
-                                      layer.properties.scaleX, layer.properties.scaleY, layer.properties.rotationDegrees]
+                                      layer.properties.scaleX, layer.properties.scaleY, layer.properties.rotationDegrees,
+                                      layer.properties.anchorPointX, layer.properties.anchorPointY]
                 guard propertyValues.allSatisfy({ $0.isFinite }), (0...1).contains(layer.properties.opacity) else {
                     throw ProjectValidationError.invalidLayerTiming(layer.id)
                 }

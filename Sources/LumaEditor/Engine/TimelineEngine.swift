@@ -173,3 +173,26 @@ public enum TimelineEditing {
         return (left, right)
     }
 }
+
+
+public enum TimelineSnapping {
+    public static func snappedFrame(
+        _ proposedFrame: Int64,
+        candidates: [Int64],
+        thresholdFrames: Int64
+    ) -> Int64 {
+        guard thresholdFrames >= 0 else { return proposedFrame }
+        return candidates
+            .filter { absDistance($0, proposedFrame) <= UInt64(thresholdFrames) }
+            .min {
+                let left = absDistance($0, proposedFrame)
+                let right = absDistance($1, proposedFrame)
+                return left == right ? $0 < $1 : left < right
+            } ?? proposedFrame
+    }
+
+    private static func absDistance(_ lhs: Int64, _ rhs: Int64) -> UInt64 {
+        let difference = lhs.subtractingReportingOverflow(rhs)
+        return difference.overflow ? UInt64.max : difference.partialValue.magnitude
+    }
+}

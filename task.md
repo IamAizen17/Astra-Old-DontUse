@@ -415,3 +415,6 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Add transform anchor-point support, preview manipulation, numeric controls, and transactional transform gestures.
 - [ ] Make composition setting edits update the canonical composition model and reject incompatible renderer settings.
 - [ ] Add explicit project-session save/reopen, crash-recovery choice, dirty-state UX, and schema migration fixtures for editor-created documents.
+
+- [x] Add persistent anchor-point properties with backward-compatible decoding and transactional composition-settings updates.
+- [x] Add deterministic frame snapping primitive with nearest-candidate and threshold behavior.

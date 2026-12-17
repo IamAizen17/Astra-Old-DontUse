@@ -38,6 +38,29 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(session.layers.first(where: { $0.id == shapeID })?.name, "Renamed Shape")
     }
 
+    func testLayerAnchorPointDefaultsAndLegacyDecode() throws {
+        let legacy = Data(#"{"opacity":1,"positionX":0,"positionY":0,"scaleX":1,"scaleY":1,"rotationDegrees":0,"keyframes":{}}"#.utf8)
+        let decoded = try JSONDecoder().decode(LayerProperty.self, from: legacy)
+        XCTAssertEqual(decoded.anchorPointX, 0.5)
+        XCTAssertEqual(decoded.anchorPointY, 0.5)
+    }
+
+    func testCompositionSettingsCommandIsUndoableAndValidated() throws {
+        let (project, compositionID, _) = try fixture()
+        let engine = try EditingCommandEngine(document: project)
+        let settings = CompositionSettings(width: 1280, height: 720, frameRate: try RationalFrameRate(60), durationFrames: 300)
+        try engine.perform(.setCompositionSettings(compositionID: compositionID, settings: settings), label: "Composition Settings")
+        XCTAssertEqual(engine.document.compositions[0].settings, settings)
+        try engine.undo()
+        XCTAssertEqual(engine.document.compositions[0].settings.width, 1920)
+    }
+
+    func testTimelineSnappingUsesNearestCandidateWithinThreshold() {
+        XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [80, 100, 140], thresholdFrames: 5), 100)
+        XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [80, 140], thresholdFrames: 5), 97)
+        XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [95, 99], thresholdFrames: 5), 99)
+    }
+
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {
         let rate = try RationalFrameRate(60_000, 2_002)
         XCTAssertEqual(rate.numerator, 30_000)

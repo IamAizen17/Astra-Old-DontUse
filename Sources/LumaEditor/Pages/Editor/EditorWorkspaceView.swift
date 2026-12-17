@@ -17,6 +17,7 @@ struct EditorWorkspaceView: View {
     @State private var aspectRatio: String
     @State private var resolution: String
     @State private var frameRate: Int
+    @State private var settingsError: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let onClose: () -> Void
@@ -583,11 +584,14 @@ struct EditorWorkspaceView: View {
                     }
                 }
                 Section {
-                    Text("These values update the project composition metadata. The rendering engine is not yet connected.")
+                    Text("These values update the canonical composition document. Render support and export validation remain pending.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
+            .alert("Invalid Composition Settings", isPresented: Binding(get: { settingsError != nil }, set: { if !$0 { settingsError = nil } })) {
+                Button("OK", role: .cancel) { settingsError = nil }
+            } message: { Text(settingsError ?? "The settings are invalid.") }
             .scrollContentBackground(.hidden)
             .background(EditorPalette.background)
             .navigationTitle("Project Settings")
@@ -598,8 +602,14 @@ struct EditorWorkspaceView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        onCompositionChange(aspectRatio, resolution, frameRate)
-                        isSettingsPresented = false
+                        let dimensions = Self.compositionDimensions(resolution: resolution, ratio: aspectRatio)
+                        do {
+                            try session.updateCompositionSettings(width: dimensions.width, height: dimensions.height, frameRate: frameRate)
+                            onCompositionChange(aspectRatio, resolution, frameRate)
+                            isSettingsPresented = false
+                        } catch {
+                            settingsError = error.localizedDescription
+                        }
                     }
                     .fontWeight(.semibold)
                 }
@@ -623,6 +633,14 @@ struct EditorWorkspaceView: View {
         .padding(22)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(EditorPalette.background.ignoresSafeArea())
+    }
+
+    private static func compositionDimensions(resolution: String, ratio: String) -> (width: Int, height: Int) {
+        let height: Int
+        switch resolution { case "480p": height = 480; case "720p": height = 720; case "2K": height = 1440; case "4K": height = 2160; default: height = 1080 }
+        let parts = ratio.split(separator: ":").compactMap { Int($0) }
+        let value = parts.count == 2 && parts.allSatisfy({ $0 > 0 }) ? Double(parts[0]) / Double(parts[1]) : 16.0 / 9.0
+        return (min(max(Int((Double(height) * value).rounded()), 1), 16384), height)
     }
 
     private func portraitPreviewHeight(in size: CGSize) -> CGFloat {

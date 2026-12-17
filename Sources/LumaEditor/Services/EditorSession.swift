@@ -93,6 +93,18 @@ final class EditorSession: ObservableObject {
         try perform(.trimEnd(compositionID: compositionID, layerID: id, toFrame: frame), label: "Trim Layer End")
     }
 
+    func updateCompositionSettings(width: Int, height: Int, frameRate: Int) throws {
+        guard let composition else { return }
+        guard (1...16384).contains(width), (1...16384).contains(height), (1...240).contains(frameRate) else { throw EditingError.invalidValue }
+        let settings = CompositionSettings(
+            width: width, height: height,
+            frameRate: try RationalFrameRate(Int32(frameRate)),
+            durationFrames: composition.settings.durationFrames,
+            background: composition.settings.background
+        )
+        try perform(.setCompositionSettings(compositionID: composition.id, settings: settings), label: "Composition Settings")
+    }
+
     func setProperty(_ id: UUID, key: LayerPropertyKey, value: Double) throws {
         guard let compositionID else { return }
         try perform(.setProperty(compositionID: compositionID, layerID: id, key: key, value: value), label: "Transform Layer")

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum LayerPropertyKey {
-    case opacity, positionX, positionY, scaleX, scaleY, rotationDegrees
+    case opacity, positionX, positionY, scaleX, scaleY, rotationDegrees, anchorPointX, anchorPointY
 }
 
 public enum EditingCommand {
@@ -15,6 +15,7 @@ public enum EditingCommand {
     case trimEnd(compositionID: UUID, layerID: UUID, toFrame: Int64)
     case renameLayer(compositionID: UUID, layerID: UUID, name: String)
     case setProperty(compositionID: UUID, layerID: UUID, key: LayerPropertyKey, value: Double)
+    case setCompositionSettings(compositionID: UUID, settings: CompositionSettings)
 }
 
 public enum EditingError: Error, Equatable {
@@ -194,6 +195,10 @@ public final class EditingCommandEngine {
                 guard !value.isEmpty else { throw EditingError.invalidValue }
                 layer.name = value
             }
+        case let .setCompositionSettings(compositionID, settings):
+            try updateComposition(compositionID, in: &project) { composition in
+                composition.settings = settings
+            }
         case let .setProperty(compositionID, layerID, key, value):
             try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
                 guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
@@ -207,6 +212,8 @@ public final class EditingCommandEngine {
                 case .scaleX: layer.properties.scaleX = value
                 case .scaleY: layer.properties.scaleY = value
                 case .rotationDegrees: layer.properties.rotationDegrees = value
+                case .anchorPointX: layer.properties.anchorPointX = value
+                case .anchorPointY: layer.properties.anchorPointY = value
                 }
             }
         }
