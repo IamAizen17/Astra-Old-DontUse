@@ -5,7 +5,7 @@ enum LumaLanguage {
         switch preference.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
         case "es", "español", "spanish": return "es"
         case "ig", "igbo": return "ig"
-        case "yo", "yoruba": return "yo"
+        case "yo", "yoruba", "yorùbá": return "yo"
         case "ha", "hausa": return "ha"
         case "hi", "hindi": return "hi"
         case "pt", "português", "portuguese": return "pt"
