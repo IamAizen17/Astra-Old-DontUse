@@ -1,6 +1,8 @@
 name: Build Luma IPA
 
 on:
+  push:
+    branches: ["main"]
   workflow_dispatch:
     inputs:
       artifact_retention:
