@@ -29,6 +29,7 @@ enum LumaPage: String, CaseIterable {
 struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @AppStorage("luma.theme") private var theme = "Luma Default"
+    @AppStorage("luma.language") private var language = "en"
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
@@ -66,6 +67,7 @@ struct AppShellView: View {
             }
         }
         .preferredColorScheme(theme == "Light" ? .light : .dark)
+        .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
         .safeAreaInset(edge: .bottom, spacing: 0) {
             LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
         }
