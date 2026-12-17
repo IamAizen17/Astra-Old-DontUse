@@ -32,15 +32,31 @@ public enum FrameTimebase {
 
     public static func frame(for time: RationalTime, at rate: RationalFrameRate, rounding: FrameRounding = .nearest) throws -> Int64 {
         guard time.timescale > 0 else { throw TimelineError.invalidTimeScale }
-        let numerator = Double(time.value) * Double(rate.numerator)
-        let denominator = Double(time.timescale) * Double(rate.denominator)
-        let raw = numerator / denominator
-        guard raw.isFinite, raw >= Double(Int64.min), raw <= Double(Int64.max) else { throw TimelineError.arithmeticOverflow }
-        switch rounding {
-        case .down: return Int64(floor(raw))
-        case .up: return Int64(ceil(raw))
-        case .nearest: return Int64(raw.rounded(.toNearestOrAwayFromZero))
+        let numerator = time.value.multipliedReportingOverflow(by: Int64(rate.numerator))
+        let denominator = Int64(time.timescale).multipliedReportingOverflow(by: Int64(rate.denominator))
+        guard !numerator.overflow, !denominator.overflow, denominator.partialValue > 0 else {
+            throw TimelineError.arithmeticOverflow
         }
+        let divisor = denominator.partialValue
+        let quotient = numerator.partialValue / divisor
+        let remainder = numerator.partialValue % divisor
+        let shouldAdjust: Bool
+        let adjustment: Int64
+        switch rounding {
+        case .down:
+            shouldAdjust = remainder != 0 && numerator.partialValue < 0
+            adjustment = -1
+        case .up:
+            shouldAdjust = remainder != 0 && numerator.partialValue > 0
+            adjustment = 1
+        case .nearest:
+            shouldAdjust = remainder.magnitude >= UInt64(divisor / 2 + divisor % 2)
+            adjustment = numerator.partialValue < 0 ? -1 : 1
+        }
+        guard shouldAdjust else { return quotient }
+        let adjusted = quotient.addingReportingOverflow(adjustment)
+        guard !adjusted.overflow else { throw TimelineError.arithmeticOverflow }
+        return adjusted.partialValue
     }
 
     public static func duration(ofFrames frames: Int64, at rate: RationalFrameRate) throws -> RationalTime {
@@ -112,8 +128,11 @@ public struct TimelineViewport: Codable, Equatable {
 
 public enum TimelineEditing {
     public static func trimStart(_ layer: TimelineLayer, toTimelineFrame frame: Int64) throws -> TimelineLayer {
-        let delta = frame - layer.startFrame
-        let nextIn = layer.sourceInFrame + delta
+        let delta = frame.subtractingReportingOverflow(layer.startFrame)
+        guard !delta.overflow else { throw TimelineError.arithmeticOverflow }
+        let nextInResult = layer.sourceInFrame.addingReportingOverflow(delta.partialValue)
+        guard !nextInResult.overflow else { throw TimelineError.arithmeticOverflow }
+        let nextIn = nextInResult.partialValue
         guard frame >= 0, nextIn >= 0, nextIn < layer.sourceOutFrame,
               layer.sourceDurationFrames.map({ nextIn <= $0 }) ?? true else { throw TimelineError.trimExceedsSource }
         var result = layer
@@ -123,7 +142,11 @@ public enum TimelineEditing {
     }
 
     public static func trimEnd(_ layer: TimelineLayer, toTimelineFrame frame: Int64) throws -> TimelineLayer {
-        let nextOut = layer.sourceInFrame + (frame - layer.startFrame)
+        let delta = frame.subtractingReportingOverflow(layer.startFrame)
+        guard !delta.overflow else { throw TimelineError.arithmeticOverflow }
+        let nextOutResult = layer.sourceInFrame.addingReportingOverflow(delta.partialValue)
+        guard !nextOutResult.overflow else { throw TimelineError.arithmeticOverflow }
+        let nextOut = nextOutResult.partialValue
         guard nextOut > layer.sourceInFrame,
               layer.sourceDurationFrames.map({ nextOut <= $0 }) ?? true else { throw TimelineError.trimExceedsSource }
         var result = layer
@@ -133,7 +156,11 @@ public enum TimelineEditing {
 
     public static func split(_ layer: TimelineLayer, atTimelineFrame frame: Int64) throws -> (TimelineLayer, TimelineLayer) {
         guard frame > layer.startFrame, frame < layer.endFrame else { throw TimelineError.invalidRange }
-        let sourceSplit = layer.sourceInFrame + frame - layer.startFrame
+        let delta = frame.subtractingReportingOverflow(layer.startFrame)
+        guard !delta.overflow else { throw TimelineError.arithmeticOverflow }
+        let sourceSplitResult = layer.sourceInFrame.addingReportingOverflow(delta.partialValue)
+        guard !sourceSplitResult.overflow else { throw TimelineError.arithmeticOverflow }
+        let sourceSplit = sourceSplitResult.partialValue
         var left = layer
         left.sourceOutFrame = sourceSplit
         var right = layer
