@@ -7,6 +7,9 @@ final class EditorSession: ObservableObject {
     @Published private(set) var document: LumaProjectModel
     @Published private(set) var selectedLayerIDs = Set<UUID>()
     @Published var playheadFrame: Int64 = 0
+    @Published private(set) var recoveryCandidate: LumaProjectModel?
+    @Published private(set) var isDirty = true
+    @Published private(set) var savedPackageURL: URL?
 
     private let packageStore: LumaProjectPackageStore
     private let autosave: ProjectAutosaveController
@@ -17,10 +20,11 @@ final class EditorSession: ObservableObject {
         packageStore = LumaProjectPackageStore()
         autosave = ProjectAutosaveController(store: packageStore)
         let recovered = (try? packageStore.recoverableProjects())?.first(where: { $0.id == projectID })
-        let initial = recovered ?? Self.makeProject(
+        let initial = Self.makeProject(
             id: projectID, name: name, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate
         )
         document = initial
+        recoveryCandidate = recovered
         commands = try? EditingCommandEngine(document: initial)
         if recovered == nil { autosave.schedule(initial) }
     }
@@ -34,8 +38,6 @@ final class EditorSession: ObservableObject {
     var compositionID: UUID? { composition?.id }
     var canUndo: Bool { commands?.canUndo ?? false }
     var canRedo: Bool { commands?.canRedo ?? false }
-    var isDirty: Bool { (commands?.revision ?? 0) > 0 }
-
     func select(_ id: UUID, extending: Bool = false) {
         if extending {
             if selectedLayerIDs.contains(id) { selectedLayerIDs.remove(id) }
@@ -203,7 +205,64 @@ final class EditorSession: ObservableObject {
     }
 
     func flush() throws {
-        try autosave.flush(document, mediaFiles: mediaFiles)
+        guard recoveryCandidate == nil else { return }
+        try autosave.flush(document, mediaFiles: resolvedAssetURLs())
+    }
+
+    func recoverChanges() throws {
+        guard let recovered = recoveryCandidate else { return }
+        try ProjectValidator.validate(recovered)
+        document = recovered
+        commands = try EditingCommandEngine(document: recovered)
+        mediaFiles.removeAll()
+        recoveryCandidate = nil
+        isDirty = true
+        synchronizeDocument()
+    }
+
+    func discardRecovery() throws {
+        guard recoveryCandidate != nil else { return }
+        try packageStore.deleteAutosave(for: document.id)
+        recoveryCandidate = nil
+        isDirty = true
+        autosave.schedule(document)
+    }
+
+    @discardableResult
+    func saveProject(copy: Bool = false) throws -> URL {
+        guard recoveryCandidate == nil else { throw EditingError.invalidValue }
+        let documents = try FileManager.default.url(
+            for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        let folder = documents.appendingPathComponent(copy ? "Luma Project Copies" : "Luma Projects", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let baseName = Self.safeFileName(document.name)
+        var destination = folder.appendingPathComponent(baseName).appendingPathExtension("lumapjf")
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let existing = try? packageStore.open(from: destination)
+            if existing?.id != document.id {
+                destination = folder.appendingPathComponent("\(baseName)-\(UUID().uuidString.prefix(8))").appendingPathExtension("lumapjf")
+            }
+        }
+        let saved = try packageStore.save(document, mediaFiles: resolvedAssetURLs(), to: destination)
+        document = saved
+        commands = try EditingCommandEngine(document: saved)
+        mediaFiles = Dictionary(uniqueKeysWithValues: saved.assets.map {
+            ($0.id, destination.appendingPathComponent($0.relativePath))
+        })
+        savedPackageURL = destination
+        isDirty = false
+        autosave.schedule(saved, mediaFiles: mediaFiles)
+        return destination
+    }
+
+    private static func safeFileName(_ value: String) -> String {
+        let forbidden = CharacterSet(charactersIn: "/\\\\:?%*|\\\"<>")
+        let normalized = value.components(separatedBy: forbidden)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        return String((normalized.isEmpty ? "Luma_Project" : normalized).prefix(100))
     }
 
     private func perform(_ command: EditingCommand, label: String) throws {
@@ -219,6 +278,7 @@ final class EditorSession: ObservableObject {
     private func synchronizeDocument() {
         guard let commands else { return }
         document = commands.document
+        isDirty = true
         selectedLayerIDs = Set(selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } })
         autosave.schedule(document, mediaFiles: mediaFiles)
     }

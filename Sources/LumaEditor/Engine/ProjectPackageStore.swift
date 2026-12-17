@@ -86,13 +86,16 @@ public final class LumaProjectPackageStore {
             try manifestData.write(to: temporary.appendingPathComponent("manifest.json"), options: .atomic)
 
             if fileManager.fileExists(atPath: destination.path) {
-                _ = try fileManager.replaceItemAt(
-                    destination,
-                    withItemAt: temporary,
-                    backupItemName: backup.lastPathComponent,
-                    options: []
-                )
-                try? fileManager.removeItem(at: backup)
+                try fileManager.moveItem(at: destination, to: backup)
+                do {
+                    try fileManager.moveItem(at: temporary, to: destination)
+                    try? fileManager.removeItem(at: backup)
+                } catch {
+                    if fileManager.fileExists(atPath: backup.path) {
+                        try? fileManager.moveItem(at: backup, to: destination)
+                    }
+                    throw error
+                }
             } else {
                 try fileManager.moveItem(at: temporary, to: destination)
             }
@@ -136,7 +139,14 @@ public final class LumaProjectPackageStore {
         return project
     }
 
-    public func autosavePackageURL(for projectID: UUID) throws -> URL {\n        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)\n    }\n\n    public func saveAutosave(_ project: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws -> URL {
+    public func autosavePackageURL(for projectID: UUID) throws -> URL {\n        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)\n    }\n\n    public func deleteAutosave(for projectID: UUID) throws {
+        let url = try autosavePackageURL(for: projectID)
+        if fileManager.fileExists(atPath: url.path) {
+            try fileManager.removeItem(at: url)
+        }
+    }
+
+    public func saveAutosave(_ project: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws -> URL {
         let root = try autosaveDirectory()
         let destination = root.appendingPathComponent("\(project.id.uuidString).lumapjf", isDirectory: true)
         try save(project, mediaFiles: mediaFiles, to: destination)
