@@ -21,10 +21,6 @@ struct SettingsPage: View {
     @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
     @State private var showBackupShareSheet = false
     @State private var showRestoreImporter = false
-    @State private var showBackupPasswordPrompt = false
-    @State private var pendingBackupPassword: String?
-    @State private var showRestorePasswordPrompt = false
-    @State private var pendingRestoreData: Data?
     @State private var backupFileURL: URL?
 
     private let themes = ["Luma Default", "Light", "Dark", "AMOLED", "Eye Protection", "Custom"]
@@ -150,7 +146,7 @@ struct SettingsPage: View {
                         }
                         divider
                         actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
-                            showBackupPasswordPrompt = true
+                            makeBackup()
                         }
                         divider
                         actionRow("Restore Projects", icon: "arrow.clockwise.icloud") {
@@ -202,26 +198,6 @@ struct SettingsPage: View {
         .sheet(isPresented: $showBackupShareSheet, onDismiss: cleanupBackupFile) {
             LumaShareSheet(items: backupFileURL.map { [$0] } ?? [])
         }
-        .sheet(isPresented: $showBackupPasswordPrompt, onDismiss: {
-            guard let password = pendingBackupPassword else { return }
-            pendingBackupPassword = nil
-            makeEncryptedBackup(password: password)
-        }) {
-            ProjectBackupPasswordSheet(
-                title: "Encrypt Project Backup",
-                message: "Create a password-protected backup. You will need this password to restore it on any device.",
-                requiresConfirmation: true,
-                onConfirm: { pendingBackupPassword = $0 }
-            )
-        }
-        .sheet(isPresented: $showRestorePasswordPrompt) {
-            ProjectBackupPasswordSheet(
-                title: "Unlock Project Backup",
-                message: "Enter the password used when this backup was created.",
-                requiresConfirmation: false,
-                onConfirm: restoreEncryptedBackup
-            )
-        }
         .fileImporter(
             isPresented: $showRestoreImporter,
             allowedContentTypes: [UTType(filenameExtension: "lumabackup") ?? .data, .json]
@@ -231,13 +207,8 @@ struct SettingsPage: View {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let data = try Data(contentsOf: url)
-                if ProjectBackupCodec.isEncrypted(data) {
-                    pendingRestoreData = data
-                    showRestorePasswordPrompt = true
-                } else {
-                    try store.restore(from: data)
-                    toastCenter.show("Legacy project backup restored successfully.", kind: .success)
-                }
+                try store.restore(from: data)
+                toastCenter.show("Project backup restored successfully.", kind: .success)
             } catch {
                 toastCenter.show("Could not restore backup: \(error.localizedDescription)", kind: .error)
             }
@@ -260,33 +231,17 @@ struct SettingsPage: View {
         }
     }
 
-    private func makeEncryptedBackup(password: String) {
+    private func makeBackup() {
         do {
-            let projectData = try store.exportData()
-            let encrypted = try ProjectBackupCodec.encode(projectData, password: password)
+            let data = try store.exportData()
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
+                .appendingPathComponent("Luma-Projects-Backup-\\(UUID().uuidString)")
                 .appendingPathExtension("lumabackup")
-            try encrypted.write(to: url, options: .atomic)
+            try data.write(to: url, options: .atomic)
             backupFileURL = url
             showBackupShareSheet = true
         } catch {
-            toastCenter.show("Could not export backup: \(error.localizedDescription)", kind: .error)
-        }
-    }
-
-    private func restoreEncryptedBackup(password: String) {
-        guard let pendingRestoreData else { return }
-        do {
-            let decoded = try ProjectBackupCodec.decode(pendingRestoreData, password: password)
-            try store.restore(from: decoded)
-            self.pendingRestoreData = nil
-            toastCenter.show("Project backup restored successfully.", kind: .success)
-        } catch {
-            toastCenter.show("Could not restore backup: \(error.localizedDescription)", kind: .error)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                showRestorePasswordPrompt = true
-            }
+            toastCenter.show("Could not export backup: \\(error.localizedDescription)", kind: .error)
         }
     }
 
@@ -372,8 +327,8 @@ struct SettingsPage: View {
         case "Resolution": return "Set the default pixel dimensions of new compositions."
         case "Frame Rate": return "Set the default playback and export frame rate."
         case "Custom Frame Rate (FPS)": return "Enter a frame rate from 1 to 240 frames per second."
-        case "Backup Projects": return "Create an encrypted backup that can be restored later."
-        case "Restore Projects": return "Decode and restore a Luma backup from Files."
+        case "Backup Projects": return "Export a portable JSON backup of project metadata. The file is not encrypted."
+        case "Restore Projects": return "Restore project metadata from a Luma backup file."
         case "Stress Test": return "Measure a short CPU and GPU workload on this device."
         case "Storage Management": return "Review Luma storage use and clear regenerable files."
         case "Device Information": return "View device, performance, battery, and storage details."
