@@ -21,7 +21,7 @@ struct EditorWorkspaceView: View {
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
     @State private var selectedLayerID: UUID?
-    @StateObject private var session: EditorSession
+    @StateObject private var session: EditorSession\n    @StateObject private var previewRenderer = EditorPreviewRenderer()
     private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
@@ -148,8 +148,15 @@ struct EditorWorkspaceView: View {
                 customWidthText = String(settings.width)
                 customHeightText = String(settings.height)
             }
+            refreshPreview()
         }
-        .onDisappear { commitProjectName(); try? session.flush() }
+        .onDisappear {
+            commitProjectName()
+            previewRenderer.cancel()
+            try? session.flush()
+        }
+        .onChange(of: currentFrame) { _ in refreshPreview() }
+        .onChange(of: session.document) { _ in refreshPreview() }
         .onChange(of: session.selectedLayerIDs) { ids in
             selectedLayerID = ids.sorted { $0.uuidString < $1.uuidString }.first
         }
@@ -252,41 +259,36 @@ struct EditorWorkspaceView: View {
         GeometryReader { proxy in
             ZStack {
                 Color.black
-                if let selected = layers.first(where: { $0.id == selectedLayerID }) {
-                    Group {
-                        switch selected.type {
-                        case .shape:
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(EditorPalette.accent.opacity(0.8))
-                                .frame(width: 110, height: 72)
-                        case .text:
-                            Text(selected.name)
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(.white)
-                        case .image, .video, .audio:
-                            VStack(spacing: 6) {
-                                Image(systemName: selected.type == .audio ? "waveform" : (selected.type == .image ? "photo" : "film"))
-                                Text(selected.name).font(.caption)
-                                Text("Preview decoder pending").font(.caption2).foregroundStyle(.white.opacity(0.55))
-                            }
-                            .foregroundStyle(.white.opacity(0.8))
-                        default:
-                            Text(selected.name).foregroundStyle(.white)
-                        }
-                    }
-                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY), anchor: UnitPoint(x: CGFloat(selected.properties.anchorPointX), y: CGFloat(selected.properties.anchorPointY)))
-                    .rotationEffect(.degrees(selected.properties.rotationDegrees), anchor: UnitPoint(x: selected.properties.anchorPointX, y: selected.properties.anchorPointY))
-                    .position(
-                        x: proxy.size.width / 2 + CGFloat(selected.properties.positionX),
-                        y: proxy.size.height / 2 + CGFloat(selected.properties.positionY)
-                    )
-                    .gesture(DragGesture(minimumDistance: 2).onEnded { value in
-                        try? session.moveLayerPreview(selected.id, deltaX: Double(value.translation.width), deltaY: Double(value.translation.height))
-                    })
+                if let renderer = previewRenderer.metalRenderer {
+                    let settings = session.composition?.settings ?? CompositionSettings()
+                    MetalPreviewSurface(renderer: renderer)
+                        .aspectRatio(CGFloat(settings.width) / CGFloat(settings.height), contentMode: .fit)
+                        .frame(maxWidth: proxy.size.width, maxHeight: proxy.size.height)
+                        .scaleEffect(previewIsFit ? 1 : 0.96)
+                } else {
+                    Text(previewRenderer.errorMessage ?? "Metal preview unavailable")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.7))
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
+            .overlay {
+                if let selectedID = selectedLayerID {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 3)
+                                .onEnded { value in
+                                    try? session.moveLayerPreview(
+                                        selectedID,
+                                        deltaX: Double(value.translation.width),
+                                        deltaY: Double(value.translation.height)
+                                    )
+                                }
+                        )
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 Button {
                     previewIsFit.toggle()
@@ -303,6 +305,14 @@ struct EditorWorkspaceView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(EditorPalette.line, lineWidth: 1))
+    }
+
+    private func refreshPreview() {
+        previewRenderer.render(
+            project: session.document,
+            assetURLs: session.resolvedAssetURLs(),
+            frame: Int64(max(0, currentFrame))
+        )
     }
 
     private var transport: some View {

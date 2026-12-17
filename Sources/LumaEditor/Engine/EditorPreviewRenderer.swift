@@ -224,3 +224,14 @@ private enum LayerContentTextureFactory {
         return path
     }
 }
+
+private extension UIColor {
+    convenience init(_ color: RGBAColor) {
+        self.init(
+            red: CGFloat(color.red),
+            green: CGFloat(color.green),
+            blue: CGFloat(color.blue),
+            alpha: CGFloat(color.alpha)
+        )
+    }
+}
