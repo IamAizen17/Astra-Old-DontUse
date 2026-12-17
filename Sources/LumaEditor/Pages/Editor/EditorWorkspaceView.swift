@@ -561,6 +561,22 @@ struct EditorWorkspaceView: View {
     }
 
 
+    private func informationalSheet(title: String, message: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(LocalizedStringKey(title))
+                .font(.title3.weight(.bold))
+                .foregroundStyle(EditorPalette.foreground)
+            Text(LocalizedStringKey(message))
+                .font(.body)
+                .foregroundStyle(EditorPalette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(EditorPalette.background.ignoresSafeArea())
+    }
+
     private func portraitPreviewHeight(in size: CGSize) -> CGFloat {
         let proportion: CGFloat = dynamicTypeSize.isAccessibilitySize ? 0.24 : 0.30
         let maximum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 190 : 280
@@ -607,7 +623,12 @@ private enum EditorAddCategory: String, CaseIterable, Identifiable {
         case .vectorDrawing: return "Create editable vector paths and shapes."
         }
     }
-    var supportsQuickAdd: Bool { self != .presets && self != .threeD }
+    var supportsQuickAdd: Bool {
+        switch self {
+        case .shapes, .audio, .text: return true
+        case .media, .elements, .presets, .threeD, .drawing, .vectorDrawing: return false
+        }
+    }
     var layerKind: LayerKind {
         switch self {
         case .media: return .video
