@@ -142,8 +142,9 @@ public final class EditingCommandEngine {
                 guard !source.isLocked else { throw EditingError.lockedLayer(layerID) }
                 let (left, right) = try TimelineEditing.split(source, atTimelineFrame: atFrame)
                 var ordered = composition.orderedLayers
-                ordered[index] = left
-                ordered.insert(right, at: index + 1)
+                guard let orderedIndex = ordered.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+                ordered[orderedIndex] = left
+                ordered.insert(right, at: orderedIndex + 1)
                 composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
             }
         case let .trimStart(compositionID, layerID, toFrame):
