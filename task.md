@@ -28,8 +28,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Work around the macOS 15 CoreSimulator service initialization issue before runtime discovery; pin missing runtime installation to iOS 18.5 for Xcode 16.4.
 
 ## Build and test fixes
-- [x] Restore the metadata export FileDocument wrapper and return a generated FileWrapper; the engine project model now has a separate type.
-- [ ] Confirm the metadata export FileDocument round-trip test passes in iOS Simulator CI.
+- [x] Preserve the existing metadata backup FileDocument and use a distinct LumaProjectModel for the engine domain.
+- [ ] Verify the metadata backup FileDocument round-trip test in iOS Simulator CI.
 - [x] Install the iOS 18.5 Simulator runtime and select a compatible iPhone 16-class device type in CI (workflow verification pending).
 - [x] Add project package round-trip, asset portability, malformed input, schema migration, timeline, command, and ABI regression tests (CI verification pending).
 - [ ] Add FileDocument UI import/export regression coverage.
