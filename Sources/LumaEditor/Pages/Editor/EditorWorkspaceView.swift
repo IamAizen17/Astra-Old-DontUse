@@ -95,15 +95,49 @@ struct EditorWorkspaceView: View {
     }
 
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            headerRow
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Button(action: onClose) {
+                        Image(systemName: "chevron.left")
+                            .font(.headline.weight(.semibold))
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel("Back")
+                    TextField("Project name", text: $projectName)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(EditorPalette.foreground)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    settingsButton
+                    exportButton
+                }
+                Text("AI tools unavailable")
+                    .font(.caption)
+                    .foregroundStyle(EditorPalette.muted)
+                    .padding(.leading, 54)
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(EditorPalette.foreground)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity)
+        .background(EditorPalette.background)
+        .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
+    }
+
+    private var headerRow: some View {
         HStack(spacing: 7) {
             Button(action: onClose) {
                 Image(systemName: "chevron.left")
                     .font(.headline.weight(.semibold))
-                    .frame(width: 34, height: 38)
-                    .contentShape(Rectangle())
+                    .frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel("Back")
-
             TextField("Project name", text: $projectName)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(EditorPalette.foreground)
@@ -111,42 +145,41 @@ struct EditorWorkspaceView: View {
                 .submitLabel(.done)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
-
             Button {} label: {
                 Image(systemName: "sparkles")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(EditorPalette.muted)
-                    .frame(width: 34, height: 38)
+                    .frame(minWidth: 44, minHeight: 44)
             }
             .disabled(true)
             .accessibilityLabel("AI features unavailable")
-
-            Button {
-                isSettingsPresented = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.headline.weight(.medium))
-                    .frame(width: 34, height: 38)
-            }
-            .accessibilityLabel("Project settings")
-
-            Button {
-                isExportPresented = true
-            } label: {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(Color.black)
-                    .frame(width: 36, height: 34)
-                    .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            }
-            .accessibilityLabel("Export")
+            settingsButton
+            exportButton
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(EditorPalette.foreground)
-        .padding(.horizontal, 9)
-        .frame(minHeight: 48)
-        .background(EditorPalette.background)
-        .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
+    }
+
+    private var settingsButton: some View {
+        Button {
+            isSettingsPresented = true
+        } label: {
+            Image(systemName: "gearshape")
+                .font(.headline.weight(.medium))
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel("Project settings")
+    }
+
+    private var exportButton: some View {
+        Button {
+            isExportPresented = true
+        } label: {
+            Image(systemName: "square.and.arrow.up")
+                .font(.body.weight(.bold))
+                .foregroundStyle(Color.black)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .accessibilityLabel("Export")
     }
 
     private var previewWorkspace: some View {
@@ -416,7 +449,7 @@ struct EditorWorkspaceView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(EditorPalette.foreground.opacity(0.9))
                     .lineLimit(1)
-                    .frame(width: 82, alignment: .leading)
+                    .frame(minWidth: 82, maxWidth: 150, alignment: .leading)
                 RoundedRectangle(cornerRadius: 4)
                     .fill(layer.kind.tint.opacity(0.16))
                     .overlay {
@@ -432,7 +465,7 @@ struct EditorWorkspaceView: View {
                     .frame(height: 29)
             }
             .padding(.horizontal, 9)
-            .frame(height: 40)
+            .frame(minHeight: 44)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(selectedLayerID == layer.id ? EditorPalette.accent.opacity(0.09) : .clear)
             .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
@@ -486,7 +519,7 @@ struct EditorWorkspaceView: View {
             Form {
                 Section("Composition Settings") {
                     Picker("Aspect ratio", selection: $aspectRatio) {
-                        ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"], id: \.self) { ratio in
+                        ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"] + (["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"].contains(aspectRatio) ? [] : [aspectRatio]), id: \.self) { ratio in
                             Text(ratio).tag(ratio)
                         }
                     }
@@ -496,7 +529,7 @@ struct EditorWorkspaceView: View {
                         }
                     }
                     Picker("Frame rate", selection: $frameRate) {
-                        ForEach([24, 25, 30, 50, 60, 120], id: \.self) { fps in
+                        ForEach([24, 25, 30, 50, 60, 120] + ([24, 25, 30, 50, 60, 120].contains(frameRate) ? [] : [frameRate]), id: \.self) { fps in
                             Text("\(fps) FPS").tag(fps)
                         }
                     }
@@ -528,8 +561,12 @@ struct EditorWorkspaceView: View {
     }
 
 
+    private func portraitPreviewHeight(in size: CGSize) -> CGFloat {
+        let proportion: CGFloat = dynamicTypeSize.isAccessibilitySize ? 0.24 : 0.30
+        let maximum: CGFloat = dynamicTypeSize.isAccessibilitySize ? 190 : 280
+        return min(max(size.height * proportion, 112), min(size.width * 0.66, maximum))
+    }
 }
-
 
 private enum EditorAddCategory: String, CaseIterable, Identifiable {
     case shapes = "Shapes"
