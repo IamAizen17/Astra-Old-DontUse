@@ -72,7 +72,8 @@ struct ProjectsPage: View {
             Button("Delete Permanently", role: .destructive) {
                 if let ids = deleteTarget { store.delete(ids: ids); selected.subtract(ids) }
                 deleteTarget = nil
-                if selected.isEmpty { isSelecting = false }\n                onSelectionChanged(selected, isSelecting)
+                if selected.isEmpty { isSelecting = false }
+                onSelectionChanged(selected, isSelecting)
             }
             Button("Cancel", role: .cancel) { deleteTarget = nil }
         } message: {
@@ -197,7 +198,7 @@ struct ProjectsPage: View {
     }
 
     @ViewBuilder private func projectActions(_ project: LumaProject) -> some View {
-        Button("Select") { isSelecting = true; selected.insert(project.id); onSelectionChanged(selected.count, true) }
+        Button("Select") { isSelecting = true; selected.insert(project.id); onSelectionChanged(selected, true) }
         Button(project.isPinned ? "Unpin from top" : "Pin to top") { var p = project; p.isPinned.toggle(); store.update(p) }
         Button(project.isFavourite ? "Remove Favourite" : "Add to Favourite") { var p = project; p.isFavourite.toggle(); store.update(p) }
         Button("Tags") { projectForTags = project; tagsText = project.tags.joined(separator: ", ") }
