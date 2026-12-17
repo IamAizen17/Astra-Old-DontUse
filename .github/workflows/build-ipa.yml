@@ -86,7 +86,7 @@ jobs:
           name: Luma-iOS-unsigned-IPA
           path: artifacts/Luma-unsigned.ipa
           if-no-files-found: error
-          retention-days: ${{ inputs.artifact_retention }}
+          retention-days: ${{ inputs.artifact_retention || 7 }}
 
       - name: Upload Xcode archive for diagnostics
         if: failure()
