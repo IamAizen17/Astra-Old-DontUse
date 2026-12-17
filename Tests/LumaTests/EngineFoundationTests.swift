@@ -122,6 +122,24 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(layers.count, 3)
     }
 
+    func testLayerCommandsPreserveTrackMembership() throws {
+        let (base, compositionID, layerID) = try fixture()
+        var project = base
+        project.compositions[0].tracks = [TimelineTrack(name: "Video Track", order: 0, layerIDs: [layerID])]
+        let engine = try EditingCommandEngine(document: project)
+        try engine.perform(.splitLayer(compositionID: compositionID, layerID: layerID, atFrame: 50))
+        var members = engine.document.compositions[0].tracks[0].layerIDs
+        XCTAssertEqual(members.count, 2)
+        let splitCopyID = members[1]
+        try engine.perform(.duplicateLayer(compositionID: compositionID, layerID: layerID))
+        members = engine.document.compositions[0].tracks[0].layerIDs
+        XCTAssertEqual(members.count, 3)
+        let duplicateID = members[1]
+        try engine.perform(.removeLayer(compositionID: compositionID, layerID: duplicateID))
+        XCTAssertEqual(engine.document.compositions[0].tracks[0].layerIDs.count, 2)
+        XCTAssertTrue(engine.document.compositions[0].layers.contains(where: { $0.id == splitCopyID }))
+    }
+
     func testLumapjfPackageRoundTripAndAssetPortability() throws {
         let (base, _, _) = try fixture()
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
