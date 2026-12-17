@@ -25,7 +25,7 @@ struct TouchCaptureOverlay: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var window: UIWindow?
         private weak var indicator: TouchIndicatorView?
-        private var recognizer: UITapGestureRecognizer?
+        private var recognizer: TouchTrackingGestureRecognizer?
 
         func attach(to newWindow: UIWindow) {
             guard window !== newWindow else { return }
@@ -41,15 +41,16 @@ struct TouchCaptureOverlay: UIViewRepresentable {
             newWindow.addSubview(overlay)
             indicator = overlay
 
-            let tap = UITapGestureRecognizer(target: self, action: #selector(didTap(_:)))
-            tap.numberOfTapsRequired = 1
-            tap.numberOfTouchesRequired = 1
-            tap.cancelsTouchesInView = false
-            tap.delaysTouchesBegan = false
-            tap.delaysTouchesEnded = false
-            tap.delegate = self
-            newWindow.addGestureRecognizer(tap)
-            recognizer = tap
+            let tracker = TouchTrackingGestureRecognizer { [weak overlay, weak newWindow] event in
+                guard let overlay, let newWindow else { return }
+                overlay.update(event: event, in: newWindow)
+            }
+            tracker.cancelsTouchesInView = false
+            tracker.delaysTouchesBegan = false
+            tracker.delaysTouchesEnded = false
+            tracker.delegate = self
+            newWindow.addGestureRecognizer(tracker)
+            recognizer = tracker
         }
 
         func detach() {
@@ -60,12 +61,6 @@ struct TouchCaptureOverlay: UIViewRepresentable {
             indicator?.removeFromSuperview()
             indicator = nil
             window = nil
-        }
-
-        @objc private func didTap(_ recognizer: UITapGestureRecognizer) {
-            guard let window, let indicator else { return }
-            let point = recognizer.location(in: window)
-            indicator.update(point: point, in: window)
         }
 
         func gestureRecognizer(
@@ -91,25 +86,140 @@ final class TouchCaptureHostView: UIView {
     }
 }
 
-private final class TouchIndicatorView: UIView {
-    private var point: CGPoint?
-
-    func update(point: CGPoint, in window: UIWindow) {
-        self.point = convert(point, from: window)
-        setNeedsDisplay()
+private final class TouchTrackingGestureRecognizer: UIGestureRecognizer {
+    enum Event {
+        case began(ObjectIdentifier, CGPoint)
+        case moved(ObjectIdentifier, CGPoint)
+        case ended(ObjectIdentifier)
     }
 
-    override func draw(_ rect: CGRect) {
-        guard let point, let context = UIGraphicsGetCurrentContext() else { return }
-        let outer = CGRect(x: point.x - 19, y: point.y - 19, width: 38, height: 38)
-        let inner = CGRect(x: point.x - 7, y: point.y - 7, width: 14, height: 14)
+    private let onTouch: (Event) -> Void
+    private var activeTouches = Set<ObjectIdentifier>()
 
-        context.setShadow(offset: .zero, blur: 10, color: UIColor.systemBlue.withAlphaComponent(0.55).cgColor)
-        context.setStrokeColor(UIColor.systemBlue.withAlphaComponent(0.95).cgColor)
-        context.setLineWidth(2)
-        context.strokeEllipse(in: outer)
-        context.setFillColor(UIColor.systemBlue.withAlphaComponent(0.32).cgColor)
-        context.fillEllipse(in: inner)
-        context.setShadow(offset: .zero, blur: 0, color: nil)
+    init(onTouch: @escaping (Event) -> Void) {
+        self.onTouch = onTouch
+        super.init(target: nil, action: nil)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches {
+            let identifier = ObjectIdentifier(touch)
+            activeTouches.insert(identifier)
+            onTouch(.began(identifier, touch.location(in: view)))
+        }
+        state = state == .possible ? .began : .changed
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches {
+            onTouch(.moved(ObjectIdentifier(touch), touch.location(in: view)))
+        }
+        state = .changed
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches {
+            let identifier = ObjectIdentifier(touch)
+            activeTouches.remove(identifier)
+            onTouch(.ended(identifier))
+        }
+        state = activeTouches.isEmpty ? .ended : .changed
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches {
+            let identifier = ObjectIdentifier(touch)
+            activeTouches.remove(identifier)
+            onTouch(.ended(identifier))
+        }
+        state = activeTouches.isEmpty ? .cancelled : .changed
+    }
+
+    override func reset() {
+        activeTouches.removeAll()
+        super.reset()
+    }
+}
+
+private final class TouchIndicatorView: UIView {
+    private struct IndicatorLayers {
+        let dot: CAShapeLayer
+        let ripple: CAShapeLayer
+    }
+
+    private var indicators: [ObjectIdentifier: IndicatorLayers] = [:]
+
+    func update(event: TouchTrackingGestureRecognizer.Event, in window: UIWindow) {
+        switch event {
+        case let .began(identifier, point):
+            begin(identifier: identifier, at: convert(point, from: window))
+        case let .moved(identifier, point):
+            move(identifier: identifier, to: convert(point, from: window))
+        case let .ended(identifier):
+            end(identifier: identifier)
+        }
+    }
+
+    private func begin(identifier: ObjectIdentifier, at point: CGPoint) {
+        end(identifier: identifier)
+
+        let ripple = CAShapeLayer()
+        ripple.bounds = CGRect(x: 0, y: 0, width: 30, height: 30)
+        ripple.path = UIBezierPath(ovalIn: ripple.bounds).cgPath
+        ripple.fillColor = UIColor.clear.cgColor
+        ripple.strokeColor = UIColor.systemBlue.withAlphaComponent(0.9).cgColor
+        ripple.lineWidth = 2
+        ripple.position = point
+
+        let dot = CAShapeLayer()
+        dot.bounds = CGRect(x: 0, y: 0, width: 10, height: 10)
+        dot.path = UIBezierPath(ovalIn: dot.bounds).cgPath
+        dot.fillColor = UIColor.systemBlue.withAlphaComponent(0.78).cgColor
+        dot.shadowColor = UIColor.systemBlue.cgColor
+        dot.shadowOpacity = 0.45
+        dot.shadowRadius = 8
+        dot.position = point
+
+        layer.addSublayer(ripple)
+        layer.addSublayer(dot)
+
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 0.45
+        scale.toValue = 2.5
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.9
+        fade.toValue = 0
+        let pulse = CAAnimationGroup()
+        pulse.animations = [scale, fade]
+        pulse.duration = 0.9
+        pulse.repeatCount = .infinity
+        ripple.add(pulse, forKey: "touch.ripple")
+
+        indicators[identifier] = IndicatorLayers(dot: dot, ripple: ripple)
+    }
+
+    private func move(identifier: ObjectIdentifier, to point: CGPoint) {
+        guard let layers = indicators[identifier] else { return }
+        layers.dot.position = point
+        layers.ripple.position = point
+    }
+
+    private func end(identifier: ObjectIdentifier) {
+        guard let layers = indicators.removeValue(forKey: identifier) else { return }
+        layers.ripple.removeAllAnimations()
+
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = layers.dot.opacity
+        fade.toValue = 0
+        fade.duration = 0.22
+        fade.fillMode = .forwards
+        fade.isRemovedOnCompletion = false
+        layers.dot.add(fade, forKey: "touch.fade")
+        layers.ripple.add(fade, forKey: "touch.fade")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.24) {
+            layers.dot.removeFromSuperlayer()
+            layers.ripple.removeFromSuperlayer()
+        }
     }
 }
