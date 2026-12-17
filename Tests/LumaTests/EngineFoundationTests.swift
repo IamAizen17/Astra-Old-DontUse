@@ -63,15 +63,16 @@ final class EngineFoundationTests: XCTestCase {
     }
 
     @MainActor
-    func testEditorSessionImportsMediaAsAssetBackedLayer() throws {
+    func testEditorSessionImportsMediaAsAssetBackedLayer() async throws {
         let id = UUID()
-        let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
-        try Data([1, 2, 3, 4]).write(to: source)
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".png")
+        let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2sAAAAASUVORK5CYII=")!
+        try png.write(to: source)
         defer { try? FileManager.default.removeItem(at: source) }
         let session = EditorSession(projectID: id, name: "Media Fixture", aspectRatio: "16:9", resolution: "720p", frameRate: 30)
-        let layerID = try session.importMedia(from: source)
+        let layerID = try await session.importMedia(from: source)
         let layer = try XCTUnwrap(session.layers.first(where: { $0.id == layerID }))
-        XCTAssertEqual(layer.type, .video)
+        XCTAssertEqual(layer.type, .image)
         XCTAssertNotNil(layer.assetID)
         XCTAssertEqual(session.document.assets.count, 1)
         try session.flush()

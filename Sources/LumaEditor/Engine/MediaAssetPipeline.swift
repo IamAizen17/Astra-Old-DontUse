@@ -201,6 +201,7 @@ public final class AudioTimelinePlayback {
 
     public func play(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
         shouldPlay = true
+        activeLayerIDs.removeAll()
         synchronize(project: project, assetURLs: assetURLs, frame: frame)
     }
 

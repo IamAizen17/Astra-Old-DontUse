@@ -59,7 +59,7 @@ final class EditorSession: ObservableObject {
         }
     }
 
-    func importMedia(from sourceURL: URL) throws -> UUID {
+    func importMedia(from sourceURL: URL) async throws -> UUID {
         guard let composition else { throw EditingError.compositionNotFound(UUID()) }
         let hasScope = sourceURL.startAccessingSecurityScopedResource()
         defer { if hasScope { sourceURL.stopAccessingSecurityScopedResource() } }
@@ -75,8 +75,33 @@ final class EditorSession: ObservableObject {
         try FileManager.default.copyItem(at: sourceURL, to: destination)
         let attributes = try? FileManager.default.attributesOfItem(atPath: destination.path)
         let asset = MediaAsset(id: assetID, relativePath: "Assets/\(assetID.uuidString).\(ext)", mediaType: layerType, byteCount: (attributes?[.size] as? NSNumber)?.int64Value)
-        let duration = min(Int64(300), composition.settings.durationFrames)
-        let layer = TimelineLayer(name: sourceURL.deletingPathExtension().lastPathComponent, type: layerType, order: Int64(composition.layers.count), startFrame: 0, sourceInFrame: 0, sourceOutFrame: duration, assetID: assetID)
+        let metadata: MediaAssetMetadata?
+        if layerType == .image {
+            metadata = nil
+        } else {
+            let inspected = try await MediaAssetInspector.inspect(destination)
+            if layerType == .audio && !inspected.hasAudio { throw MediaPipelineError.unreadableAsset }
+            if layerType == .video && !inspected.hasVideo { throw MediaPipelineError.unreadableAsset }
+            metadata = inspected
+        }
+        let sourceDurationFrames: Int64
+        if let metadata, metadata.duration.isNumeric {
+            let seconds = CMTimeGetSeconds(metadata.duration)
+            let frames = seconds * composition.settings.frameRate.framesPerSecond
+            guard seconds.isFinite, frames.isFinite, frames > 0, frames < Double(Int64.max) else {
+                throw MediaPipelineError.unreadableAsset
+            }
+            sourceDurationFrames = max(1, Int64(ceil(frames)))
+        } else {
+            sourceDurationFrames = composition.settings.durationFrames
+        }
+        let duration = min(sourceDurationFrames, composition.settings.durationFrames)
+        let layer = TimelineLayer(
+            name: sourceURL.deletingPathExtension().lastPathComponent,
+            type: layerType, order: Int64(composition.layers.count),
+            startFrame: 0, sourceInFrame: 0, sourceOutFrame: duration,
+            sourceDurationFrames: sourceDurationFrames, assetID: assetID
+        )
         do {
             guard let commands else { throw EditingError.invalidValue }
             try commands.performTransaction([.addAsset(asset: asset), .addLayer(compositionID: composition.id, layer: layer)], label: "Import Media")

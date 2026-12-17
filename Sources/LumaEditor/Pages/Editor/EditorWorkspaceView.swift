@@ -116,15 +116,17 @@ struct EditorWorkspaceView: View {
                 .presentationDragIndicator(.visible)
         }
         .fileImporter(isPresented: $isMediaImporterPresented, allowedContentTypes: selectedAddCategory == .audio ? [.audio] : [.movie, .image], allowsMultipleSelection: true) { result in
-            do {
-                for url in try result.get() {
-                    let id = try session.importMedia(from: url)
-                    selectedLayerID = id
+            Task { @MainActor in
+                do {
+                    for url in try result.get() {
+                        let id = try await session.importMedia(from: url)
+                        selectedLayerID = id
+                    }
+                    isAddSheetPresented = false
+                    isAddBarExpanded = false
+                } catch {
+                    mediaImportError = error.localizedDescription
                 }
-                isAddSheetPresented = false
-                isAddBarExpanded = false
-            } catch {
-                mediaImportError = error.localizedDescription
             }
         }
         .alert("Media Import Failed", isPresented: Binding(get: { mediaImportError != nil }, set: { if !$0 { mediaImportError = nil } })) {

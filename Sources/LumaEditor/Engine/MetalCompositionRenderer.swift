@@ -227,8 +227,8 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         let normalizedWidth = Float(layerSize.width) / width
         let normalizedHeight = Float(layerSize.height) / height
         let anchor = SIMD3<Float>(
-            (Float(properties.anchorPointX) - 0.5) * 2 * normalizedWidth,
-            (0.5 - Float(properties.anchorPointY)) * 2 * normalizedHeight,
+            (Float(properties.anchorPointX) - 0.5) * 2,
+            (0.5 - Float(properties.anchorPointY)) * 2,
             0
         )
         let radians = Float(properties.rotationDegrees) * .pi / 180
@@ -238,11 +238,10 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
             SIMD4(0, 0, 1, 0),
             SIMD4(0, 0, 0, 1)
         ))
-        let scale = simd_float4x4(diagonal: SIMD4(
-            normalizedWidth * Float(properties.scaleX),
-            normalizedHeight * Float(properties.scaleY), 1, 1
-        ))
-        return translationMatrix(translation) * translationMatrix(anchor) * rotation * scale * translationMatrix(-anchor)
+        let baseSize = simd_float4x4(diagonal: SIMD4(normalizedWidth, normalizedHeight, 1, 1))
+        let layerScale = simd_float4x4(diagonal: SIMD4(Float(properties.scaleX), Float(properties.scaleY), 1, 1))
+        return translationMatrix(translation) * baseSize * translationMatrix(anchor) *
+            rotation * layerScale * translationMatrix(-anchor)
     }
 
     private static func translationMatrix(_ value: SIMD3<Float>) -> simd_float4x4 {
