@@ -10,7 +10,8 @@ final class EditorSession: ObservableObject {
     @Published var playheadFrame: Int64 = 0
     @Published private(set) var recoveryCandidate: LumaProjectModel?
     @Published private(set) var isDirty = true
-    @Published private(set) var savedPackageURL: URL?\n    @Published private(set) var isSaving = false
+    @Published private(set) var savedPackageURL: URL?
+    @Published private(set) var isSaving = false
 
     private let packageStore: LumaProjectPackageStore
     private let autosave: ProjectAutosaveController
