@@ -226,7 +226,7 @@ struct LumaProjectDocument: FileDocument {
     init(configuration: ReadConfiguration) throws {
         data = configuration.file.regularFileContents ?? Data()
     }
-    func fileWrapper(configuration: WriteConfiguration) throws {
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
     }
 }
