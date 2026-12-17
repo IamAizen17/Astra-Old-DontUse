@@ -1,0 +1,189 @@
+import Foundation
+
+public enum LayerPropertyKey {
+    case opacity, positionX, positionY, scaleX, scaleY, rotationDegrees
+}
+
+public enum EditingCommand {
+    case addLayer(compositionID: UUID, layer: TimelineLayer)
+    case removeLayer(compositionID: UUID, layerID: UUID)
+    case duplicateLayer(compositionID: UUID, layerID: UUID)
+    case reorderLayer(compositionID: UUID, layerID: UUID, destinationIndex: Int)
+    case moveLayer(compositionID: UUID, layerID: UUID, startFrame: Int64)
+    case splitLayer(compositionID: UUID, layerID: UUID, atFrame: Int64)
+    case trimStart(compositionID: UUID, layerID: UUID, toFrame: Int64)
+    case trimEnd(compositionID: UUID, layerID: UUID, toFrame: Int64)
+    case renameLayer(compositionID: UUID, layerID: UUID, name: String)
+    case setProperty(compositionID: UUID, layerID: UUID, key: LayerPropertyKey, value: Double)
+}
+
+public enum EditingError: Error, Equatable {
+    case compositionNotFound(UUID)
+    case layerNotFound(UUID)
+    case invalidDestination
+    case invalidValue
+    case lockedLayer(UUID)
+    case emptyTransaction
+}
+
+public struct EditingHistoryEntry: Equatable {
+    public let label: String
+    public let committedAt: Date
+}
+
+public final class EditingCommandEngine {
+    public private(set) var document: LumaProjectDocument
+    public private(set) var revision: UInt64 = 0
+    public private(set) var history: [EditingHistoryEntry] = []
+    private var undoDocuments: [LumaProjectDocument] = []
+    private var redoDocuments: [LumaProjectDocument] = []
+    private let historyLimit: Int
+    private let didCommit: ((LumaProjectDocument) -> Void)?
+
+    public init(document: LumaProjectDocument, historyLimit: Int = 100,
+                didCommit: ((LumaProjectDocument) -> Void)? = nil) throws {
+        try ProjectValidator.validate(document)
+        self.document = document
+        self.historyLimit = max(1, historyLimit)
+        self.didCommit = didCommit
+    }
+
+    public var canUndo: Bool { !undoDocuments.isEmpty }
+    public var canRedo: Bool { !redoDocuments.isEmpty }
+
+    public func perform(_ command: EditingCommand, label: String = "Edit") throws {
+        try performTransaction([command], label: label)
+    }
+
+    public func performTransaction(_ commands: [EditingCommand], label: String = "Edit") throws {
+        guard !commands.isEmpty else { throw EditingError.emptyTransaction }
+        var candidate = document
+        for command in commands { try Self.apply(command, to: &candidate) }
+        candidate.touch()
+        try ProjectValidator.validate(candidate)
+        undoDocuments.append(document)
+        if undoDocuments.count > historyLimit { undoDocuments.removeFirst(undoDocuments.count - historyLimit) }
+        redoDocuments.removeAll()
+        document = candidate
+        revision &+= 1
+        history.append(EditingHistoryEntry(label: label, committedAt: .now))
+        didCommit?(candidate)
+    }
+
+    public func undo() throws {
+        guard let previous = undoDocuments.popLast() else { return }
+        redoDocuments.append(document)
+        document = previous
+        revision &+= 1
+        didCommit?(document)
+    }
+
+    public func redo() throws {
+        guard let next = redoDocuments.popLast() else { return }
+        undoDocuments.append(document)
+        document = next
+        revision &+= 1
+        didCommit?(document)
+    }
+
+    private static func apply(_ command: EditingCommand, to project: inout LumaProjectDocument) throws {
+        switch command {
+        case let .addLayer(compositionID, layer):
+            try updateComposition(compositionID, in: &project) { composition in
+                guard !composition.layers.contains(where: { $0.id == layer.id }) else { throw ProjectValidationError.duplicateLayerID }
+                var inserted = layer
+                inserted.order = (composition.layers.map(\.order).max() ?? -1) + 1
+                composition.layers.append(inserted)
+            }
+        case let .removeLayer(compositionID, layerID):
+            try updateComposition(compositionID, in: &project) { composition in
+                guard let index = composition.layers.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+                guard !composition.layers[index].isLocked else { throw EditingError.lockedLayer(layerID) }
+                composition.layers.remove(at: index)
+                composition.layers = composition.layers.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+            }
+        case let .duplicateLayer(compositionID, layerID):
+            try updateComposition(compositionID, in: &project) { composition in
+                guard let source = composition.layers.first(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+                guard !source.isLocked else { throw EditingError.lockedLayer(layerID) }
+                var copy = source
+                copy.id = UUID()
+                copy.name += " Copy"
+                copy.order = (composition.layers.map(\.order).max() ?? -1) + 1
+                composition.layers.append(copy)
+            }
+        case let .reorderLayer(compositionID, layerID, destinationIndex):
+            try updateComposition(compositionID, in: &project) { composition in
+                var ordered = composition.orderedLayers
+                guard let sourceIndex = ordered.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+                guard destinationIndex >= 0, destinationIndex < ordered.count else { throw EditingError.invalidDestination }
+                let item = ordered.remove(at: sourceIndex)
+                ordered.insert(item, at: destinationIndex)
+                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+            }
+        case let .moveLayer(compositionID, layerID, startFrame):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, composition in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                guard startFrame >= 0 else { throw EditingError.invalidValue }
+                layer.startFrame = startFrame
+                guard layer.endFrame <= composition.settings.durationFrames else { throw EditingError.invalidValue }
+            }
+        case let .splitLayer(compositionID, layerID, atFrame):
+            try updateComposition(compositionID, in: &project) { composition in
+                guard let index = composition.layers.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+                let source = composition.layers[index]
+                guard !source.isLocked else { throw EditingError.lockedLayer(layerID) }
+                let (left, right) = try TimelineEditing.split(source, atTimelineFrame: atFrame)
+                composition.layers[index] = left
+                composition.layers.append(right)
+                composition.layers = composition.orderedLayers.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+            }
+        case let .trimStart(compositionID, layerID, toFrame):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                layer = try TimelineEditing.trimStart(layer, toTimelineFrame: toFrame)
+            }
+        case let .trimEnd(compositionID, layerID, toFrame):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                layer = try TimelineEditing.trimEnd(layer, toTimelineFrame: toFrame)
+            }
+        case let .renameLayer(compositionID, layerID, name):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                let value = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !value.isEmpty else { throw EditingError.invalidValue }
+                layer.name = value
+            }
+        case let .setProperty(compositionID, layerID, key, value):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                guard value.isFinite else { throw EditingError.invalidValue }
+                switch key {
+                case .opacity:
+                    guard (0...1).contains(value) else { throw EditingError.invalidValue }
+                    layer.properties.opacity = value
+                case .positionX: layer.properties.positionX = value
+                case .positionY: layer.properties.positionY = value
+                case .scaleX: layer.properties.scaleX = value
+                case .scaleY: layer.properties.scaleY = value
+                case .rotationDegrees: layer.properties.rotationDegrees = value
+                }
+            }
+        }
+    }
+
+    private static func updateComposition(_ id: UUID, in project: inout LumaProjectDocument,
+                                          body: (inout Composition) throws -> Void) throws {
+        guard let index = project.compositions.firstIndex(where: { $0.id == id }) else { throw EditingError.compositionNotFound(id) }
+        try body(&project.compositions[index])
+    }
+
+    private static func updateLayer(_ compositionID: UUID, layerID: UUID, in project: inout LumaProjectDocument,
+                                    body: (inout TimelineLayer, Composition) throws -> Void) throws {
+        try updateComposition(compositionID, in: &project) { composition in
+            guard let index = composition.layers.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
+            try body(&composition.layers[index], composition)
+        }
+    }
+}
