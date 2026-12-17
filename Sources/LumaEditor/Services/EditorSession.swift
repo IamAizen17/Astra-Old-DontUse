@@ -88,7 +88,9 @@ final class EditorSession: ObservableObject {
         try FileManager.default.createDirectory(at: mediaDirectory, withIntermediateDirectories: true)
         let assetID = UUID()
         let destination = mediaDirectory.appendingPathComponent("\(assetID.uuidString).\(ext)")
-        try FileManager.default.copyItem(at: sourceURL, to: destination)
+        try await Task.detached(priority: .userInitiated) {
+            try FileManager.default.copyItem(at: sourceURL, to: destination)
+        }.value
         do {
         let attributes = try? FileManager.default.attributesOfItem(atPath: destination.path)
         let asset = MediaAsset(id: assetID, relativePath: "Assets/\(assetID.uuidString).\(ext)", mediaType: layerType, byteCount: (attributes?[.size] as? NSNumber)?.int64Value)
