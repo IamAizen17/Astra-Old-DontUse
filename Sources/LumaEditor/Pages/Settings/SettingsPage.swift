@@ -22,6 +22,7 @@ struct SettingsPage: View {
     @State private var showBackupShareSheet = false
     @State private var showRestoreImporter = false
     @State private var showBackupPasswordPrompt = false
+    @State private var pendingBackupPassword: String?
     @State private var showRestorePasswordPrompt = false
     @State private var pendingRestoreData: Data?
     @State private var backupFileURL: URL?
@@ -201,12 +202,16 @@ struct SettingsPage: View {
         .sheet(isPresented: $showBackupShareSheet, onDismiss: cleanupBackupFile) {
             LumaShareSheet(items: backupFileURL.map { [$0] } ?? [])
         }
-        .sheet(isPresented: $showBackupPasswordPrompt) {
+        .sheet(isPresented: $showBackupPasswordPrompt, onDismiss: {
+            guard let password = pendingBackupPassword else { return }
+            pendingBackupPassword = nil
+            makeEncryptedBackup(password: password)
+        }) {
             ProjectBackupPasswordSheet(
                 title: "Encrypt Project Backup",
                 message: "Create a password-protected backup. You will need this password to restore it on any device.",
                 requiresConfirmation: true,
-                onConfirm: makeEncryptedBackup
+                onConfirm: { pendingBackupPassword = $0 }
             )
         }
         .sheet(isPresented: $showRestorePasswordPrompt) {
