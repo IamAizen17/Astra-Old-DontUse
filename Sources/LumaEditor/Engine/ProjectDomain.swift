@@ -13,6 +13,7 @@ public enum ProjectValidationError: Error, Equatable {
     case missingComposition(UUID)
     case missingPrecomposition(UUID)
     case compositionCycle
+    case parentLayerCycle
     case unsupportedSchema(Int)
     case invalidAssetPath(String)
 }
@@ -147,7 +148,10 @@ public struct TimelineLayer: Codable, Equatable, Identifiable {
     }
 
     public var durationFrames: Int64 { sourceOutFrame - sourceInFrame }
-    public var endFrame: Int64 { startFrame + durationFrames }
+    public var endFrame: Int64 {
+        let result = startFrame.addingReportingOverflow(durationFrames)
+        return result.overflow ? Int64.max : result.partialValue
+    }
 }
 
 public struct Composition: Codable, Equatable, Identifiable {
@@ -229,6 +233,8 @@ public enum ProjectValidator {
         if let defaultID = project.defaultCompositionID, !compositionIDs.contains(defaultID) {
             throw ProjectValidationError.missingComposition(defaultID)
         }
+        let allLayerIDs = project.compositions.flatMap { $0.layers.map(\.id) }
+        guard Set(allLayerIDs).count == allLayerIDs.count else { throw ProjectValidationError.duplicateLayerID }
         let assetIDs = Set(project.assets.map(\.id))
         for asset in project.assets {
             let path = asset.relativePath
@@ -254,6 +260,18 @@ public enum ProjectValidator {
                 }
             }
             guard Set(composition.layers.map(\.order)).count == composition.layers.count else { throw ProjectValidationError.invalidLayerOrder }
+            let layersByID = Dictionary(uniqueKeysWithValues: composition.layers.map { ($0.id, $0) })
+            var parentVisiting = Set<UUID>()
+            var parentVisited = Set<UUID>()
+            func visitParent(_ id: UUID) throws {
+                if parentVisiting.contains(id) { throw ProjectValidationError.parentLayerCycle }
+                if parentVisited.contains(id) { return }
+                parentVisiting.insert(id)
+                if let parentID = layersByID[id]?.parentLayerID { try visitParent(parentID) }
+                parentVisiting.remove(id)
+                parentVisited.insert(id)
+            }
+            for layer in composition.layers { try visitParent(layer.id) }
             for layer in composition.layers {
                 guard layer.startFrame >= 0, layer.sourceInFrame >= 0, layer.sourceOutFrame > layer.sourceInFrame,
                       layer.sourceDurationFrames.map({ layer.sourceOutFrame <= $0 }) ?? true,
@@ -267,8 +285,16 @@ public enum ProjectValidator {
                 if let parentID = layer.parentLayerID, !layerIDs.contains(parentID) {
                     throw ProjectValidationError.invalidLayerTiming(layer.id)
                 }
-                if layer.type == .precomposition, let child = layer.precompositionID, !compositionIDs.contains(child) {
-                    throw ProjectValidationError.missingPrecomposition(child)
+                for keyframes in layer.properties.keyframes.values {
+                    guard Set(keyframes.map(\.id)).count == keyframes.count,
+                          Set(keyframes.map(\.frame)).count == keyframes.count,
+                          keyframes.allSatisfy({ $0.frame >= 0 && $0.value.isFinite }) else {
+                        throw ProjectValidationError.invalidLayerTiming(layer.id)
+                    }
+                }
+                if layer.type == .precomposition {
+                    guard let child = layer.precompositionID else { throw ProjectValidationError.missingPrecomposition(layer.id) }
+                    guard compositionIDs.contains(child) else { throw ProjectValidationError.missingPrecomposition(child) }
                 }
             }
         }
