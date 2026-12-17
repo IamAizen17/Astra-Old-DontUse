@@ -276,6 +276,39 @@ final class EngineFoundationTests: XCTestCase {
             if let handle { luma_engine_destroy(handle) }
         }
     }
+
+    @MainActor
+    func testProjectBackupExportsReadableJSONAndRestoresProjects() throws {
+        let defaults = UserDefaults.standard
+        let originalData = defaults.data(forKey: "luma.projects.v2")
+        let originalLegacyData = defaults.data(forKey: "luma.projects.v1")
+        defer {
+            defaults.set(originalData, forKey: "luma.projects.v2")
+            defaults.set(originalLegacyData, forKey: "luma.projects.v1")
+        }
+
+        defaults.removeObject(forKey: "luma.projects.v2")
+        defaults.removeObject(forKey: "luma.projects.v1")
+        let store = ProjectStore()
+        let project = store.create(
+            name: "Backup Fixture",
+            aspectRatio: "16:9",
+            resolution: "1080p",
+            frameRate: 30
+        )
+
+        let backup = try store.exportData()
+        let json = try XCTUnwrap(String(data: backup, encoding: .utf8))
+        XCTAssertTrue(json.contains("Backup Fixture"))
+        XCTAssertFalse(json.hasPrefix("LUMABAK1"))
+
+        try store.restore(from: Data("[]".utf8))
+        XCTAssertTrue(store.projects.isEmpty)
+
+        try store.restore(from: backup)
+        XCTAssertEqual(store.projects, [project])
+    }
+
     @MainActor
     func testProjectStoreAddsIncrementingSuffixForDuplicateNames() {
         let defaults = UserDefaults.standard
