@@ -27,7 +27,7 @@ struct ProjectsPage: View {
         }
         switch sort {
         case .name: return filtered.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        case .recent: return filtered.sorted { $0.updatedAt > $1.updatedAt }
+        case .recent: return filtered.sorted { if $0.isPinned != $1.isPinned { return $0.isPinned }; return $0.updatedAt > $1.updatedAt }
         case .oldest: return filtered.sorted { $0.updatedAt < $1.updatedAt }
         case .favourites: return filtered.filter(\.isFavourite)
         case .pinned: return filtered.filter(\.isPinned)
@@ -131,14 +131,7 @@ struct ProjectsPage: View {
                     .frame(height: 42)
                     .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 11))
             }
-            Button(action: onImport) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(EditorPalette.accent)
-                    .frame(width: 42, height: 42)
-                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 11))
-            }
-            .accessibilityLabel("Import Luma project")
+
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
