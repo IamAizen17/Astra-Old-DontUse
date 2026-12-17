@@ -32,7 +32,8 @@ struct AppShellView: View {
     @StateObject private var toastCenter = LumaToastCenter()
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.language") private var language = "en"
-    @State private var selectedPage: LumaPage = .home\n    @State private var pageTransitionEdge: Edge = .trailing
+    @State private var selectedPage: LumaPage = .home
+    @State private var pageTransitionEdge: Edge = .trailing
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
     @State private var isEditorPresented = false
