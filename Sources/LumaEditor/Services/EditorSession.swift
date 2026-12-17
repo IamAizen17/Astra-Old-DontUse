@@ -107,6 +107,10 @@ final class EditorSession: ObservableObject {
         selectedLayerIDs.removeAll()
     }
 
+    func renameProject(_ name: String) throws {
+        try perform(.renameProject(name: name), label: "Rename Project")
+    }
+
     func rename(_ id: UUID, to name: String) throws {
         guard let compositionID else { return }
         try perform(.renameLayer(compositionID: compositionID, layerID: id, name: name), label: "Rename Layer")

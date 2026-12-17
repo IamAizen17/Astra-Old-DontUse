@@ -427,3 +427,6 @@ Status rule: mark a task complete only after implementation, automated tests, an
 
 - [x] Make multi-layer duplicate/delete atomic transactions and apply preview position drags as one undoable operation.
 - [x] Apply anchor-point coordinates to preview scale and rotation transforms.
+
+- [x] Persist project renames through the project command engine and include them in autosave history.
+- [x] Add custom composition dimensions and custom FPS entry with numeric validation and persistent canonical settings.

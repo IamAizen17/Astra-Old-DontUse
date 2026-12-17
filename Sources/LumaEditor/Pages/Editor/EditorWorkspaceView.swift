@@ -34,6 +34,9 @@ struct EditorWorkspaceView: View {
     @State private var aspectRatio: String
     @State private var resolution: String
     @State private var frameRate: Int
+    @State private var customWidthText = "1920"
+    @State private var customHeightText = "1080"
+    @State private var customFrameRateText = ""
     @State private var settingsError: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -56,6 +59,9 @@ struct EditorWorkspaceView: View {
         _aspectRatio = State(initialValue: aspectRatio)
         _resolution = State(initialValue: resolution)
         _frameRate = State(initialValue: min(max(frameRate, 1), 240))
+        let ratioParts = aspectRatio.split(separator: ":").compactMap { Int($0) }
+        _customWidthText = State(initialValue: ratioParts.count == 2 ? String(ratioParts[0]) : "1920")
+        _customHeightText = State(initialValue: ratioParts.count == 2 ? String(ratioParts[1]) : "1080")
         self.onCompositionChange = onCompositionChange
         self.onClose = onClose
         self.onRename = onRename
@@ -137,10 +143,19 @@ struct EditorWorkspaceView: View {
             informationalSheet(title: "Export", message: "Export becomes available after the VideoToolbox and Metal render pipeline is implemented.")
                 .presentationDetents([.medium])
         }
+        .onAppear {
+            if let settings = session.composition?.settings {
+                customWidthText = String(settings.width)
+                customHeightText = String(settings.height)
+            }
+        }
         .onDisappear { try? session.flush() }
         .onChange(of: projectName) { value in
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty { onRename(trimmed) }
+            if !trimmed.isEmpty {
+                try? session.renameProject(trimmed)
+                onRename(trimmed)
+            }
         }
     }
 
@@ -735,18 +750,27 @@ struct EditorWorkspaceView: View {
             Form {
                 Section("Composition Settings") {
                     Picker("Aspect ratio", selection: $aspectRatio) {
-                        ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"] + (["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"].contains(aspectRatio) ? [] : [aspectRatio]), id: \.self) { ratio in
+                        ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"] + (["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"].contains(aspectRatio) ? [] : [aspectRatio]), id: \.self) { ratio in
                             Text(ratio).tag(ratio)
                         }
                     }
                     Picker("Resolution", selection: $resolution) {
-                        ForEach(["480p", "720p", "1080p", "2K", "4K"], id: \.self) { value in
+                        ForEach(["480p", "720p", "1080p", "2K", "4K", "Custom"] + (["480p", "720p", "1080p", "2K", "4K", "Custom"].contains(resolution) ? [] : [resolution]), id: \.self) { value in
                             Text(value).tag(value)
                         }
                     }
                     Picker("Frame rate", selection: $frameRate) {
                         ForEach([24, 25, 30, 50, 60, 120] + ([24, 25, 30, 50, 60, 120].contains(frameRate) ? [] : [frameRate]), id: \.self) { fps in
                             Text("\(fps) FPS").tag(fps)
+                        }
+                    }
+                    TextField("Custom FPS (optional)", text: $customFrameRateText)
+                        .keyboardType(.numberPad)
+                    if aspectRatio == "Custom" || resolution == "Custom" {
+                        HStack {
+                            TextField("Width", text: $customWidthText).keyboardType(.numberPad)
+                            Text("×")
+                            TextField("Height", text: $customHeightText).keyboardType(.numberPad)
                         }
                     }
                 }
@@ -769,10 +793,26 @@ struct EditorWorkspaceView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        let dimensions = Self.compositionDimensions(resolution: resolution, ratio: aspectRatio)
                         do {
-                            try session.updateCompositionSettings(width: dimensions.width, height: dimensions.height, frameRate: frameRate)
-                            onCompositionChange(aspectRatio, resolution, frameRate)
+                            let fps = Int(customFrameRateText) ?? frameRate
+                            guard (1...240).contains(fps) else { throw EditingError.invalidValue }
+                            let dimensions: (width: Int, height: Int)
+                            let savedRatio: String
+                            if aspectRatio == "Custom" || resolution == "Custom" {
+                                guard let width = Int(customWidthText), let height = Int(customHeightText),
+                                      (1...16384).contains(width), (1...16384).contains(height) else {
+                                    throw EditingError.invalidValue
+                                }
+                                dimensions = (width, height)
+                                savedRatio = "\(width):\(height)"
+                            } else {
+                                dimensions = Self.compositionDimensions(resolution: resolution, ratio: aspectRatio)
+                                savedRatio = aspectRatio
+                            }
+                            try session.updateCompositionSettings(width: dimensions.width, height: dimensions.height, frameRate: fps)
+                            frameRate = fps
+                            customFrameRateText = ""
+                            onCompositionChange(savedRatio, resolution, fps)
                             isSettingsPresented = false
                         } catch {
                             settingsError = error.localizedDescription

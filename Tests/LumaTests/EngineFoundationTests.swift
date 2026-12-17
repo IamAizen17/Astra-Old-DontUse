@@ -80,6 +80,16 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(recovered.compositions.first?.layers.first?.assetID, layer.assetID)
     }
 
+    func testProjectRenameCommandRejectsEmptyNamesAndIsUndoable() throws {
+        let (project, _, _) = try fixture()
+        let engine = try EditingCommandEngine(document: project)
+        try engine.perform(.renameProject(name: "Renamed"), label: "Rename Project")
+        XCTAssertEqual(engine.document.name, "Renamed")
+        try engine.undo()
+        XCTAssertEqual(engine.document.name, "Test Project")
+        XCTAssertThrowsError(try engine.perform(.renameProject(name: "   ")))
+    }
+
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {
         let rate = try RationalFrameRate(60_000, 2_002)
         XCTAssertEqual(rate.numerator, 30_000)
