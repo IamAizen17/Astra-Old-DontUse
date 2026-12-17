@@ -1031,7 +1031,7 @@ struct EditorWorkspaceView: View {
                     }
                 }
                 Section {
-                    Text("These values update the canonical composition document. Render support and export validation remain pending.")
+                    Text("Settings are checked against the current Metal device before they are applied. Final export is not available yet.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -1065,6 +1065,15 @@ struct EditorWorkspaceView: View {
                                 dimensions = Self.compositionDimensions(resolution: resolution, ratio: aspectRatio)
                                 savedRatio = aspectRatio
                             }
+                            let currentSettings = session.composition?.settings ?? CompositionSettings()
+                            let candidateSettings = CompositionSettings(
+                                width: dimensions.width,
+                                height: dimensions.height,
+                                frameRate: try RationalFrameRate(fps),
+                                durationFrames: currentSettings.durationFrames,
+                                background: currentSettings.background
+                            )
+                            try previewRenderer.validate(candidateSettings)
                             try session.updateCompositionSettings(width: dimensions.width, height: dimensions.height, frameRate: fps)
                             frameRate = fps
                             customFrameRateText = ""

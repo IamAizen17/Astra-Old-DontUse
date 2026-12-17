@@ -180,6 +180,11 @@ public final class EditorPreviewRenderer: ObservableObject {
         }
     }
 
+    public func validate(_ settings: CompositionSettings) throws {
+        guard let metalRenderer else { throw MetalRendererError.deviceUnavailable }
+        try metalRenderer.validate(settings)
+    }
+
     public func playAudio(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
         audioPlayback.play(project: project, assetURLs: assetURLs, frame: frame)
     }
