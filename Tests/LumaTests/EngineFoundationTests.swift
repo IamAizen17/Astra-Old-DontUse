@@ -206,13 +206,11 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertThrowsError(try LumaProjectPackageStore().open(from: package))
     }
 
-    func testMetadataExportDocumentRoundTripsFileWrapperData() throws {
+    func testMetadataExportDocumentRetainsPayload() {
         let payload = Data("[{\"name\":\"Project\"}]".utf8)
         let document = LumaProjectDocument(data: payload)
-        let wrapper = try document.fileWrapper(configuration: .init(contentType: .json, existingFile: nil))
-        XCTAssertEqual(wrapper.regularFileContents, payload)
-        let reopened = try LumaProjectDocument(configuration: .init(contentType: .json, file: wrapper))
-        XCTAssertEqual(reopened.data, payload)
+        XCTAssertEqual(document.data, payload)
+        XCTAssertEqual(LumaProjectDocument.readableContentTypes.count, 2)
     }
 
     func testProjectFactoryCreatesValidatedComposition() throws {

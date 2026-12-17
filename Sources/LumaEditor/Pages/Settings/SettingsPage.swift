@@ -11,6 +11,10 @@ struct SettingsPage: View {
     @AppStorage("luma.defaultRatio") private var defaultRatio = "16:9"
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
     @AppStorage("luma.defaultFrameRate") private var defaultFrameRate = 30
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
+    @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
+    @State private var showAbout = false
     @State private var showClearCache = false
     @State private var showDeviceInfo = false
     @State private var showStorageInfo = false
@@ -37,6 +41,10 @@ struct SettingsPage: View {
                         Toggle("Show Touches", isOn: $showTouches).labelsHidden().tint(EditorPalette.accent)
                     }
                     divider
+                    settingRow("Reduce Motion", icon: "figure.walk") {
+                        Toggle("Reduce Motion", isOn: $reduceMotion).labelsHidden().tint(EditorPalette.accent)
+                    }
+                    divider
                     settingRow("App Theme", icon: "circle.lefthalf.filled") {
                         Picker("App Theme", selection: $theme) {
                             ForEach(themes, id: \.self) { Text($0).tag($0) }
@@ -47,6 +55,20 @@ struct SettingsPage: View {
                         divider
                         settingRow("Accent Colour", icon: "paintpalette") {
                             ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()
+                        }
+                        if #available(iOS 26.0, *) {
+                            divider
+                            settingRow("Disable Liquid Glass", icon: "square.on.square") {
+                                Toggle("Disable Liquid Glass", isOn: $disableLiquidGlass).labelsHidden().tint(EditorPalette.accent)
+                            }
+                            divider
+                            settingRow("UI Compatibility", icon: "rectangle.3.group") {
+                                Picker("UI Compatibility", selection: $uiStyleOverride) {
+                                    Text("System").tag("System")
+                                    Text("iOS 16").tag("iOS 16")
+                                    Text("iOS 18").tag("iOS 18")
+                                }.labelsHidden().tint(EditorPalette.accent)
+                            }
                         }
                     }
                 }
@@ -89,7 +111,7 @@ struct SettingsPage: View {
                     divider
                     actionRow("Report a Bug", icon: "ladybug") { open("https://github.com/IamAizen17/Astra-Old-DontUse/issues") }
                     divider
-                    actionRow("About Luma", icon: "info.circle") { showDeviceInfo = true }
+                    actionRow("About Luma", icon: "info.circle") { showAbout = true }
                 }
                 VStack(spacing: 13) {
                     Text("FOLLOW LUMA").font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
@@ -117,6 +139,11 @@ struct SettingsPage: View {
             Button("Close", role: .cancel) {}
         } message: {
             Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\nStress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
+        }
+        .alert("About Luma", isPresented: $showAbout) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text("Luma Video Editor\nVersion \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")\nA native mobile composition and video editing workspace.")
         }
         .alert("Storage Management", isPresented: $showStorageInfo) {
             Button("Close", role: .cancel) {}

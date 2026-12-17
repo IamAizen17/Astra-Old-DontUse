@@ -62,10 +62,24 @@ final class ProjectStore: ObservableObject {
     }
 
     func create(name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProject {
-        let project = LumaProject(name: name.trimmingCharacters(in: .whitespacesAndNewlines), aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate)
+        let requested = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unique = uniqueName(for: requested.isEmpty ? "New Project" : requested)
+        let project = LumaProject(name: unique, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate)
         projects.insert(project, at: 0)
         persist()
         return project
+    }
+
+    private func uniqueName(for requested: String) -> String {
+        let names = Set(projects.map { $0.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current) })
+        let normalized = requested.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        guard names.contains(normalized) else { return requested }
+        var index = 1
+        while true {
+            let candidate = "\(requested) \(index)"
+            if !names.contains(candidate.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)) { return candidate }
+            index += 1
+        }
     }
 
     func update(_ project: LumaProject) {

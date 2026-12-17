@@ -35,14 +35,9 @@ struct HomePage: View {
                             ForEach(projects.prefix(3)) { project in
                                 Button { onOpenProject(project) } label: {
                                     HStack(spacing: 12) {
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .fill(EditorPalette.accent.opacity(0.12))
-                                            .frame(width: 42, height: 42)
-                                            .overlay {
-                                                Image(systemName: "film")
-                                                    .font(.system(size: 17, weight: .medium))
-                                                    .foregroundStyle(EditorPalette.accent)
-                                            }
+                                        ProjectThumbnail(project: project, compact: true)
+                                            .frame(width: 76, height: 50)
+                                            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(project.name)
                                                 .font(.system(size: 14, weight: .semibold))

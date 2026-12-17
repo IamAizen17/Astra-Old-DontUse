@@ -77,3 +77,24 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Remove the invalid XcodeGen target-level resources key; localized resources are discovered recursively under the app source directory.
 - [x] Correct CI documentation for simulator runtime provisioning and unsigned IPA output.
 - [x] Keep this tracker updated in every implementation task.
+
+
+## UI overhaul and product functionality (2026-12-17)
+- [x] Generate unique project names using incrementing suffixes (New Project, New Project 1, ...).
+- [x] Persist composition settings after creation so the next project and next app launch reuse them.
+- [x] Add custom pixel dimensions to composition creation with validation and animated aspect preview.
+- [x] Show the active sort mode in the Projects sort control.
+- [x] Clear stale multi-selection when projects are deleted outside the Projects page; replace Delete All with Deselect All.
+- [x] Add Luma project import menu and disabled After Effects Coming Soon entry.
+- [x] Add consistent generated project preview thumbnails to Home and Projects.
+- [x] Improve Luma Default palette contrast and move its accent toward blue.
+- [x] Add Reduce Motion preference and iOS 26+ custom-theme compatibility controls.
+- [x] Add About information entry.
+- [ ] Implement touch visualization overlay; the preference alone is not functional yet.
+- [ ] Implement landscape-specific dock and page layouts across Home, Projects, AI, and Settings.
+- [ ] Implement iOS 26/27 native Liquid Glass using an SDK that includes the API; iOS 16/17/18 frosted fallback remains the baseline.
+- [ ] Add reviewed translations for Igbo, Yoruba, Hausa, Hindi, Portuguese, French, Japanese, Chinese, Arabic, and other supported languages.
+- [ ] Implement real CPU/GPU diagnostics, recursive storage accounting, cache indexing, and device diagnostics services.
+- [ ] Replace metadata-only project file export/import with authenticated, versioned .lumapjf packages; document the cross-device integrity threat model.
+- [ ] Capture real rendered composition thumbnails when the media/render pipeline is available.
+- [ ] Verify every UI and settings change on iOS 16, 18, 26, and 27 simulators and physical devices.

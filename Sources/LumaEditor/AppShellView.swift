@@ -73,6 +73,9 @@ struct AppShellView: View {
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
+                UserDefaults.standard.set(ratio, forKey: "luma.defaultRatio")
+                UserDefaults.standard.set(resolution, forKey: "luma.defaultResolution")
+                UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
                 let project = projectStore.create(
                     name: name,
                     aspectRatio: ratio,
@@ -126,13 +129,21 @@ struct AppShellView: View {
                     .accessibilityHidden(true)
                 Spacer()
                 if selectedPage == .projects {
-                    Button { showImporter = true } label: {
+                    Menu {
+                        Button { showImporter = true } label: {
+                            Label("Luma Project File (.lumapjf)", systemImage: "doc.zipper")
+                        }
+                        Button {} label: {
+                            Label("After Effects Project (.aep) · Coming Soon", systemImage: "clock")
+                        }
+                        .disabled(true)
+                    } label: {
                         Image(systemName: "square.and.arrow.down")
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(EditorPalette.accent)
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel("Import .lumapjf project")
+                    .accessibilityLabel("Import Luma project files")
                 } else { Color.clear.frame(width: 44, height: 44) }
             }
         }
@@ -407,17 +418,20 @@ private struct EmptyProjectsView: View {
 
 private struct CompositionSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var projectName = "Untitled Project"
-    @State private var selectedRatio = "16:9"
+    @State private var projectName = "New Project"
+    @State private var selectedRatio = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
     @State private var customWidth = "16"
     @State private var customHeight = "9"
-    @State private var selectedResolution = "1080p"
-    @State private var selectedFrameRate = 30
+    @State private var selectedResolution = UserDefaults.standard.string(forKey: "luma.defaultResolution") ?? "1080p"
+    @State private var selectedFrameRate = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0 ? 30 : UserDefaults.standard.integer(forKey: "luma.defaultFrameRate")
 
     let onCreate: (String, String, String, Int) -> Void
 
     private let ratios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"]
-    private let resolutions = ["480p", "720p", "1080p", "2K", "4K"]
+    private let resolutions = ["480p", "720p", "1080p", "2K", "4K", "Custom"]
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @State private var customResolutionWidth = "1080"
+    @State private var customResolutionHeight = "1080"
     private let frameRates = [24, 25, 30, 50, 60, 120]
 
     private var ratioValue: CGFloat {
@@ -433,6 +447,10 @@ private struct CompositionSheet: View {
         selectedRatio == "Custom" ? "\(customWidth):\(customHeight)" : selectedRatio
     }
 
+    private var resolvedResolution: String {
+        selectedResolution == "Custom" ? "\(customResolutionWidth) × \(customResolutionHeight)" : selectedResolution
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
@@ -440,7 +458,7 @@ private struct CompositionSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("NEW COMPOSITION").font(.system(size: 11, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.accent)
-                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
+                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground).frame(maxWidth: .infinity, alignment: .center)
                         }
                         Spacer()
                         Button { dismiss() } label: {
@@ -478,6 +496,7 @@ private struct CompositionSheet: View {
                         }
                         .aspectRatio(ratioValue, contentMode: .fit)
                         .frame(maxWidth: 105, maxHeight: 70)
+                        .animation(reduceMotion || selectedRatio == "Custom" ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: ratioValue)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(resolvedRatio).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                             Text("Composition shape preview").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
@@ -493,6 +512,13 @@ private struct CompositionSheet: View {
                     }
                     fieldLabel("RESOLUTION")
                     selectionRow(options: resolutions, selected: selectedResolution) { selectedResolution = $0 }
+                    if selectedResolution == "Custom" {
+                        HStack(spacing: 10) {
+                            ratioInput("Width (px)", value: $customResolutionWidth)
+                            Text("×").foregroundStyle(EditorPalette.muted)
+                            ratioInput("Height (px)", value: $customResolutionHeight)
+                        }
+                    }
                     fieldLabel("FRAME RATE")
                     selectionRow(options: frameRates.map { "\($0) FPS" }, selected: "\(selectedFrameRate) FPS") { value in
                         selectedFrameRate = Int(value.replacingOccurrences(of: " FPS", with: "")) ?? 30
@@ -508,7 +534,11 @@ private struct CompositionSheet: View {
                     Button {
                         let trimmed = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !trimmed.isEmpty else { return }
-                        onCreate(trimmed, resolvedRatio, selectedResolution, selectedFrameRate)
+                        if selectedResolution == "Custom" {
+                            guard let width = Int(customResolutionWidth), let height = Int(customResolutionHeight),
+                                  width > 0, height > 0, width <= 16384, height <= 16384 else { return }
+                        }
+                        onCreate(trimmed, resolvedRatio, resolvedResolution, selectedFrameRate)
                     } label: {
                         Text("Create Project")
                             .font(.system(size: 15, weight: .bold))

@@ -68,6 +68,14 @@ struct ProjectsPage: View {
                 projectForTags = nil
             } onClose: { projectForTags = nil }
         }
+        .onChange(of: store.projects.map(\.id)) { currentIDs in
+            let valid = selected.intersection(Set(currentIDs))
+            if valid != selected {
+                selected = valid
+                if selected.isEmpty { isSelecting = false }
+                onSelectionChanged(selected, isSelecting)
+            }
+        }
         .confirmationDialog("Delete \(deleteTarget?.count ?? 0) project(s)?", isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }), titleVisibility: .visible) {
             Button("Delete Permanently", role: .destructive) {
                 if let ids = deleteTarget { store.delete(ids: ids); selected.subtract(ids) }
@@ -98,7 +106,7 @@ struct ProjectsPage: View {
             Spacer(minLength: 4)
             Button("Select All") { selected = Set(visibleProjects.map(\.id)); onSelectionChanged(selected, true) }
                 .font(.system(size: 12, weight: .semibold))
-            Button("Delete All", role: .destructive) { deleteTarget = selected.isEmpty ? Set(visibleProjects.map(\.id)) : selected }
+            Button("Deselect All") { selected.removeAll(); isSelecting = false; onSelectionChanged([], false) }
                 .font(.system(size: 12, weight: .semibold))
         }
         .foregroundStyle(EditorPalette.foreground)
@@ -120,7 +128,7 @@ struct ProjectsPage: View {
             .frame(height: 42)
             .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 11))
             Menu {
-                Picker("Sort Projects", selection: $sort) {
+                Picker("Sort Projects · \(sort.title)", selection: $sort) {
                     ForEach(ProjectSort.allCases) { option in Text(option.title).tag(option) }
                 }
             } label: {
@@ -144,11 +152,9 @@ struct ProjectsPage: View {
                     .font(.system(size: 20))
                     .foregroundStyle(selected.contains(project.id) ? EditorPalette.accent : EditorPalette.muted)
             }
-            Image(systemName: "film.stack")
-                .font(.system(size: 18))
-                .foregroundStyle(EditorPalette.accent)
-                .frame(width: 42, height: 42)
-                .background(EditorPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+            ProjectThumbnail(project: project, compact: true)
+                .frame(width: 72, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Text(project.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(EditorPalette.foreground).lineLimit(1)
