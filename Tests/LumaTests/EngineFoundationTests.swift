@@ -166,6 +166,8 @@ final class EngineFoundationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let package = root.appendingPathComponent("Broken.lumapjf", isDirectory: true)
         try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        let validProject = try fixture().0
+        try JSONEncoder().encode(ProjectPackageManifest(project: validProject)).write(to: package.appendingPathComponent("manifest.json"))
         try Data("not-json".utf8).write(to: package.appendingPathComponent("project.json"))
         XCTAssertThrowsError(try LumaProjectPackageStore().open(from: package))
     }
