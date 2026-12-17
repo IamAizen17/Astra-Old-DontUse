@@ -13,6 +13,7 @@ Status legend: `[x]` implemented in source; `[ ]` not complete. A checked implem
 - [x] Trigger unsigned IPA packaging automatically on pushes to main.
 - [ ] Add a separately configured signed distribution workflow when Apple signing credentials and provisioning profiles are available.
 - [ ] Verify the full CI sequence: unit tests, simulator build, device build, and IPA packaging.
+- [x] Work around the macOS 15 CoreSimulator service initialization issue before runtime discovery; pin missing runtime installation to iOS 18.5 for Xcode 16.4.
 
 ## Build and test fixes
 - [x] Fix `LumaProjectDocument` FileDocument conformance by returning the generated `FileWrapper`.

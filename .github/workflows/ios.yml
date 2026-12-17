@@ -26,11 +26,14 @@ jobs:
           xcodebuild -version
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Install iOS Simulator runtime
+      - name: Initialize CoreSimulator and install iOS 18.5 runtime
         run: |
           set -euo pipefail
-          xcodebuild -downloadPlatform iOS
-          xcrun simctl list runtimes
+          xcrun simctl list >/dev/null
+          if ! xcrun simctl list runtimes | grep -q "iOS 18.5"; then
+            xcodebuild -downloadPlatform iOS -buildVersion 18.5
+          fi
+          xcrun simctl list devices available
       - name: Generate Xcode project
         run: |
           xcodegen generate

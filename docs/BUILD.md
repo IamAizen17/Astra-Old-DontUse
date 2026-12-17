@@ -7,7 +7,7 @@ Luma is built and tested remotely on GitHub-hosted macOS runners. A local Mac is
 `.github/workflows/ios.yml` runs on pushes, pull requests and manual dispatch. It:
 
 1. Selects Xcode and installs XcodeGen.
-2. Downloads an iOS Simulator runtime when the runner image has none.
+2. Initializes CoreSimulator's device cache and installs the Xcode 16.4-compatible iOS 18.5 runtime only when it is missing.
 3. Selects and boots an available iPhone Simulator dynamically.
 4. Runs XCTest on that simulator.
 5. Builds the simulator app.
