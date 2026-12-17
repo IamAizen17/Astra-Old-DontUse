@@ -5,7 +5,6 @@ struct LumaApp: App {
     var body: some Scene {
         WindowGroup {
             AppShellView()
-                .preferredColorScheme(.dark)
         }
     }
 }
