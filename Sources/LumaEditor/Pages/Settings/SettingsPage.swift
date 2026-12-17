@@ -192,7 +192,18 @@ struct SettingsPage: View {
         .alert(statusTitle, isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
-        .fileExporter(isPresented: $showBackupExporter, document: backupDocument, contentType: .json, defaultFilename: "Luma-Projects-Backup") { _ in }
+        .fileExporter(
+            isPresented: $showBackupExporter,
+            document: backupDocument,
+            contentType: UTType.json,
+            defaultFilename: "Luma-Projects-Backup",
+            onCompletion: { (result: Result<URL, Error>) in
+                if case .failure(let error) = result {
+                    statusTitle = "Backup Export"
+                    restoreMessage = "Could not export backup: \(error.localizedDescription)"
+                }
+            }
+        )
         .fileImporter(isPresented: $showRestoreImporter, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
