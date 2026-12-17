@@ -26,6 +26,11 @@ enum LumaPage: String, CaseIterable {
     }
 }
 
+private struct AppShellError: Identifiable {
+    let id = UUID()
+    let message: String
+}
+
 struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @AppStorage("luma.theme") private var theme = "Luma Default"
@@ -36,7 +41,7 @@ struct AppShellView: View {
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var exportDocument = LumaProjectDocument(data: Data())
-    @State private var importError: String?
+    @State private var importError: AppShellError?
     @State private var selectedProjectIDs = Set<UUID>()
     @State private var showBulkDeleteConfirmation = false
     @State private var isProjectMultiSelect = false
@@ -113,22 +118,24 @@ struct AppShellView: View {
                 let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
                 projectStore.replace(with: imported)
                 selectedPage = .projects
-            } catch { importError = error.localizedDescription }
+            } catch { importError = AppShellError(message: error.localizedDescription) }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .alert("Delete selected projects?", isPresented: $showBulkDeleteConfirmation) {
+        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {
             Button("Delete Permanently", role: .destructive) {
                 projectStore.delete(ids: selectedProjectIDs)
                 selectedProjectIDs = []
                 isProjectMultiSelect = false
             }
             Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This permanently deletes the selected project metadata. This action cannot be undone.")
         }
-        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
-            Button("OK", role: .cancel) { importError = nil }
-        } message: { Text(importError ?? "") }
+        .alert(item: $importError) { error in
+            Alert(
+                title: Text("Project File"),
+                message: Text(error.message),
+                dismissButton: .default(Text("OK"))
+            )
+        }
     }
 
     private var pageHeader: some View {
