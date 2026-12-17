@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 enum LumaPage: String, CaseIterable {
@@ -79,11 +80,13 @@ struct AppShellView: View {
 
     private func attachRootPresentations<Content: View>(to content: Content) -> some View {
         content
-            .fileImporter(
-                isPresented: $showImporter,
-                allowedContentTypes: importContentTypes,
-                onCompletion: importProject
-            )
+            .sheet(isPresented: $showImporter) {
+                LumaProjectImportPicker { url in
+                    showImporter = false
+                    importProject(.success(url))
+                }
+                .ignoresSafeArea()
+            }
             .sheet(isPresented: $showShareSheet) {
                 LumaShareSheet(items: shareSheetItems)
                     .onDisappear(perform: cleanupExportFile)
@@ -781,6 +784,40 @@ private struct CompositionSheet: View {
                 }
                 .buttonStyle(.plain)
             }
+        }
+    }
+}
+
+
+private struct LumaProjectImportPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let types = [
+            UTType(filenameExtension: "lumapjf") ?? .json,
+            .json
+        ]
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+
+        init(onPick: @escaping (URL) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
         }
     }
 }
