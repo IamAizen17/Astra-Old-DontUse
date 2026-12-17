@@ -16,7 +16,7 @@ struct HomePage: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Projects")
                             .font(.system(size: 22, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(EditorPalette.foreground)
                         Spacer()
                         Button(action: onViewAll) {
                             HStack(spacing: 5) {
@@ -46,7 +46,7 @@ struct HomePage: View {
                                         VStack(alignment: .leading, spacing: 4) {
                                             Text(project.name)
                                                 .font(.system(size: 14, weight: .semibold))
-                                                .foregroundStyle(.white)
+                                                .foregroundStyle(EditorPalette.foreground)
                                                 .lineLimit(1)
                                             Text(project.resolution)
                                                 .font(.system(size: 11, weight: .medium))
@@ -112,7 +112,7 @@ struct HomePage: View {
                     .foregroundStyle(EditorPalette.accent)
                 Text("Make every frame\ncount.")
                     .font(.system(size: 27, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(EditorPalette.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Your next great edit starts here.")
                     .font(.system(size: 12, weight: .medium))
@@ -155,7 +155,7 @@ private struct EmptyHomeProjects: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("No projects yet")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(EditorPalette.foreground)
                     Text("Create a composition and it will appear here.")
                         .font(.system(size: 11))
                         .foregroundStyle(EditorPalette.muted)
