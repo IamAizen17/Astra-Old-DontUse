@@ -196,3 +196,118 @@ Implementation status: checked items are in source; all new code remains pending
 - [ ] Replace EditorWorkspaceView local placeholder state with a persistent document/session model.
 - [ ] Harden package parser with strict size limits, normalized path containment, symlink rejection, integrity digests, and fuzz tests.
 - [ ] Add project-library integration tests, UI tests, backup importer tests, and device QA.
+
+
+## Editor implementation plan: ordered engineering checklists (2026-12-17)
+
+Status rule: mark a task complete only after implementation, automated tests, and applicable CI/device verification. A compiling stub, placeholder UI, or unsupported engine return value does not count as implementation.
+
+### P0 - Project and session foundation
+- [ ] Define one canonical project document/session model shared by Home, Projects, editor workspace, and package storage.
+- [ ] Map each library project ID to exactly one package-store document and stable on-disk package URL.
+- [ ] Replace metadata-only project open/save paths with package-store-backed create, open, rename, duplicate, move, and delete operations.
+- [ ] Persist composition settings, ordered tracks, layers, source references, transforms, keyframes, editor state, and document revision.
+- [ ] Add schema-versioned project/session serialization with deterministic defaults and migration tests.
+- [ ] Implement atomic document writes using temporary files and replace/rename semantics; never overwrite the last valid document before the new write is durable.
+- [ ] Add debounced autosave for edits, explicit save, save-on-background, and save-before-close.
+- [ ] Track dirty state and save errors; expose retry and prevent silent data loss on failed writes.
+- [ ] Add crash-recovery journal/checkpoint strategy with bounded journal growth and cleanup after successful checkpoint.
+- [ ] On launch, discover recoverable sessions, validate them, and offer restore/discard without overwriting the last known-good project.
+- [ ] Handle concurrent open sessions and stale revisions with conflict detection.
+- [ ] Add tests for create/open/reopen, every persisted domain, migration, atomic-write interruption, autosave debounce, recovery, corrupted journals, and cleanup.
+- [ ] Verify library counts, project metadata, and package contents remain consistent after rename, duplicate, move, delete, and restore.
+
+### P0 - Media pipeline
+- [ ] Define a typed media-asset record with stable asset ID, project-relative path, media kind, source URL/bookmark, duration, dimensions, frame rate, audio format, file size, and content fingerprint.
+- [ ] Implement Photos and Files import with security-scoped URL access and deterministic copy/reference policy.
+- [ ] Copy imported media into a project-managed media directory when portability is required; retain external references only with explicit relink support.
+- [ ] Validate file readability, supported container/codec, duration, dimensions, frame rate, track count, and configured size limits before accepting an asset.
+- [ ] Reject path traversal, symlinks, duplicate normalized paths, unsupported codecs, malformed metadata, and truncated files safely.
+- [ ] Extract metadata with AVFoundation without decoding the full asset into memory.
+- [ ] Decode and cache a real first video frame with cancellation, timeout, and bounded memory.
+- [ ] Generate thumbnails asynchronously and persist cache keys based on asset identity and source revision.
+- [ ] Add missing-media detection, relinking UI, and relink validation that preserves stable asset IDs.
+- [ ] Add progress and actionable errors for import, inspection, copy, and decode operations.
+- [ ] Add fixtures/tests for valid video, audio-only, image, variable frame rate, high bitrate, corrupt/truncated media, unsupported codec, large files, duplicate imports, cancellation, and relinking.
+- [ ] Verify imported media survives app restart, project relocation, backup/restore, and cross-device package extraction.
+
+### P0 - Preview vertical slice
+- [ ] Implement a decoder service that produces timestamped CVPixelBuffer frames from imported video assets.
+- [ ] Define frame request identity, cancellation, generation/revision, timestamp tolerance, and stale-result rejection.
+- [ ] Build a Metal-backed MTKView preview surface and texture cache; do not route live preview through UIImage snapshots.
+- [ ] Convert decoded pixel buffers to Metal textures with correct pixel format, color primaries, transfer function, and clean aperture.
+- [ ] Render the active composition at its actual dimensions and rational frame rate.
+- [ ] Implement frame-accurate seek requests with decoder repositioning, keyframe-aware decode-forward, and completion callbacks.
+- [ ] Implement playback scheduling against a monotonic clock and composition timebase; drop late frames rather than accumulating latency.
+- [ ] Keep preview frame delivery on the render path and guard against out-of-order frames and stale composition revisions.
+- [ ] Add play, pause, step-frame, seek, scrub, and playback-end behavior with one authoritative playhead time.
+- [ ] Handle app backgrounding, interruptions, memory pressure, thermal state, and decoder teardown/recreation.
+- [ ] Add tests for timestamp mapping, seek accuracy, stale-frame rejection, cancellation, frame ordering, playback clock drift, and pause/resume.
+- [ ] Profile preview latency, dropped frames, CPU/GPU time, and memory on the minimum supported device.
+
+### P0 - Timeline foundation
+- [ ] Define a single timeline viewport model containing center time, horizontal offset, zoom scale, visible time range, content bounds, and playhead time.
+- [ ] Centralize time-to-pixel and pixel-to-time conversion; ruler, clips, keyframes, cache indicators, playhead, and graph overlays must use the same transform.
+- [ ] Keep viewport pan, ruler scrub, clip selection, trim handles, and playhead movement as distinct interaction intents.
+- [ ] Implement persistent ordered tracks with stable IDs, track type, visibility, lock, mute/solo, hierarchy, and collapsed state.
+- [ ] Implement clip models with source in/out, timeline start, duration, playback rate, and source-bounded trim validation.
+- [ ] Render track headers, ruler, clip bodies, thumbnails, audio lanes, selection, and playhead from domain state.
+- [ ] Implement selection, horizontal/vertical scrolling, anchored pinch zoom, fit composition, fit selection, and playback-follow.
+- [ ] Implement clip move, trim-start, trim-end, split, duplicate, delete, and snapping with transactional mutations.
+- [ ] Keep trim and split operations bounded by source duration and frame-rate quantization.
+- [ ] Persist viewport and track layout state separately from authoritative composition data where appropriate.
+- [ ] Support rotation, iPad split view, dynamic panel resizing, and compact/expanded timeline layouts without coordinate drift.
+- [ ] Add deterministic coordinate, gesture arbitration, snapping, trim-boundary, split-boundary, zoom-anchor, and viewport persistence tests.
+- [ ] Verify ruler labels, clip edges, keyframes, cache bars, and playhead remain pixel-aligned at multiple zoom levels.
+
+### P1 - Editing operations
+- [ ] Implement non-destructive position, scale, rotation, anchor, opacity, and crop properties with validated units and defaults.
+- [ ] Add keyframe data model with stable IDs, rational frame/time positions, interpolation mode, and typed property values.
+- [ ] Implement linear, hold, Bezier/eased, and spatial interpolation with deterministic boundary behavior.
+- [ ] Compile/cache property evaluators by composition revision, layer ID, and property; invalidate only affected entries.
+- [ ] Add transform handles and inspector controls that read/write the same authoritative property state.
+- [ ] Synchronize inspector, canvas overlays, timeline keyframe lanes, and graph editor bidirectionally.
+- [ ] Add undo/redo transactions for all edits, including compound gestures and multi-selection changes.
+- [ ] Validate mutations before commit and roll back invalid operations without partial state changes.
+- [ ] Persist edit history/checkpoints only where recovery semantics require it; bound memory and history growth.
+- [ ] Add tests for interpolation, evaluator invalidation, transform units, keyframe ordering, undo/redo, rollback, and inspector synchronization.
+- [ ] Verify edits remain correct after save, close, reopen, undo, and redo.
+
+### P1 - Audio and effects
+- [ ] Implement audio asset inspection, decode, playback scheduling, mixing, and master output routing.
+- [ ] Synchronize audio playback with the composition clock and video playhead without cumulative drift.
+- [ ] Add audio clip trim, move, split, gain, mute, fades, waveform generation, and playback-rate handling.
+- [ ] Add track mute/solo and per-clip volume automation with undo/redo and persistence.
+- [ ] Define a versioned effect contract with typed parameters, defaults, validation, and deterministic evaluation.
+- [ ] Implement effect stack ordering, enable/disable, parameter animation, masks, blend modes, and multi-pass scheduling.
+- [ ] Use the same effect/property evaluation semantics for preview and export.
+- [ ] Cache effect resources and compiled pipelines by stable effect identity and parameter/revision dependencies.
+- [ ] Add CPU fallback only for effects that explicitly implement equivalent semantics; never silently substitute different output.
+- [ ] Add tests for audio/video synchronization, fades, waveform bounds, effect ordering, parameter validation, cache invalidation, and preview/export parity.
+
+### P1 - Export
+- [ ] Define export settings for container, video codec, dimensions, rational frame rate, bitrate/quality, audio codec, and color metadata.
+- [ ] Implement deterministic composition rendering using the same layer, transform, keyframe, and effect evaluation as preview.
+- [ ] Implement VideoToolbox encoding with correct timestamps, pixel formats, color metadata, and audio muxing.
+- [ ] Render and encode incrementally with bounded frame queues and memory backpressure.
+- [ ] Add progress reporting based on completed composition time and encoding state.
+- [ ] Implement cancellation that stops render, decode, encode, and mux stages and cleans temporary output safely.
+- [ ] Write to a temporary destination and atomically finalize only after successful container validation.
+- [ ] Validate output duration, dimensions, frame rate, codec, audio presence, readability, and expected file size.
+- [ ] Handle insufficient storage, encoder failure, backgrounding, thermal pressure, and destination permission errors.
+- [ ] Add golden-frame and end-to-end tests comparing preview and export output for representative compositions.
+- [ ] Verify export on supported physical devices, including long, high-resolution, high-bitrate, and audio-heavy projects.
+
+### P2 - Hardening
+- [ ] Add signposts and profiling for import, decode, preview, timeline interaction, composition evaluation, audio, effects, autosave, and export.
+- [ ] Establish device-tier budgets for resident memory, decoded-frame cache, thumbnail cache, project package size, and concurrent work.
+- [ ] Add memory-pressure responses that release caches and reduce decode/render concurrency without corrupting document state.
+- [ ] Add thermal-aware quality and scheduling policies with explicit user-visible quality state.
+- [ ] Add fuzzing and adversarial tests for package manifests, media metadata, path normalization, and serialized domain models.
+- [ ] Add crash-recovery, interrupted-write, disk-full, permission-loss, and process-termination tests.
+- [ ] Add accessibility labels, VoiceOver order, Dynamic Type checks, contrast checks, and Reduce Motion verification across editor workflows.
+- [ ] Complete localization QA for all supported languages, pluralization, formatted values, truncation, and right-to-left layout.
+- [ ] Add long-session soak tests with repeated import, edit, playback, undo/redo, autosave, background/foreground, and export cycles.
+- [ ] Add performance regression thresholds for seek latency, playback frame drops, timeline gesture latency, memory growth, and export throughput.
+- [ ] Verify on minimum-supported iPhone hardware and iPad layouts across supported OS versions.
+- [ ] Publish release exit criteria and require CI, device QA, recovery, and export validation before release.
