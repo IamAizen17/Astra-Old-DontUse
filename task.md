@@ -134,3 +134,49 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Keep anti-debugging claims out of the product until a concrete threat model and platform-safe implementation exist.
 
 - [x] Respect both the in-app Reduce Motion preference and the system accessibility Reduce Motion setting across animated screens.
+
+
+## Luma pre-editor patch set (2026-12-17)
+
+Implementation status: checked items are in source; all new code remains pending the final iOS CI run and device QA.
+
+### P0 - Data integrity and crash fixes
+- [x] Add password-derived PBKDF2-SHA256 and AES-256-GCM encryption for portable `.lumabackup` files.
+- [x] Add encrypted backup restore with authentication and legacy JSON restore compatibility.
+- [x] Add codec tests for round-trip, wrong-password, corrupted-payload, and weak-password cases.
+- [x] Stabilize manual toast dismissal, cancel stale auto-dismiss work, and animate compact left-entry notifications.
+- [ ] Verify backup codec and toast changes in a successful iOS CI run.
+- [ ] Verify backup creation, cross-device restore, wrong-password retry, and share-sheet dismissal on device.
+
+### P1 - Core shell and composition UX
+- [x] Replace single-tap touch markers with simultaneous multitouch tracking, live positions, animated ripples, and fade-out.
+- [x] Widen the portrait navigation dock.
+- [x] Animate page changes and respect both in-app and system Reduce Motion.
+- [x] Remove the Disable Liquid Glass setting and its override path.
+- [x] Make Luma Default and Dark distinct palettes; use opaque, high-contrast surfaces for Light.
+- [x] Keep custom aspect ratio and custom resolution mutually exclusive in Settings and composition creation.
+- [x] Default new custom aspect ratios to 16:9 dimensions (1920×1080) and animate the custom shape preview.
+- [x] Add custom frame rate entry with 1–240 FPS validation and persisted defaults.
+- [x] Keep Reduce Motion disabled by default.
+
+### P1 - Projects and settings
+- [x] Add Project, Presets, and Plugins tabs above project search and sorting.
+- [x] Keep Project as the default tab and label Presets and Plugins as planned features.
+- [x] Add concise explanations beneath settings controls and navigation rows.
+- [x] Show available device storage rather than total/used device storage in Storage Management.
+- [x] Add an in-app Open Source Licenses page; distinguish Apple SDK frameworks from open-source dependencies.
+- [x] Add a bundled JSON release-notes source instead of hardcoded patch-note rows.
+- [x] Set marketing version to 0.1.0 and baseline build to 0007, based on seven distinct successful IPA-build commits in the repository history.
+- [x] Add a Luma brand mark to the project interface and About page.
+- [ ] Add the final 1024×1024 app icon asset to the Xcode asset catalog.
+- [ ] Verify that the JSON release notes are bundled and displayed in the built app.
+
+### P2 - Final verification and release polish
+- [ ] Resolve any compiler or test failures from the final branch CI run.
+- [ ] Run the complete iOS test suite and inspect the final Actions logs.
+- [ ] Verify light, dark, Luma Default, and AMOLED themes on supported iOS versions.
+- [ ] Verify multitouch, toast interaction, dock sizing, and page transitions on iPhone and iPad.
+- [ ] Verify custom aspect ratio, resolution, and frame rate persistence across relaunch.
+- [ ] Verify the app icon, About version/build display, and JSON patch notes in an IPA.
+- [ ] Merge only after CI and device verification are successful.
+
