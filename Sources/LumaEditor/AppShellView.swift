@@ -115,7 +115,7 @@ struct AppShellView: View {
             }
             .preferredColorScheme(.dark)
         }
-        .fullScreenCover(isPresented: $isEditorPresented, content: editorCoverContent)
+        .fullScreenCover(isPresented: $isEditorPresented) { editorCoverContent }
 
     }
 
