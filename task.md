@@ -10,12 +10,14 @@ Status legend: `[x]` implemented in source; `[ ]` not complete. A checked implem
 - [x] Keep artifact retention selectable (7, 14, 30, 90 days).
 - [x] Validate the generated archive app and IPA ZIP structure in the workflow.
 - [ ] Verify the dedicated IPA workflow completes successfully on GitHub Actions.
+- [x] Trigger unsigned IPA packaging automatically on pushes to main.
 - [ ] Add a separately configured signed distribution workflow when Apple signing credentials and provisioning profiles are available.
 - [ ] Verify the full CI sequence: unit tests, simulator build, device build, and IPA packaging.
 
 ## Build and test fixes
 - [x] Fix `LumaProjectDocument` FileDocument conformance by returning the generated `FileWrapper`.
 - [ ] Confirm the FileDocument fix passes the iOS Simulator test build.
+- [x] Install an iOS Simulator runtime and select an available iPhone dynamically in CI.
 - [ ] Add regression coverage for project document import/export and malformed project files.
 - [ ] Keep the test suite independent of simulator-only assumptions where possible.
 
