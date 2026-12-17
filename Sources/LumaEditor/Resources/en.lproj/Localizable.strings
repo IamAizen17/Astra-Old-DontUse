@@ -5,7 +5,7 @@
 "Settings" = "Settings";
 "View Other Projects" = "View Other Projects";
 "WELCOME TO LUMA" = "WELCOME TO LUMA";
-"Make every frame\\ncount." = "Make every frame\\ncount.";
+"Make every frame\ncount." = "Make every frame\ncount.";
 "Your next great edit starts here." = "Your next great edit starts here.";
 "No projects yet" = "No projects yet";
 "Create a composition and it will appear here." = "Create a composition and it will appear here.";
@@ -74,7 +74,7 @@
 "Clear Luma cache?" = "Clear Luma cache?";
 "Only regenerable preview cache will be removed. Project files are not affected." = "Only regenerable preview cache will be removed. Project files are not affected.";
 "Close" = "Close";
-"Documents and cache storage: %.1f MB\\nProject metadata is stored separately in app preferences." = "Documents and cache storage: %.1f MB\\nProject metadata is stored separately in app preferences.";
+"Documents and cache storage: %.1f MB\nProject metadata is stored separately in app preferences." = "Documents and cache storage: %.1f MB\nProject metadata is stored separately in app preferences.";
 "Project backup restored successfully." = "Project backup restored successfully.";
 "Cache cleared." = "Cache cleared.";
 "Could not restore backup: %@" = "Could not restore backup: %@";
@@ -87,3 +87,7 @@
 "A smarter way to create" = "A smarter way to create";
 "LUMA AI IS COMING SOON" = "LUMA AI IS COMING SOON";
 "Creative tools are being prepared for a future update." = "Creative tools are being prepared for a future update.";
+"LUMA - HOME" = "LUMA - HOME";
+"LUMA - PROJECTS" = "LUMA - PROJECTS";
+"LUMA - AI" = "LUMA - AI";
+"LUMA - SETTINGS" = "LUMA - SETTINGS";
