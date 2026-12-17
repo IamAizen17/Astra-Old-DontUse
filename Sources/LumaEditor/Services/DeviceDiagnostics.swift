@@ -68,13 +68,18 @@ enum DeviceDiagnostics {
         ]
 
         let fileSystem = (try? manager.attributesOfFileSystem(forPath: NSHomeDirectory())) ?? [:]
-        let total = (fileSystem[.systemSize] as? NSNumber)?.int64Value ?? 0
-        let free = (fileSystem[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
+        let availableFromVolume = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(
+            forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]
+        )
+        let available = availableFromVolume?.volumeAvailableCapacityForImportantUsage
+            ?? availableFromVolume?.volumeAvailableCapacity.map(Int64.init)
+            ?? (fileSystem[.systemFreeSize] as? NSNumber)?.int64Value
+            ?? 0
         result.append(StorageEntry(
-            category: .deviceStorage,
-            title: "Device Storage",
-            detail: "Available device capacity, not app-owned storage.",
-            bytes: max(0, total - free),
+            category: .availableDeviceStorage,
+            title: "Available Device Storage",
+            detail: "Free storage capacity currently available on this device.",
+            bytes: max(0, available),
             canClear: false
         ))
         return result
