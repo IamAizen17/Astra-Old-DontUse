@@ -51,7 +51,9 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Add project search, sorting, selection, and metadata actions.
 - [x] Add Settings sections and persistent preferences.
 - [ ] Complete visual QA on iPhone and iPad in portrait and landscape.
-- [ ] Implement touch visualization rather than only persisting its preference.
+- [x] Add a vertical navigation rail for landscape layouts, including the AI page.
+- [ ] Finish page-specific landscape density and spacing refinements.
+- [x] Implement a global touch visualization overlay driven by the Show Touches preference.
 - [ ] Implement accurate recursive storage accounting and engine-backed stress testing.
 - [ ] Connect the project library and file-import/export UI to the native .lumapjf package store.
 
@@ -117,3 +119,11 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Add language selection and stable locale identifiers for Igbo, Yoruba, Hausa, Hindi, Portuguese, French, Japanese, Simplified Chinese, and Arabic.
 - [x] Enable right-to-left layout direction for Arabic.
 - [ ] Complete professional translation review for all screens, alerts, menus, accessibility labels, and formatted messages in each language.
+
+
+## Luma project package security
+- [ ] Replace the current metadata-only JSON .lumapjf import/export with the native versioned package store and media-aware project mapping.
+- [ ] Add a binary, compressed container with a versioned header, strict parser limits, SHA-256 corruption detection, and atomic writes.
+- [ ] Enforce path containment, symlink rejection, media size limits, and schema validation for every imported asset.
+- [ ] Design a portable authenticity/signature trust model before claiming cryptographic tamper resistance. With no password or external trust anchor, a secret embedded in the app can be extracted; obfuscation alone is not security.
+- [ ] Keep anti-debugging claims out of the product until a concrete threat model and platform-safe implementation exist.
