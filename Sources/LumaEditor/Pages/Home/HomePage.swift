@@ -13,8 +13,8 @@ struct HomePage: View {
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
-                VStack(alignment: .leading, spacing: 25) {
-                    welcomeBanner
+                VStack(alignment: .leading, spacing: geometry.size.height < 450 ? 14 : 25) {
+                    welcomeBanner(compact: geometry.size.height < 450)
                     HStack(alignment: .firstTextBaseline) {
                         Text("Projects")
                             .font(.system(size: 22, weight: .bold, design: .rounded))
@@ -33,7 +33,7 @@ struct HomePage: View {
                     if projects.isEmpty {
                         EmptyHomeProjects(onCreateProject: onCreateProject)
                     } else {
-                        VStack(spacing: 9) {
+                        LazyVGrid(columns: geometry.size.width > geometry.size.height ? [GridItem(.flexible()), GridItem(.flexible())] : [GridItem(.flexible())], spacing: 9) {
                             ForEach(projects.prefix(3)) { project in
                                 Button { onOpenProject(project) } label: {
                                     HStack(spacing: 12) {
@@ -73,7 +73,7 @@ struct HomePage: View {
         }
     }
 
-    private var welcomeBanner: some View {
+    private func welcomeBanner(compact: Bool) -> some View {
         ZStack(alignment: .leading) {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(
@@ -89,18 +89,18 @@ struct HomePage: View {
                 )
             Circle()
                 .stroke(EditorPalette.accent.opacity(0.17), lineWidth: 1)
-                .frame(width: 190, height: 190)
-                .offset(x: 210, y: 15)
+                .frame(width: compact ? 150 : 190, height: compact ? 150 : 190)
+                .offset(x: compact ? 165 : 210, y: 15)
             Circle()
                 .stroke(EditorPalette.accent.opacity(0.12), lineWidth: 1)
-                .frame(width: 135, height: 135)
-                .offset(x: 235, y: 15)
+                .frame(width: compact ? 105 : 135, height: compact ? 105 : 135)
+                .offset(x: compact ? 185 : 235, y: 15)
             Image(systemName: "sparkles")
-                .font(.system(size: 72, weight: .ultraLight))
+                .font(.system(size: compact ? 54 : 72, weight: .ultraLight))
                 .foregroundStyle(EditorPalette.accent.opacity(0.9))
                 .rotationEffect(.degrees(bannerIsAnimating ? 9 : -9))
                 .scaleEffect(bannerIsAnimating ? 1.06 : 0.94)
-                .offset(x: 225, y: -1)
+                .offset(x: compact ? 175 : 225, y: -1)
                 .shadow(color: EditorPalette.accent.opacity(0.32), radius: 24)
             VStack(alignment: .leading, spacing: 10) {
                 Text("WELCOME TO LUMA")
@@ -108,18 +108,18 @@ struct HomePage: View {
                     .tracking(2.2)
                     .foregroundStyle(EditorPalette.accent)
                 Text("Make every frame\ncount.")
-                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .font(.system(size: compact ? 22 : 27, weight: .bold, design: .rounded))
                     .foregroundStyle(EditorPalette.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("Your next great edit starts here.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.66))
             }
-            .padding(.vertical, 25)
+            .padding(.vertical, compact ? 16 : 25)
             .padding(.leading, 21)
-            .padding(.trailing, 90)
+            .padding(.trailing, compact ? 75 : 90)
         }
-        .frame(height: 174)
+        .frame(height: compact ? 132 : 174)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 22, style: .continuous)

@@ -396,39 +396,52 @@ private struct AIComingSoonPage: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
-        VStack(spacing: 22) {
-            Spacer()
-            ZStack {
-                Circle().fill(EditorPalette.accent.opacity(0.07)).frame(width: 210, height: 210).scaleEffect(isPulsing ? 1.12 : 0.88)
-                Circle().stroke(EditorPalette.accent.opacity(0.22), lineWidth: 1).frame(width: 166, height: 166)
-                Circle().trim(from: 0.08, to: 0.78).stroke(EditorPalette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round)).frame(width: 166, height: 166).rotationEffect(.degrees(isOrbiting ? 360 : 0))
-                Image(systemName: "sparkles")
-                    .font(.system(size: 54, weight: .light))
-                    .foregroundStyle(EditorPalette.accent)
-                Image(systemName: "sparkle")
-                    .font(.system(size: 20, weight: .medium))
+        GeometryReader { geometry in
+            let compact = geometry.size.height < 450
+            let diameter = min(210, max(128, geometry.size.height * 0.46))
+            VStack(spacing: compact ? 10 : 22) {
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle()
+                        .fill(EditorPalette.accent.opacity(0.07))
+                        .frame(width: diameter, height: diameter)
+                        .scaleEffect(isPulsing ? 1.12 : 0.88)
+                    Circle()
+                        .stroke(EditorPalette.accent.opacity(0.22), lineWidth: 1)
+                        .frame(width: diameter * 0.79, height: diameter * 0.79)
+                    Circle()
+                        .trim(from: 0.08, to: 0.78)
+                        .stroke(EditorPalette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .frame(width: diameter * 0.79, height: diameter * 0.79)
+                        .rotationEffect(.degrees(isOrbiting ? 360 : 0))
+                    Image(systemName: "sparkles")
+                        .font(.system(size: diameter * 0.26, weight: .light))
+                        .foregroundStyle(EditorPalette.accent)
+                    Image(systemName: "sparkle")
+                        .font(.system(size: diameter * 0.095, weight: .medium))
+                        .foregroundStyle(EditorPalette.foreground)
+                        .offset(x: diameter * 0.39, y: -diameter * 0.25)
+                        .rotationEffect(.degrees(isOrbiting ? 360 : 0))
+                }
+                .animation((reduceMotion || systemReduceMotion) ? nil : .linear(duration: 12).repeatForever(autoreverses: false), value: isOrbiting)
+                .animation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: isPulsing)
+                Text("A smarter way to create")
+                    .font(.system(size: compact ? 19 : 23, weight: .bold, design: .rounded))
                     .foregroundStyle(EditorPalette.foreground)
-                    .offset(x: 82, y: -52)
-                    .rotationEffect(.degrees(isOrbiting ? 360 : 0))
+                Text("LUMA AI IS COMING SOON")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(2.2)
+                    .foregroundStyle(EditorPalette.accent)
+                Text("Creative tools are being prepared for a future update.")
+                    .font(.system(size: compact ? 11 : 13))
+                    .foregroundStyle(EditorPalette.muted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 280)
+                Spacer(minLength: 0)
             }
-            .animation((reduceMotion || systemReduceMotion) ? nil : .linear(duration: 12).repeatForever(autoreverses: false), value: isOrbiting)
-            .animation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 2.4).repeatForever(autoreverses: true), value: isPulsing)
-            Text("A smarter way to create")
-                .font(.system(size: 23, weight: .bold, design: .rounded))
-                .foregroundStyle(EditorPalette.foreground)
-            Text("LUMA AI IS COMING SOON")
-                .font(.system(size: 11, weight: .bold))
-                .tracking(2.2)
-                .foregroundStyle(EditorPalette.accent)
-            Text("Creative tools are being prepared for a future update.")
-                .font(.system(size: 13))
-                .foregroundStyle(EditorPalette.muted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-            Spacer()
+            .padding(compact ? 10 : 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity)
         .onAppear {
             guard !reduceMotion && !systemReduceMotion else { return }
             isOrbiting = true

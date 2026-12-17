@@ -112,7 +112,7 @@ struct ProjectsPage: View {
         .foregroundStyle(EditorPalette.foreground)
         .padding(.horizontal, 18)
         .frame(height: 54)
-        .background(EditorPalette.surface)
+        .modifier(LumaGlassSurface(radius: 12))
     }
 
     private var searchAndSort: some View {
@@ -181,7 +181,13 @@ struct ProjectsPage: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 11)
-        .background(selected.contains(project.id) ? EditorPalette.accent.opacity(0.12) : EditorPalette.surface, in: RoundedRectangle(cornerRadius: 14))
+        .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 14))
+        .modifier(LumaGlassSurface(radius: 14))
+        .overlay {
+            if selected.contains(project.id) {
+                RoundedRectangle(cornerRadius: 14).fill(EditorPalette.accent.opacity(0.12))
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture {
             if isSelecting {

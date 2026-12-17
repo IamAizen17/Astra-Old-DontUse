@@ -43,7 +43,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Audit every remaining user-facing string in all pages, menus, alerts, accessibility labels, and editor controls.
 - [ ] Add plural-aware and formatted localized messages where needed.
 - [ ] Verify layout at longer translated string lengths and right-to-left readiness.
-- [ ] Add more languages only after translation review.
+- [x] Add initial translations and locale support for nine additional languages.
+- [ ] Complete professional translation review before release.
 
 ## App shell and pages
 - [x] Launch into Home and provide Home, Projects, Create, AI, and Settings dock destinations.
@@ -92,11 +93,15 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Improve Luma Default palette contrast and move its accent toward blue.
 - [x] Add Reduce Motion preference and iOS 26+ custom-theme compatibility controls.
 - [x] Add About information entry.
-- [ ] Implement touch visualization overlay; the preference alone is not functional yet.
-- [ ] Implement landscape-specific dock and page layouts across Home, Projects, AI, and Settings.
+- [x] Implement a global touch visualization overlay driven by the Show Touches preference.
+- [x] Add a vertical landscape navigation rail that remains visible on the AI page.
+- [x] Adapt Home project cards to a two-column landscape grid and compact its hero banner.
+- [x] Adapt the AI page animation and spacing to landscape height.
+- [ ] Finish page-specific landscape density and spacing refinements in Settings and the editor.
 - [x] Add a compiler-gated native Liquid Glass path for iOS 26+ and frosted fallback for iOS 18+, with opaque iOS 16/17 fallback; native path still requires Xcode 26 SDK verification.
 - [ ] Add reviewed translations for Igbo, Yoruba, Hausa, Hindi, Portuguese, French, Japanese, Chinese, Arabic, and other supported languages.
-- [ ] Implement real CPU/GPU diagnostics, recursive storage accounting, cache indexing, and device diagnostics services.
+- [x] Implement bounded CPU and Metal GPU diagnostics, recursive app-container storage accounting, and device information.
+- [ ] Add dedicated cache indexing and per-project storage breakdowns.
 - [ ] Replace metadata-only project file export/import with authenticated, versioned .lumapjf packages; document the cross-device integrity threat model.
 - [ ] Capture real rendered composition thumbnails when the media/render pipeline is available.
 - [ ] Verify every UI and settings change on iOS 16, 18, 26, and 27 simulators and physical devices.
@@ -127,3 +132,5 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Enforce path containment, symlink rejection, media size limits, and schema validation for every imported asset.
 - [ ] Design a portable authenticity/signature trust model before claiming cryptographic tamper resistance. With no password or external trust anchor, a secret embedded in the app can be extracted; obfuscation alone is not security.
 - [ ] Keep anti-debugging claims out of the product until a concrete threat model and platform-safe implementation exist.
+
+- [x] Respect both the in-app Reduce Motion preference and the system accessibility Reduce Motion setting across animated screens.
