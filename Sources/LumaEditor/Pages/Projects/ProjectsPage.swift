@@ -338,7 +338,7 @@ private struct FormSheet: View {
                     Text(LocalizedStringKey(title))
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(EditorPalette.foreground)
-                    Text("Choose a clear name for this project.")
+                    Text(title == "Rename Project" ? "Choose a clear name for this project." : "Separate tags with commas.")
                         .font(.system(size: 11))
                         .foregroundStyle(EditorPalette.muted)
                 }
