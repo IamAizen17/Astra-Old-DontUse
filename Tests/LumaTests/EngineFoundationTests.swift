@@ -1,0 +1,164 @@
+import XCTest
+@testable import Luma
+
+final class EngineFoundationTests: XCTestCase {
+    private func fixture() throws -> (LumaProjectDocument, UUID, UUID) {
+        let compositionID = UUID()
+        let layer = TimelineLayer(name: "Video", type: .video, order: 0, startFrame: 10,
+                                  sourceInFrame: 0, sourceOutFrame: 100, sourceDurationFrames: 120)
+        let composition = Composition(id: compositionID, name: "Main",
+                                      settings: CompositionSettings(width: 1920, height: 1080,
+                                                                    frameRate: try RationalFrameRate(30),
+                                                                    durationFrames: 300),
+                                      layers: [layer])
+        let project = LumaProjectDocument(name: "Test Project", compositions: [composition])
+        return (project, compositionID, layer.id)
+    }
+
+    func testRationalFrameRateNormalizesAndConvertsFrames() throws {
+        let rate = try RationalFrameRate(60_000, 2_002)
+        XCTAssertEqual(rate.numerator, 30_000)
+        XCTAssertEqual(rate.denominator, 1_001)
+        let time = try FrameTimebase.time(forFrame: 30_000, at: rate)
+        XCTAssertEqual(time.value, 30_030_000)
+        XCTAssertEqual(time.timescale, 30_000)
+        XCTAssertEqual(try FrameTimebase.frame(for: time, at: rate), 30_000)
+    }
+
+    func testFrameConversionRejectsOverflowAndInvalidRate() throws {
+        XCTAssertThrowsError(try RationalFrameRate(0))
+        let rate = try RationalFrameRate(1)
+        XCTAssertThrowsError(try FrameTimebase.time(forFrame: Int64.max, at: rate))
+    }
+
+    func testTimelineViewportCoordinateRoundTripAndAnchoredZoom() throws {
+        let viewport = try TimelineViewport(originFrame: 120, pointsPerFrame: 2, width: 600)
+        XCTAssertEqual(viewport.frame(forX: viewport.x(forFrame: 240)), 240, accuracy: 0.0001)
+        let anchor = 210.0
+        let before = viewport.frame(forX: anchor)
+        let zoomed = try viewport.zoomed(by: 2, anchoredAtX: anchor)
+        XCTAssertEqual(zoomed.frame(forX: anchor), before, accuracy: 0.0001)
+    }
+
+    func testTrimmingIsSourceBoundedAndFrameAccurate() throws {
+        let (_, _, layerID) = try fixture()
+        let layer = TimelineLayer(id: layerID, name: "Clip", type: .video, order: 0,
+                                  startFrame: 20, sourceInFrame: 5, sourceOutFrame: 80,
+                                  sourceDurationFrames: 80)
+        let trimmed = try TimelineEditing.trimStart(layer, toTimelineFrame: 30)
+        XCTAssertEqual(trimmed.sourceInFrame, 15)
+        XCTAssertEqual(trimmed.endFrame, layer.endFrame)
+        XCTAssertThrowsError(try TimelineEditing.trimEnd(layer, toTimelineFrame: 200))
+    }
+
+    func testSplitPreservesSourceAndTimelineContinuity() throws {
+        let layer = TimelineLayer(name: "Clip", type: .video, order: 0,
+                                  startFrame: 10, sourceInFrame: 5, sourceOutFrame: 105,
+                                  sourceDurationFrames: 120)
+        let (left, right) = try TimelineEditing.split(layer, atTimelineFrame: 60)
+        XCTAssertEqual(left.endFrame, 60)
+        XCTAssertEqual(right.startFrame, 60)
+        XCTAssertEqual(left.sourceOutFrame, right.sourceInFrame)
+        XCTAssertNotEqual(left.id, right.id)
+    }
+
+    func testProjectValidatorRejectsInvalidLayerSourceRange() throws {
+        let (project, compositionID, _) = try fixture()
+        var invalid = project
+        invalid.compositions[0].layers[0].sourceOutFrame = 500
+        XCTAssertThrowsError(try ProjectValidator.validate(invalid)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .invalidLayerTiming(invalid.compositions[0].layers[0].id))
+        }
+        XCTAssertEqual(invalid.compositions[0].id, compositionID)
+    }
+
+    func testProjectValidatorDetectsPrecompositionCycles() throws {
+        let firstID = UUID()
+        let secondID = UUID()
+        let firstLayer = TimelineLayer(name: "B", type: .precomposition, order: 0,
+                                       sourceOutFrame: 10, precompositionID: secondID)
+        let secondLayer = TimelineLayer(name: "A", type: .precomposition, order: 0,
+                                        sourceOutFrame: 10, precompositionID: firstID)
+        let first = Composition(id: firstID, name: "A", settings: CompositionSettings(durationFrames: 30), layers: [firstLayer])
+        let second = Composition(id: secondID, name: "B", settings: CompositionSettings(durationFrames: 30), layers: [secondLayer])
+        let project = LumaProjectDocument(name: "Cycle", compositions: [first, second])
+        XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .compositionCycle)
+        }
+    }
+
+    func testEditingTransactionsUndoRedoAndRollback() throws {
+        let (project, compositionID, layerID) = try fixture()
+        let engine = try EditingCommandEngine(document: project)
+        try engine.performTransaction([
+            .renameLayer(compositionID: compositionID, layerID: layerID, name: "Renamed"),
+            .setProperty(compositionID: compositionID, layerID: layerID, key: .opacity, value: 0.5)
+        ], label: "Rename and adjust")
+        XCTAssertEqual(engine.document.compositions[0].layers[0].name, "Renamed")
+        XCTAssertEqual(engine.document.compositions[0].layers[0].properties.opacity, 0.5)
+        XCTAssertTrue(engine.canUndo)
+        try engine.undo()
+        XCTAssertEqual(engine.document.compositions[0].layers[0].name, "Video")
+        try engine.redo()
+        XCTAssertEqual(engine.document.compositions[0].layers[0].name, "Renamed")
+
+        let revision = engine.revision
+        XCTAssertThrowsError(try engine.performTransaction([
+            .renameLayer(compositionID: compositionID, layerID: layerID, name: "Should Roll Back"),
+            .setProperty(compositionID: compositionID, layerID: layerID, key: .opacity, value: 4)
+        ]))
+        XCTAssertEqual(engine.revision, revision)
+        XCTAssertEqual(engine.document.compositions[0].layers[0].name, "Renamed")
+    }
+
+    func testEditingSplitAndDuplicateMaintainUniqueLayerIDsAndOrder() throws {
+        let (project, compositionID, layerID) = try fixture()
+        let engine = try EditingCommandEngine(document: project)
+        try engine.perform(.splitLayer(compositionID: compositionID, layerID: layerID, atFrame: 50))
+        try engine.perform(.duplicateLayer(compositionID: compositionID, layerID: layerID))
+        let layers = engine.document.compositions[0].layers
+        XCTAssertEqual(Set(layers.map(\.id)).count, layers.count)
+        XCTAssertEqual(Set(layers.map(\.order)).count, layers.count)
+        XCTAssertEqual(layers.count, 3)
+    }
+
+    func testLumapjfPackageRoundTripAndAssetPortability() throws {
+        let (base, _, _) = try fixture()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let media = root.appendingPathComponent("source.mov")
+        try Data([0, 1, 2, 3]).write(to: media)
+        var project = base
+        let asset = MediaAsset(relativePath: "external/source.mov", mediaType: .video)
+        project.assets = [asset]
+        project.compositions[0].layers[0].assetID = asset.id
+        let package = root.appendingPathComponent("Project.lumapjf", isDirectory: true)
+        let store = LumaProjectPackageStore()
+        let saved = try store.save(project, mediaFiles: [asset.id: media], to: package)
+        let reopened = try store.open(from: package)
+        XCTAssertEqual(reopened.id, saved.id)
+        XCTAssertEqual(reopened.compositions, saved.compositions)
+        XCTAssertEqual(reopened.assets.first?.relativePath, "Assets/\(asset.id.uuidString).mov")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: package.appendingPathComponent(reopened.assets[0].relativePath).path))
+    }
+
+    func testLumapjfRejectsMalformedAndUnsupportedProjects() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let package = root.appendingPathComponent("Broken.lumapjf", isDirectory: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        try Data("not-json".utf8).write(to: package.appendingPathComponent("project.json"))
+        XCTAssertThrowsError(try LumaProjectPackageStore().open(from: package))
+    }
+
+    func testCABIFrameConversionAndInvalidArguments() {
+        var value: Int64 = 0
+        var scale: Int32 = 0
+        XCTAssertEqual(luma_engine_frame_to_time(90, 30, 1, &value, &scale), LUMA_ENGINE_OK)
+        XCTAssertEqual(value, 90)
+        XCTAssertEqual(scale, 30)
+        XCTAssertEqual(luma_engine_frame_to_time(-1, 30, 1, &value, &scale), LUMA_ENGINE_INVALID_ARGUMENT)
+        XCTAssertEqual(luma_engine_frame_to_time(90, 30, 1, nil, &scale), LUMA_ENGINE_INVALID_ARGUMENT)
+    }
+}
