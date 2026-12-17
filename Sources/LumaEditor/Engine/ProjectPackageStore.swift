@@ -9,6 +9,16 @@ public enum ProjectPackageError: Error, Equatable {
     case invalidManifest
 }
 
+public struct SavedProjectPackage {
+    public let project: LumaProjectModel
+    public let url: URL
+
+    public init(project: LumaProjectModel, url: URL) {
+        self.project = project
+        self.url = url
+    }
+}
+
 public struct ProjectPackageManifest: Codable, Equatable {
     public let packageFormatVersion: Int
     public let projectID: UUID
@@ -140,7 +150,27 @@ public final class LumaProjectPackageStore {
     }
 
     public func autosavePackageURL(for projectID: UUID) throws -> URL {
-        try autosaveDirectory().appendingPathComponent(\"\\(projectID.uuidString).lumapjf\", isDirectory: true)
+        try autosaveDirectory().appendingPathComponent("\(projectID.uuidString).lumapjf", isDirectory: true)
+    }
+
+    public func loadSavedProject(for projectID: UUID) throws -> SavedProjectPackage? {
+        let documents = try fileManager.url(
+            for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        let folders = [
+            documents.appendingPathComponent("Luma Projects", isDirectory: true),
+            documents.appendingPathComponent("Luma Project Copies", isDirectory: true)
+        ]
+        var matches: [SavedProjectPackage] = []
+        for folder in folders where fileManager.fileExists(atPath: folder.path) {
+            let urls = try fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension.lowercased() == "lumapjf" }
+            for url in urls {
+                guard let project = try? open(from: url), project.id == projectID else { continue }
+                matches.append(SavedProjectPackage(project: project, url: url))
+            }
+        }
+        return matches.max { $0.project.modifiedAt < $1.project.modifiedAt }
     }
 
     public func deleteAutosave(for projectID: UUID) throws {
@@ -234,5 +264,10 @@ public final class ProjectAutosaveController {
         pendingWork?.cancel()
         pendingWork = nil
         lock.unlock()
+    }
+
+    public func cancelPendingAndWait() {
+        cancelPending()
+        queue.sync {}
     }
 }

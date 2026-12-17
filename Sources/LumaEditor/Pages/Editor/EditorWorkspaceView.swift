@@ -176,7 +176,10 @@ struct EditorWorkspaceView: View {
                 .presentationDetents([.medium])
         }
         .onAppear {
+            projectName = session.document.name
             if let settings = session.composition?.settings {
+                frameRate = Int(settings.frameRate.framesPerSecond.rounded())
+                aspectRatio = "\(settings.width):\(settings.height)"
                 customWidthText = String(settings.width)
                 customHeightText = String(settings.height)
             }
@@ -203,7 +206,11 @@ struct EditorWorkspaceView: View {
                 catch { saveError = error.localizedDescription }
             }
             Button("Recover") {
-                do { try session.recoverChanges(); refreshPreview() }
+                do {
+                    try session.recoverChanges()
+                    projectName = session.document.name
+                    refreshPreview()
+                }
                 catch { saveError = error.localizedDescription }
             }
         } message: {

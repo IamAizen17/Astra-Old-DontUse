@@ -19,14 +19,27 @@ final class EditorSession: ObservableObject {
     init(projectID: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) {
         packageStore = LumaProjectPackageStore()
         autosave = ProjectAutosaveController(store: packageStore)
+        let saved = try? packageStore.loadSavedProject(for: projectID)
         let recovered = (try? packageStore.recoverableProjects())?.first(where: { $0.id == projectID })
-        let initial = Self.makeProject(
+        let initial = saved?.project ?? Self.makeProject(
             id: projectID, name: name, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate
         )
+        let hasNewerRecovery = recovered.map { saved == nil || $0.modifiedAt > saved!.project.modifiedAt } ?? false
         document = initial
-        recoveryCandidate = recovered
+        recoveryCandidate = hasNewerRecovery ? recovered : nil
         commands = try? EditingCommandEngine(document: initial)
-        if recovered == nil { autosave.schedule(initial) }
+        if let saved {
+            savedPackageURL = saved.url
+            mediaFiles = Dictionary(uniqueKeysWithValues: saved.project.assets.map {
+                ($0.id, saved.url.appendingPathComponent($0.relativePath))
+            })
+            isDirty = hasNewerRecovery
+        } else {
+            isDirty = true
+        }
+        if recovered != nil && !hasNewerRecovery {
+            try? packageStore.deleteAutosave(for: projectID)
+        }
     }
 
     var composition: Composition? {
@@ -242,7 +255,7 @@ final class EditorSession: ObservableObject {
     }
 
     func flush() throws {
-        guard recoveryCandidate == nil else { return }
+        guard recoveryCandidate == nil, isDirty else { return }
         try autosave.flush(document, mediaFiles: resolvedAssetURLs())
     }
 
@@ -259,10 +272,10 @@ final class EditorSession: ObservableObject {
 
     func discardRecovery() throws {
         guard recoveryCandidate != nil else { return }
+        autosave.cancelPendingAndWait()
         try packageStore.deleteAutosave(for: document.id)
         recoveryCandidate = nil
-        isDirty = true
-        autosave.schedule(document)
+        isDirty = savedPackageURL == nil
     }
 
     @discardableResult
@@ -289,7 +302,8 @@ final class EditorSession: ObservableObject {
         })
         savedPackageURL = destination
         isDirty = false
-        autosave.schedule(saved, mediaFiles: mediaFiles)
+        autosave.cancelPendingAndWait()
+        try packageStore.deleteAutosave(for: document.id)
         return destination
     }
 
