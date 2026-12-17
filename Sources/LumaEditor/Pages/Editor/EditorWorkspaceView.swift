@@ -224,53 +224,21 @@ struct EditorWorkspaceView: View {
     }
 
     private var transport: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 2) {
-                transportButton("Undo", symbol: "arrow.uturn.backward", disabled: true) {}
-                transportButton("Redo", symbol: "arrow.uturn.forward", disabled: true) {}
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                undoRedoControls
+                Spacer(minLength: 2)
+                playbackControls
+                Spacer(minLength: 2)
+                markerControls
             }
-            Spacer(minLength: 0)
-            HStack(spacing: 3) {
-                transportButton("Previous frame", symbol: "backward.frame") {
-                    currentFrame = max(0, currentFrame - 1)
+            VStack(spacing: 4) {
+                HStack {
+                    undoRedoControls
+                    Spacer()
+                    markerControls
                 }
-                Button {
-                    isPlaying.toggle()
-                } label: {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(Color.black)
-                        .frame(width: 44, height: 44)
-                        .background(EditorPalette.accent, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isPlaying ? "Pause" : "Play")
-                transportButton("Next frame", symbol: "forward.frame") {
-                    currentFrame += 1
-                }
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 2) {
-                Button {
-                    markers.append(currentFrame)
-                } label: {
-                    Image(systemName: "bookmark.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(markers.contains(currentFrame) ? EditorPalette.accent : EditorPalette.foreground)
-                        .frame(width: 40, height: 40)
-                        .background(EditorPalette.surface, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add marker at current frame")
-                Menu {
-                    Button("Timeline options coming soon") {}.disabled(true)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.subheadline.weight(.bold))
-                        .frame(width: 40, height: 40)
-                        .background(EditorPalette.surface, in: Circle())
-                }
-                .accessibilityLabel("More timeline options")
+                playbackControls
             }
         }
         .buttonStyle(.plain)
@@ -280,6 +248,60 @@ struct EditorWorkspaceView: View {
         .background(EditorPalette.background)
         .overlay(alignment: .top) { EditorPalette.line.frame(height: 1) }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var undoRedoControls: some View {
+        HStack(spacing: 3) {
+            transportButton("Undo", symbol: "arrow.uturn.backward", disabled: true) {}
+            transportButton("Redo", symbol: "arrow.uturn.forward", disabled: true) {}
+        }
+    }
+
+    private var playbackControls: some View {
+        HStack(spacing: 3) {
+            transportButton("Previous frame", symbol: "backward.frame") {
+                currentFrame = max(0, currentFrame - 1)
+            }
+            Button {
+                isPlaying.toggle()
+            } label: {
+                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(Color.black)
+                    .frame(width: 44, height: 44)
+                    .background(EditorPalette.accent, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isPlaying ? "Pause" : "Play")
+            transportButton("Next frame", symbol: "forward.frame") {
+                currentFrame += 1
+            }
+        }
+    }
+
+    private var markerControls: some View {
+        HStack(spacing: 3) {
+            Button {
+                markers.append(currentFrame)
+            } label: {
+                Image(systemName: "bookmark.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(markers.contains(currentFrame) ? EditorPalette.accent : EditorPalette.foreground)
+                    .frame(width: 40, height: 40)
+                    .background(EditorPalette.surface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add marker at current frame")
+            Menu {
+                Button("Timeline options coming soon") {}.disabled(true)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.bold))
+                    .frame(width: 40, height: 40)
+                    .background(EditorPalette.surface, in: Circle())
+            }
+            .accessibilityLabel("More timeline options")
+        }
     }
 
     private func transportButton(_ label: String, symbol: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {
@@ -387,23 +409,29 @@ struct EditorWorkspaceView: View {
 
     private var timelineHeader: some View {
         VStack(spacing: 5) {
-            HStack {
-                Text("TIMELINE")
-                    .font(.caption.weight(.bold))
-                    .tracking(1.2)
-                    .foregroundStyle(EditorPalette.muted)
-                Spacer()
-                if !markers.isEmpty {
-                    Text("\(markers.count) MARKERS")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(EditorPalette.accent)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    timelineTitle
+                    Spacer()
+                    if !markers.isEmpty {
+                        Text("\(markers.count) MARKERS")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(EditorPalette.accent)
+                    }
+                    timecodeLabel
                 }
-                Text(timecode)
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(EditorPalette.foreground)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 5))
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        timelineTitle
+                        Spacer()
+                        timecodeLabel
+                    }
+                    if !markers.isEmpty {
+                        Text("\(markers.count) MARKERS")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(EditorPalette.accent)
+                    }
+                }
             }
             timelineRuler
         }
@@ -412,6 +440,22 @@ struct EditorWorkspaceView: View {
         .padding(.bottom, 5)
         .background(EditorPalette.background)
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
+    }
+
+    private var timelineTitle: some View {
+        Text("TIMELINE")
+            .font(.caption.weight(.bold))
+            .tracking(1.2)
+            .foregroundStyle(EditorPalette.muted)
+    }
+
+    private var timecodeLabel: some View {
+        Text(timecode)
+            .font(.caption.weight(.bold).monospacedDigit())
+            .foregroundStyle(EditorPalette.foreground)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 5))
     }
 
     private var timelineRuler: some View {
