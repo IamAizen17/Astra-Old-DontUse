@@ -107,10 +107,15 @@ public final class LumaProjectPackageStore {
 
     public func open(from packageURL: URL) throws -> LumaProjectDocument {
         guard packageURL.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
-        let documentURL = packageURL.appendingPathComponent("project.json")
-        guard fileManager.fileExists(atPath: documentURL.path) else { throw ProjectPackageError.missingPackageDocument }
-        let manifestURL = packageURL.appendingPathComponent("manifest.json")
-        guard fileManager.fileExists(atPath: manifestURL.path) else { throw ProjectPackageError.invalidManifest }
+        let packageRoot = packageURL.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        let documentURL = packageURL.appendingPathComponent("project.json").resolvingSymlinksInPath().standardizedFileURL
+        guard documentURL.path.hasPrefix(packageRoot), fileManager.fileExists(atPath: documentURL.path) else {
+            throw ProjectPackageError.missingPackageDocument
+        }
+        let manifestURL = packageURL.appendingPathComponent("manifest.json").resolvingSymlinksInPath().standardizedFileURL
+        guard manifestURL.path.hasPrefix(packageRoot), fileManager.fileExists(atPath: manifestURL.path) else {
+            throw ProjectPackageError.invalidManifest
+        }
         let manifest = try decoder.decode(ProjectPackageManifest.self, from: Data(contentsOf: manifestURL))
         guard manifest.packageFormatVersion == 1 else { throw ProjectPackageError.invalidManifest }
         let data = try Data(contentsOf: documentURL)
@@ -123,9 +128,10 @@ public final class LumaProjectPackageStore {
         try ProjectValidator.validate(project)
         for asset in project.assets {
             guard Self.isSafeRelativePath(asset.relativePath) else { throw ProjectValidationError.invalidAssetPath(asset.relativePath) }
-            let rootPath = packageURL.resolvingSymlinksInPath().standardizedFileURL.path + "/"
             let assetURL = packageURL.appendingPathComponent(asset.relativePath).resolvingSymlinksInPath().standardizedFileURL
-            guard assetURL.path.hasPrefix(rootPath), fileManager.fileExists(atPath: assetURL.path) else { throw ProjectPackageError.missingAsset(asset.id) }
+            guard assetURL.path.hasPrefix(packageRoot), fileManager.fileExists(atPath: assetURL.path) else {
+                throw ProjectPackageError.missingAsset(asset.id)
+            }
         }
         return project
     }
