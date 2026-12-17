@@ -59,7 +59,7 @@ No third-party Swift Package Manager dependencies are declared in `project.yml`;
 - Removed the obsolete backup codec, password sheet, and codec tests.
 - Added an XCTest for readable JSON backup export and restore.
 - Removed hard-coded dark color-scheme overrides from the app root and nested editor/composer/project forms so the selected Light theme can apply.
-- Added the iOS AppIcon asset-catalog definition and XcodeGen app-icon build setting. The final PNG asset is tracked as a separate remaining task until it is committed and verified.
+- Generated a 1024×1024 icon artwork file for review. The binary PNG has not yet been committed to the app icon catalog; this remains outstanding to avoid shipping a broken asset catalog.
 - Updated architecture, build, roadmap, and patch-note documentation to describe actual implementation boundaries.
 
 ## Recommended implementation order
