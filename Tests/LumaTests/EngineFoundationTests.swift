@@ -189,6 +189,10 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(reopened.compositions, saved.compositions)
         XCTAssertEqual(reopened.assets.first?.relativePath, "Assets/\(asset.id.uuidString).mov")
         XCTAssertTrue(FileManager.default.fileExists(atPath: package.appendingPathComponent(reopened.assets[0].relativePath).path))
+        var updated = saved
+        updated.name = "Updated Project"
+        _ = try store.save(updated, to: package)
+        XCTAssertEqual(try store.open(from: package).name, "Updated Project")
     }
 
     func testLumapjfRejectsMalformedAndUnsupportedProjects() throws {
