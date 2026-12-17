@@ -58,7 +58,9 @@ public actor VideoFrameDecoder {
         var lastBuffer: CVPixelBuffer
     }
 
-    private var readers: [URL: ReaderState] = [:]\n    private var accessOrder: [URL] = []\n    private let maximumCachedReaders = 3
+    private var readers: [URL: ReaderState] = [:]
+    private var accessOrder: [URL] = []
+    private let maximumCachedReaders = 3
 
     public init() {}
 
