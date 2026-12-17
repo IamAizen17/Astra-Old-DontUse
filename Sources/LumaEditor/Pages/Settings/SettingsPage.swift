@@ -137,14 +137,14 @@ struct SettingsPage: View {
                     actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
                         do {
                             let url = FileManager.default.temporaryDirectory
-                                .appendingPathComponent("Luma-Projects-Backup-\\(UUID().uuidString)")
+                                .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
                                 .appendingPathExtension("json")
                             try store.exportData().write(to: url, options: .atomic)
                             backupFileURL = url
                             showBackupShareSheet = true
                         } catch {
                             statusTitle = "Backup Export"
-                            restoreMessage = "Could not export backup: \\(error.localizedDescription)"
+                            restoreMessage = "Could not export backup: \(error.localizedDescription)"
                         }
                     }
                     divider

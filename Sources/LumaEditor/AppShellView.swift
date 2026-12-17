@@ -186,7 +186,7 @@ struct AppShellView: View {
         do {
             let data = try projectStore.exportData(ids: ids)
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Luma-Projects-\\(UUID().uuidString)")
+                .appendingPathComponent("Luma-Projects-\(UUID().uuidString)")
                 .appendingPathExtension("lumapjf")
             try data.write(to: url, options: .atomic)
             exportedFileURL = url
