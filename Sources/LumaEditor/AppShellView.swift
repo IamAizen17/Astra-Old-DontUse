@@ -98,7 +98,8 @@ struct AppShellView: View {
     }
 
     private func shell(isLandscape: Bool) -> some View {
-        ZStack {
+        let dockEdge: Edge = isLandscape ? .leading : .bottom
+        return ZStack {
             EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 pageHeader
@@ -130,7 +131,7 @@ struct AppShellView: View {
         .preferredColorScheme(theme == "Light" ? .light : .dark)
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
-        .safeAreaInset(edge: isLandscape ? .leading : .bottom, spacing: 0) {
+        .safeAreaInset(edge: dockEdge, spacing: 0) {
             projectDock(isLandscape: isLandscape)
         }
     }
