@@ -172,31 +172,47 @@ public final class LumaProjectPackageStore {
 public final class ProjectAutosaveController {
     private let store: LumaProjectPackageStore
     private let queue = DispatchQueue(label: "com.toxxictech.luma.autosave", qos: .utility)
-    private var pendingWork: DispatchWorkItem?
+    private let lock = NSLock()
     private let delay: TimeInterval
+    private let onError: ((Error) -> Void)?
+    private var pendingWork: DispatchWorkItem?
 
-    public init(store: LumaProjectPackageStore = LumaProjectPackageStore(), delay: TimeInterval = 1.5) {
+    public init(store: LumaProjectPackageStore = LumaProjectPackageStore(), delay: TimeInterval = 1.5,
+                onError: ((Error) -> Void)? = nil) {
         self.store = store
         self.delay = max(0, delay)
+        self.onError = onError
     }
 
     public func schedule(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) {
-        pendingWork?.cancel()
-        let work = DispatchWorkItem { [store] in
-            _ = try? store.saveAutosave(document, mediaFiles: mediaFiles)
+        let work = DispatchWorkItem { [store, onError] in
+            do {
+                _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
+            } catch {
+                onError?(error)
+            }
         }
+        lock.lock()
+        pendingWork?.cancel()
         pendingWork = work
+        lock.unlock()
         queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     public func flush(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) throws {
+        lock.lock()
         pendingWork?.cancel()
         pendingWork = nil
-        _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
+        lock.unlock()
+        try queue.sync {
+            _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
+        }
     }
 
     public func cancelPending() {
+        lock.lock()
         pendingWork?.cancel()
         pendingWork = nil
+        lock.unlock()
     }
 }
