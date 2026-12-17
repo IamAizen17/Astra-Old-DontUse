@@ -53,8 +53,15 @@ struct AppShellView: View {
         GeometryReader { geometry in
             shell(isLandscape: geometry.size.width > geometry.size.height)
         }
-        .fullScreenCover(isPresented: $isEditorPresented) {
-            editorCoverContent
+        .fullScreenCover(
+            isPresented: $isEditorPresented,
+            onDismiss: { activeProject = nil }
+        ) {
+            EditorWorkspaceView(
+                projectName: activeProject?.name ?? "New Project",
+                onClose: { isEditorPresented = false }
+            )
+            .preferredColorScheme(.dark)
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: importContentTypes) { (result: Result<URL, Error>) in
             importProject(result)
@@ -135,23 +142,6 @@ struct AppShellView: View {
             selectedPage = .projects
         } catch {
             presentError(error.localizedDescription)
-        }
-    }
-
-    private var editorCoverContent: some View {
-        Group {
-            if let project = activeProject {
-                EditorWorkspaceView(
-                    projectName: project.name,
-                    onClose: {
-                        isEditorPresented = false
-                        activeProject = nil
-                    }
-                )
-                .preferredColorScheme(.dark)
-            } else {
-                Color.clear
-            }
         }
     }
 
