@@ -40,6 +40,7 @@ public final class LumaProjectPackageStore {
     @discardableResult
     public func save(_ input: LumaProjectDocument, mediaFiles: [UUID: URL] = [:], to destination: URL) throws -> LumaProjectDocument {
         guard destination.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
+        try ProjectValidator.validate(input)
         var project = input
         project.touch()
         let temporary = destination.deletingLastPathComponent()
