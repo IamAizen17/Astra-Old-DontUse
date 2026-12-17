@@ -114,8 +114,12 @@ public final class LumaProjectPackageStore {
         let manifest = try decoder.decode(ProjectPackageManifest.self, from: Data(contentsOf: manifestURL))
         guard manifest.packageFormatVersion == 1 else { throw ProjectPackageError.invalidManifest }
         let data = try Data(contentsOf: documentURL)
+        let rawObject = try JSONSerialization.jsonObject(with: data)
+        guard let rawDictionary = rawObject as? [String: Any] else { throw ProjectPackageError.missingPackageDocument }
+        let sourceSchemaVersion = rawDictionary["schemaVersion"] as? Int ?? 0
+        guard manifest.projectID == (rawDictionary["id"] as? String).flatMap(UUID.init(uuidString:)),
+              manifest.schemaVersion == sourceSchemaVersion else { throw ProjectPackageError.invalidManifest }
         let project = try Self.decodeAndMigrate(data, decoder: decoder)
-        guard manifest.projectID == project.id, manifest.schemaVersion == project.schemaVersion else { throw ProjectPackageError.invalidManifest }
         try ProjectValidator.validate(project)
         for asset in project.assets {
             guard Self.isSafeRelativePath(asset.relativePath) else { throw ProjectValidationError.invalidAssetPath(asset.relativePath) }
