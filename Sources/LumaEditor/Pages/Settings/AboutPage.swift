@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct AboutPage: View {
     @Environment(\.dismiss) private var dismiss

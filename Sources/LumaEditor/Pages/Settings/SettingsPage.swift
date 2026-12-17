@@ -29,6 +29,7 @@ struct SettingsPage: View {
     @State private var showRestoreImporter = false
     @State private var backupDocument = LumaProjectDocument(data: Data())
     @State private var restoreMessage: String?
+    @State private var statusTitle = "Luma"
 
     private let themes = ["Luma Default", "Light", "Dark", "AMOLED", "Eye Protection", "Custom"]
 
@@ -179,7 +180,7 @@ struct SettingsPage: View {
         .alert("Storage Management", isPresented: $showStorageInfo) {
             Button("Close", role: .cancel) {}
         } message: { Text(DeviceDiagnostics.storageSummary) }
-        .alert("Restore Projects", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+        .alert(statusTitle, isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
         .fileExporter(isPresented: $showBackupExporter, document: backupDocument, contentType: .json, defaultFilename: "Luma-Projects-Backup") { _ in }
@@ -190,8 +191,10 @@ struct SettingsPage: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let data = try Data(contentsOf: url)
                 try store.restore(from: data)
+                statusTitle = "Restore Projects"
                 restoreMessage = "Project backup restored successfully."
             } catch {
+                statusTitle = "Restore Projects"
                 restoreMessage = "Could not restore backup: \(error.localizedDescription)"
             }
         }
@@ -219,8 +222,10 @@ struct SettingsPage: View {
         do {
             let contents = try FileManager.default.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)
             for url in contents { try FileManager.default.removeItem(at: url) }
+            statusTitle = "Clear Cache"
             restoreMessage = "Cache cleared."
         } catch {
+            statusTitle = "Clear Cache"
             restoreMessage = "Could not clear cache: \(error.localizedDescription)"
         }
     }
@@ -236,7 +241,7 @@ struct SettingsPage: View {
             Text(title).font(.system(size: 10, weight: .bold)).tracking(1.7).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0, content: content)
                 .padding(.horizontal, 13)
-                .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 14))
+                .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
