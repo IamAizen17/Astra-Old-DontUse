@@ -108,7 +108,11 @@ public final class EditingCommandEngine {
                     composition.tracks[trackIndex].layerIDs.removeAll { $0 == layerID }
                 }
                 let ordered = composition.orderedLayers
-                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                composition.layers = ordered.enumerated().map { entry in
+                    var layer = entry.element
+                    layer.order = Int64(entry.offset)
+                    return layer
+                }
             }
         case let .duplicateLayer(compositionID, layerID):
             try updateComposition(compositionID, in: &project) { composition in
@@ -135,7 +139,11 @@ public final class EditingCommandEngine {
                 guard destinationIndex >= 0, destinationIndex < ordered.count else { throw EditingError.invalidDestination }
                 let item = ordered.remove(at: sourceIndex)
                 ordered.insert(item, at: destinationIndex)
-                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                composition.layers = ordered.enumerated().map { entry in
+                    var layer = entry.element
+                    layer.order = Int64(entry.offset)
+                    return layer
+                }
                 let positions = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($0.element.id, $0.offset) })
                 for trackIndex in composition.tracks.indices {
                     composition.tracks[trackIndex].layerIDs.sort { (positions[$0] ?? Int.max) < (positions[$1] ?? Int.max) }
@@ -163,7 +171,11 @@ public final class EditingCommandEngine {
                         composition.tracks[trackIndex].layerIDs.insert(right.id, at: memberIndex + 1)
                     }
                 }
-                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                composition.layers = ordered.enumerated().map { entry in
+                    var layer = entry.element
+                    layer.order = Int64(entry.offset)
+                    return layer
+                }
             }
         case let .trimStart(compositionID, layerID, toFrame):
             try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
