@@ -469,6 +469,24 @@ struct EditorWorkspaceView: View {
     private var timeline: some View {
         GeometryReader { geometry in
             ZStack(alignment: .top) {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 12)
+                            .onChanged { value in
+                                guard timelineInteraction == .idle || timelineInteraction == .panning else { return }
+                                if timelinePanStartOrigin == nil {
+                                    timelinePanStartOrigin = timelineOriginFrame
+                                    timelineInteraction = .panning
+                                }
+                                let origin = timelinePanStartOrigin ?? timelineOriginFrame
+                                timelineOriginFrame = max(0, origin - Double(value.translation.width) / Double(timelineZoom))
+                            }
+                            .onEnded { _ in
+                                timelinePanStartOrigin = nil
+                                if timelineInteraction == .panning { timelineInteraction = .idle }
+                            }
+                    )
                 VStack(spacing: 0) {
                     timelineHeader
                     if !layers.isEmpty {
@@ -550,6 +568,24 @@ struct EditorWorkspaceView: View {
             }
             .background(EditorPalette.background)
             .clipped()
+            .simultaneousGesture(
+                MagnificationGesture()
+                    .onChanged { scale in
+                        if timelineInteraction != .zooming {
+                            timelineInteraction = .zooming
+                            pinchStartZoom = timelineZoom
+                        }
+                        let initialZoom = pinchStartZoom ?? timelineZoom
+                        let centerFrame = timelineOriginFrame + (Double(geometry.size.width) / 2) / Double(initialZoom)
+                        let nextZoom = min(max(initialZoom * scale, 0.04), 8)
+                        timelineOriginFrame = max(0, centerFrame - (Double(geometry.size.width) / 2) / Double(nextZoom))
+                        timelineZoom = nextZoom
+                    }
+                    .onEnded { _ in
+                        pinchStartZoom = nil
+                        if timelineInteraction == .zooming { timelineInteraction = .idle }
+                    }
+            )
         }
         .background(EditorPalette.background)
         .overlay(alignment: .leading) { EditorPalette.line.frame(width: 1) }
@@ -638,21 +674,15 @@ struct EditorWorkspaceView: View {
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                guard timelineInteraction == .idle || timelineInteraction == .scrubbing else { return }
+                timelineInteraction = .scrubbing
                 let normalized = min(max(value.location.x / max(geometry.size.width, 1), 0), 1)
                 let visibleFrames = Double(geometry.size.width) / Double(timelineZoom)
                 let frame = Int64(max(0, timelineOriginFrame + normalized * visibleFrames))
                 currentFrame = Int(frame)
                 session.playheadFrame = frame
-            })
-            .simultaneousGesture(MagnificationGesture().onChanged { scale in
-                if pinchStartZoom == nil { pinchStartZoom = timelineZoom }
-                let initialZoom = pinchStartZoom ?? timelineZoom
-                let centerFrame = timelineOriginFrame + (Double(geometry.size.width) / 2) / Double(initialZoom)
-                let nextZoom = min(max(initialZoom * scale, 0.04), 8)
-                timelineOriginFrame = max(0, centerFrame - (Double(geometry.size.width) / 2) / Double(nextZoom))
-                timelineZoom = nextZoom
             }.onEnded { _ in
-                pinchStartZoom = nil
+                if timelineInteraction == .scrubbing { timelineInteraction = .idle }
             })
         }
         .frame(height: 28)
@@ -699,7 +729,13 @@ struct EditorWorkspaceView: View {
                             selectedLayerID = layer.id
                             session.select(layer.id)
                         }
-                        .gesture(DragGesture(minimumDistance: 4).onEnded { value in
+                        .gesture(DragGesture(minimumDistance: 4).onChanged { _ in
+                            if timelineInteraction == .idle || timelineInteraction == .moving(layer.id) {
+                                timelineInteraction = .moving(layer.id)
+                            }
+                        }.onEnded { value in
+                            defer { timelineInteraction = .idle }
+                            guard timelineInteraction == .moving(layer.id) else { return }
                             let delta = Int64((value.translation.width / timelineZoom).rounded())
                             let proposed = max(0, layer.startFrame + delta)
                             let snapCandidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
