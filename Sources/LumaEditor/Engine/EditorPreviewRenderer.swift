@@ -230,6 +230,13 @@ public final class EditorPreviewRenderer: ObservableObject {
     }
 
     public func releaseTransientResources() {
+        generation = UUID()
+        updateTask?.cancel()
+        updateTask = nil
+        isRendering = false
+        pendingRequest = nil
+        interactiveTransformOverrides.removeAll()
+        lastRequest = nil
         textureCache.removeAllObjects()
         layerSizes = [:]
         metalRenderer?.setLayers([])
