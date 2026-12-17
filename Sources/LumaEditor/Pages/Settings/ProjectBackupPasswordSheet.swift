@@ -87,7 +87,6 @@ struct ProjectBackupPasswordSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
         .presentationDetents([.medium, .large])
     }
 }
