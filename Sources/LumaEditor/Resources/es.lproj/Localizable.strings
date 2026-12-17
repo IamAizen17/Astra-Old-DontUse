@@ -5,7 +5,7 @@
 "Settings" = "Ajustes";
 "View Other Projects" = "Ver otros proyectos";
 "WELCOME TO LUMA" = "BIENVENIDO A LUMA";
-"Make every frame\\ncount." = "Haz que cada fotograma\\ncuente.";
+"Make every frame\ncount." = "Haz que cada fotograma\ncuente.";
 "Your next great edit starts here." = "Tu próxima gran edición comienza aquí.";
 "No projects yet" = "Aún no hay proyectos";
 "Create a composition and it will appear here." = "Crea una composición y aparecerá aquí.";
@@ -82,3 +82,7 @@
 "A smarter way to create" = "Una forma más inteligente de crear";
 "LUMA AI IS COMING SOON" = "LUMA IA LLEGARÁ PRONTO";
 "Creative tools are being prepared for a future update." = "Estamos preparando herramientas creativas para una próxima actualización.";
+"LUMA - HOME" = "LUMA - INICIO";
+"LUMA - PROJECTS" = "LUMA - PROYECTOS";
+"LUMA - AI" = "LUMA - IA";
+"LUMA - SETTINGS" = "LUMA - AJUSTES";
