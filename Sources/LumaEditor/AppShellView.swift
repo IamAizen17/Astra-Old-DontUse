@@ -116,10 +116,16 @@ struct AppShellView: View {
             } catch { importError = error.localizedDescription }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {
-            Button("Delete Permanently", role: .destructive) { projectStore.delete(ids: selectedProjectIDs); selectedProjectIDs = []; isProjectMultiSelect = false }
+        .alert("Delete selected projects?", isPresented: $showBulkDeleteConfirmation) {
+            Button("Delete Permanently", role: .destructive) {
+                projectStore.delete(ids: selectedProjectIDs)
+                selectedProjectIDs = []
+                isProjectMultiSelect = false
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("This permanently deletes the selected project metadata. This action cannot be undone.") }
+        } message: {
+            Text("This permanently deletes the selected project metadata. This action cannot be undone.")
+        }
         .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }

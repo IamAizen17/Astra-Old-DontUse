@@ -23,7 +23,7 @@ struct TouchCaptureOverlay: UIViewRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var window: UIWindow?
-        weak var indicator: TouchIndicatorView?
+        private weak var indicator: TouchIndicatorView?
         private var recognizer: TouchTrackingGestureRecognizer?
 
         func attach(to newWindow: UIWindow) {

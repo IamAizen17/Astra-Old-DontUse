@@ -14,7 +14,8 @@ final class LocalizationTests: XCTestCase {
     }
 
     func testUnknownLanguageFallsBackToEnglish() {
-        XCTAssertEqual(LumaLanguage.localeIdentifier(for: "fr"), "en")
+        XCTAssertEqual(LumaLanguage.localeIdentifier(for: "unknown"), "en")
+        XCTAssertEqual(LumaLanguage.localeIdentifier(for: "fr"), "fr")
     }
 
     func testAdditionalLanguageCodesNormalizeToStableIdentifiers() {
