@@ -149,13 +149,10 @@ struct EditorWorkspaceView: View {
                 customHeightText = String(settings.height)
             }
         }
-        .onDisappear { try? session.flush() }
+        .onDisappear { commitProjectName(); try? session.flush() }
         .onChange(of: projectName) { value in
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty {
-                try? session.renameProject(trimmed)
-                onRename(trimmed)
-            }
+            if !trimmed.isEmpty { onRename(trimmed) }
         }
     }
 
@@ -175,6 +172,7 @@ struct EditorWorkspaceView: View {
                         .foregroundStyle(EditorPalette.foreground)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
+                        .onSubmit(perform: commitProjectName)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                    settingsButton
@@ -204,6 +202,7 @@ struct EditorWorkspaceView: View {
                 .foregroundStyle(EditorPalette.foreground)
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
+                .onSubmit(perform: commitProjectName)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
              settingsButton
@@ -825,6 +824,13 @@ struct EditorWorkspaceView: View {
         .tint(EditorPalette.accent)
     }
 
+
+    private func commitProjectName() {
+        let trimmed = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        try? session.renameProject(trimmed)
+        onRename(trimmed)
+    }
 
     private func openTransform(for layer: TimelineLayer) {
         transformLayerID = layer.id
