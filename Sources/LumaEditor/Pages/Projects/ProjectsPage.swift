@@ -126,7 +126,7 @@ struct ProjectsPage: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 42)
-            .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 11))
+            .modifier(LumaGlassSurface(radius: 11))
             Menu {
                 Picker("Sort Projects · \(sort.title)", selection: $sort) {
                     ForEach(ProjectSort.allCases) { option in Text(option.title).tag(option) }
@@ -137,7 +137,7 @@ struct ProjectsPage: View {
                     .foregroundStyle(EditorPalette.foreground)
                     .padding(.horizontal, 12)
                     .frame(height: 42)
-                    .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 11))
+                    .modifier(LumaGlassSurface(radius: 11))
             }
 
         }

@@ -208,8 +208,6 @@ private struct LumaDock: View {
     let onDuplicate: () -> Void
     let onDelete: () -> Void
     let isLandscape: Bool
-    private var dockMaterial: AnyShapeStyle { EditorPalette.surfaceStyle }
-
     var body: some View {
         Group {
             if isSelecting {
@@ -232,7 +230,7 @@ private struct LumaDock: View {
                 .frame(width: isLandscape ? 74 : nil)
                 .frame(height: isLandscape ? nil : 68)
                 .frame(maxHeight: isLandscape ? .infinity : nil)
-                .background(dockMaterial)
+                .modifier(LumaGlassSurface(radius: 18))
             } else {
                 Group {
                     if isLandscape {
@@ -260,7 +258,7 @@ private struct LumaDock: View {
                 .frame(width: isLandscape ? 74 : nil)
                 .frame(height: isLandscape ? nil : 74)
                 .frame(maxHeight: isLandscape ? .infinity : nil)
-                .background(dockMaterial)
+                .modifier(LumaGlassSurface(radius: 18))
             }
         }
         .overlay(alignment: isLandscape ? .trailing : .top) { EditorPalette.line.frame(width: isLandscape ? 1 : nil, height: isLandscape ? nil : 1) }

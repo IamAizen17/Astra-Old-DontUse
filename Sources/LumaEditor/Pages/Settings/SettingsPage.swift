@@ -241,7 +241,7 @@ struct SettingsPage: View {
             Text(title).font(.system(size: 10, weight: .bold)).tracking(1.7).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0, content: content)
                 .padding(.horizontal, 13)
-                .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 14))
+                .modifier(LumaGlassSurface(radius: 14))
         }
     }
 
