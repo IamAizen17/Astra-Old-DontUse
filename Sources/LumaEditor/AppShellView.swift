@@ -62,6 +62,18 @@ struct AppShellView: View {
                     if editorPresented {
                         EditorWorkspaceView(
                             projectName: editorProjectName,
+                            aspectRatio: activeProject?.aspectRatio ?? "16:9",
+                            resolution: activeProject?.resolution ?? "1080p",
+                            frameRate: activeProject?.frameRate ?? 30,
+                            onCompositionChange: { ratio, resolution, frameRate in
+                                guard var project = activeProject else { return }
+                                project.aspectRatio = ratio
+                                project.resolution = resolution
+                                project.frameRate = frameRate
+                                projectStore.update(project)
+                                activeProject = project
+                                persistCompositionDefaults(ratio: ratio, resolution: resolution, frameRate: frameRate)
+                            },
                             onClose: {
                                 isEditorPresented = false
                                 activeProject = nil
@@ -207,7 +219,8 @@ struct AppShellView: View {
             name: name,
             aspectRatio: ratio,
             resolution: resolution,
-            frameRate: frameRate
+            frameRate: frameRate,
+            credits: credits
         )
         isComposerPresented = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
@@ -787,7 +800,10 @@ private struct CompositionSheet: View {
         return Int(UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30") ?? 30
     }()
     @State private var customFrameRateText = UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30"
-    @State private var showCreditsOptions = false\n    @State private var watermarkEnabled = false\n    @State private var creatorName = \"\"\n    @State private var socialLink = \"\"\n    @State private var usesCustomFrameRate = {
+    @State private var showCreditsOptions = false
+    @State private var watermarkEnabled = false
+    @State private var creatorName = ""
+    @State private var socialLink = ""\n    @State private var usesCustomFrameRate = {
         guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return false }
         return UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
     }()

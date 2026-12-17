@@ -76,6 +76,7 @@ final class LumaToastCenter: ObservableObject {
 struct LumaToastView: View {
     let toast: LumaToast
     @EnvironmentObject private var center: LumaToastCenter
+    @State private var dragOffset: CGSize = .zero
 
     var body: some View {
         HStack(spacing: 10) {
@@ -89,17 +90,6 @@ struct LumaToastView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                center.dismiss(toast.id)
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundStyle(EditorPalette.muted)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Dismiss notification")
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 9)
@@ -110,6 +100,23 @@ struct LumaToastView: View {
                 .stroke(toast.kind.tint.opacity(0.3), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.2), radius: 14, y: 5)
+        .offset(x: dragOffset.width, y: dragOffset.height)
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onChanged { value in
+                    dragOffset = CGSize(width: value.translation.width, height: min(0, value.translation.height))
+                }
+                .onEnded { value in
+                    if abs(value.translation.width) > 56 || value.translation.height < -42 {
+                        center.dismiss(toast.id)
+                    } else {
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                            dragOffset = .zero
+                        }
+                    }
+                }
+        )
+        .accessibilityHint("Swipe left, right, or up to dismiss")
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, alignment: .leading)

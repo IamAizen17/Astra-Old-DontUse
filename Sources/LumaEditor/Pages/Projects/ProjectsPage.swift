@@ -254,6 +254,17 @@ struct ProjectsPage: View {
                 if !project.tags.isEmpty {
                     Text(project.tags.joined(separator: "  ·  ")).font(.system(size: 9)).foregroundStyle(EditorPalette.accent.opacity(0.85)).lineLimit(1)
                 }
+                if project.credits.watermarkEnabled && project.credits.hasContent {
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.caption2)
+                        Text(creatorCreditLabel(project.credits))
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(EditorPalette.accent.opacity(0.9))
+                    .accessibilityLabel("Project creator credits: \(creatorCreditLabel(project.credits))")
+                }
             }
             Spacer(minLength: 3)
             if !isSelecting {
@@ -290,6 +301,17 @@ struct ProjectsPage: View {
             onSelectionChanged(selected, true)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private func creatorCreditLabel(_ credits: ProjectCredits) -> String {
+        let name = credits.creatorName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let link = credits.socialLink.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch (name.isEmpty, link.isEmpty) {
+        case (false, false): return "By \(name) · \(link)"
+        case (false, true): return "By \(name)"
+        case (true, false): return link
+        case (true, true): return "Creator credit enabled"
+        }
     }
 
     @ViewBuilder private func projectActions(_ project: LumaProject) -> some View {

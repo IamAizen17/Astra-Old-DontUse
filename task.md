@@ -320,3 +320,16 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Add regression tests for legacy project metadata decoding, credits round-trip, and duplicate inheritance.
 - [x] Drive page transition direction from source/destination tab order; verify Home→Projects, Projects→Home, Home→Settings, and Settings→Home.
 - [ ] Verify Reduce Motion still disables page movement and opacity transitions.
+
+
+## Editor UX follow-up (2026-12-17)
+- [x] Remove toast close button and support swipe-left, swipe-right, and swipe-up dismissal.
+- [x] Display enabled creator credits beneath project metadata in the Projects tab; never composite credits into video output.
+- [x] Remove the editor project-settings dropdown and place composition controls behind the header settings icon.
+- [x] Add editable aspect ratio, resolution, and frame rate controls and persist changes to the active project.
+- [x] Rework transport controls with round play/pause, adjacent frame-step buttons, refined undo/redo controls, and a bookmark marker.
+- [x] Center the zero-time ruler label under the playhead.
+- [x] Replace the floating plus button with a horizontally scrollable add-category bar.
+- [ ] Verify toast swipe dismissal and editor layouts with VoiceOver and Dynamic Type accessibility sizes.
+- [ ] Run the iOS Simulator build and full XCTest suite; inspect logs and resolve failures.
+- [ ] Verify composition changes survive project close/reopen and duplication.
