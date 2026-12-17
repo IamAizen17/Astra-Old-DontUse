@@ -152,6 +152,47 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertThrowsError(try LumaProjectPackageStore().open(from: package))
     }
 
+    func testProjectFactoryCreatesValidatedComposition() throws {
+        let settings = CompositionSettings(width: 1280, height: 720, frameRate: try RationalFrameRate(24), durationFrames: 240)
+        let project = try LumaProjectFactory.create(name: "  New Project  ", settings: settings)
+        XCTAssertEqual(project.name, "New Project")
+        XCTAssertEqual(project.compositions.count, 1)
+        XCTAssertEqual(project.defaultCompositionID, project.compositions[0].id)
+        XCTAssertEqual(project.compositions[0].settings, settings)
+    }
+
+    func testValidatorRejectsUnsupportedSchemaVersion() throws {
+        var project = try fixture().0
+        project.schemaVersion = LumaProjectDocument.currentSchemaVersion + 1
+        XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .unsupportedSchema(project.schemaVersion))
+        }
+    }
+
+    func testPackageMigratesVersionZeroDocument() throws {
+        let (project, _, _) = try fixture()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let package = root.appendingPathComponent("Migration.lumapjf", isDirectory: true)
+        let store = LumaProjectPackageStore()
+        try store.save(project, to: package)
+
+        let projectURL = package.appendingPathComponent("project.json")
+        var projectObject = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: projectURL)) as? [String: Any])
+        projectObject["schemaVersion"] = 0
+        try JSONSerialization.data(withJSONObject: projectObject, options: [.sortedKeys]).write(to: projectURL)
+
+        let manifestURL = package.appendingPathComponent("manifest.json")
+        var manifestObject = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: manifestURL)) as? [String: Any])
+        manifestObject["schemaVersion"] = 0
+        try JSONSerialization.data(withJSONObject: manifestObject, options: [.sortedKeys]).write(to: manifestURL)
+
+        let reopened = try store.open(from: package)
+        XCTAssertEqual(reopened.schemaVersion, LumaProjectDocument.currentSchemaVersion)
+        XCTAssertEqual(reopened.id, project.id)
+    }
+
     func testCABIFrameConversionAndInvalidArguments() {
         var value: Int64 = 0
         var scale: Int32 = 0
@@ -160,5 +201,14 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(scale, 30)
         XCTAssertEqual(luma_engine_frame_to_time(-1, 30, 1, &value, &scale), LUMA_ENGINE_INVALID_ARGUMENT)
         XCTAssertEqual(luma_engine_frame_to_time(90, 30, 1, nil, &scale), LUMA_ENGINE_INVALID_ARGUMENT)
+        XCTAssertEqual(luma_engine_frame_to_time(Int64.max, 30, 2, &value, &scale), LUMA_ENGINE_INVALID_ARGUMENT)
+    }
+
+    func testCABIEngineHandleCanBeCreatedAndDestroyedRepeatedly() {
+        for _ in 0..<100 {
+            let handle = luma_engine_create()
+            XCTAssertNotNil(handle)
+            if let handle { luma_engine_destroy(handle) }
+        }
     }
 }
