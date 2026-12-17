@@ -29,7 +29,7 @@ The ABI is declared in `LumaEngine.h`. It uses opaque engine handles, fixed-widt
 
 Engine handles are created and destroyed by the C++ implementation. No C++ object, STL type, exception, or borrowed Swift object crosses the ABI. Pointer outputs are caller-owned and must remain valid for the duration of the call.
 
-Media open, seek, render and export still return `LUMA_ENGINE_UNSUPPORTED`; the domain foundation does not claim that media decoding or rendering is implemented.
+Media open, seek, render and export still return `LUMA_ENGINE_UNSUPPORTED`; `luma_engine_cancel` is currently a no-op and the engine handle is an empty lifecycle shell. The domain foundation does not claim that media decoding or rendering is implemented.
 
 ## Frame handoff and media pipeline
 
@@ -53,3 +53,8 @@ Future decode and render work runs away from the main thread at utility/backgrou
 - Keep decoded frame retention bounded and avoid multiple full-resolution decoded frames on low-memory devices.
 - Generate timeline thumbnails at thumbnail resolution.
 - Respond to memory warnings by dropping caches and reducing preview quality.
+
+
+## App integration status
+
+The current Home/Projects UI uses the lightweight `LumaProject` metadata model stored in `UserDefaults`. It is not yet mapped to `LumaProjectModel` or `LumaProjectPackageStore`. The `.lumapjf` UI path therefore remains metadata-only, despite the separate engine package-store implementation and its unit tests. The editor workspace is not yet connected to the engine bridge.
