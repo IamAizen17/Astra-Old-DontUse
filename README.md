@@ -10,15 +10,13 @@ The editor screen is currently a UI foundation. It does not yet decode media, re
 
 ## Platform and technology direction
 
-- Targets: Android and iOS/iPadOS only.
+- Targets: Android and iOS/iPadOS.
 - Shared application UI: React Native + TypeScript.
 - Native app tooling: Expo development/build tooling.
 - Editing and media engine: C++20, exposed through a stable C ABI.
 - iOS integration: Swift adapter and Metal rendering.
 - Android integration: Kotlin/JNI adapter and Vulkan, with OpenGL ES fallback where required.
 - Media: native hardware codecs where available; FFmpeg components where they provide required format support.
-
-There is no browser or web application target in this project.
 
 ## Run locally
 
