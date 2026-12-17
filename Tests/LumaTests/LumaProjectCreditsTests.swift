@@ -22,6 +22,17 @@ final class LumaProjectCreditsTests: XCTestCase {
         XCTAssertEqual(decoded.first?.credits, credits)
     }
 
+    func testCreatorMetadataIsBounded() {
+        let credits = ProjectCredits(
+            watermarkEnabled: true,
+            creatorName: String(repeating: "a", count: 100),
+            socialLink: String(repeating: "b", count: 300)
+        )
+
+        XCTAssertEqual(credits.creatorName.count, 80)
+        XCTAssertEqual(credits.socialLink.count, 240)
+    }
+
     func testLegacyProjectWithoutCreditsDecodesWithDefaults() throws {
         let json = """
         [{
