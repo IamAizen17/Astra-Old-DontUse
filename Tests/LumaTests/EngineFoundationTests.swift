@@ -248,7 +248,7 @@ final class EngineFoundationTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: manifestObject, options: [.sortedKeys]).write(to: manifestURL)
 
         let reopened = try store.open(from: package)
-        XCTAssertEqual(reopened.schemaVersion, LumaProjectDocument.currentSchemaVersion)
+        XCTAssertEqual(reopened.schemaVersion, LumaProjectModel.currentSchemaVersion)
         XCTAssertEqual(reopened.id, project.id)
     }
 
