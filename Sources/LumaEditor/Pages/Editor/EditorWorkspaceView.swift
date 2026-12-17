@@ -11,6 +11,7 @@ struct EditorWorkspaceView: View {
     private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
+    @State private var pinchStartZoom: CGFloat?
     @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []
@@ -256,6 +257,7 @@ struct EditorWorkspaceView: View {
         HStack(spacing: 3) {
             transportButton("Previous frame", symbol: "backward.frame") {
                 currentFrame = max(0, currentFrame - 1)
+                session.playheadFrame = Int64(currentFrame)
             }
             Button {
                 isPlaying.toggle()
@@ -270,6 +272,7 @@ struct EditorWorkspaceView: View {
             .accessibilityLabel(isPlaying ? "Pause" : "Play")
             transportButton("Next frame", symbol: "forward.frame") {
                 currentFrame += 1
+                session.playheadFrame = Int64(currentFrame)
             }
         }
     }
@@ -429,9 +432,6 @@ struct EditorWorkspaceView: View {
                 }
             }
             timelineRuler
-                .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { value in
-                    timelineOriginFrame = max(0, timelineOriginFrame - Double(value.translation.width) / Double(timelineZoom))
-                })
         }
         .padding(.horizontal, 10)
         .padding(.top, 8)
@@ -441,10 +441,18 @@ struct EditorWorkspaceView: View {
     }
 
     private var timelineTitle: some View {
-        Text("TIMELINE")
-            .font(.caption.weight(.bold))
-            .tracking(1.2)
-            .foregroundStyle(EditorPalette.muted)
+        HStack(spacing: 5) {
+            Text("TIMELINE")
+                .font(.caption.weight(.bold))
+                .tracking(1.2)
+                .foregroundStyle(EditorPalette.muted)
+            Button { timelineOriginFrame = max(0, timelineOriginFrame - 150) } label: {
+                Image(systemName: "chevron.left").font(.caption2.weight(.bold)).frame(width: 24, height: 24)
+            }.accessibilityLabel("Pan timeline earlier")
+            Button { timelineOriginFrame += 150 } label: {
+                Image(systemName: "chevron.right").font(.caption2.weight(.bold)).frame(width: 24, height: 24)
+            }.accessibilityLabel("Pan timeline later")
+        }
     }
 
     private var timecodeLabel: some View {
