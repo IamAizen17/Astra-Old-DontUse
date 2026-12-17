@@ -1,5 +1,4 @@
 import AVFoundation
-import Accelerate
 import CoreVideo
 import Combine
 import Foundation
