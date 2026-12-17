@@ -13,8 +13,6 @@ struct SettingsPage: View {
     @AppStorage("luma.defaultCustomWidth") private var defaultCustomWidth = "1920"
     @AppStorage("luma.defaultCustomHeight") private var defaultCustomHeight = "1080"
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
-    @AppStorage("luma.defaultCustomResolutionWidth") private var defaultCustomResolutionWidth = "1080"
-    @AppStorage("luma.defaultCustomResolutionHeight") private var defaultCustomResolutionHeight = "1080"
     @AppStorage("luma.defaultFrameRate") private var defaultFrameRate = 30
     @AppStorage("luma.defaultCustomFrameRate") private var defaultCustomFrameRate = "30"
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
@@ -115,18 +113,8 @@ struct SettingsPage: View {
                         divider
                         settingRow("Resolution", icon: "viewfinder") {
                             Picker("Resolution", selection: $defaultResolution) {
-                                ForEach(["480p", "720p", "1080p", "2K", "4K", "Custom"], id: \.self) { Text($0).tag($0) }
+                                ForEach(["480p", "720p", "1080p", "2K", "4K"], id: \.self) { Text($0).tag($0) }
                             }.labelsHidden().tint(EditorPalette.accent)
-                        }
-                        if defaultResolution == "Custom" {
-                            divider
-                            settingRow("Custom Width (px)", icon: "arrow.left.and.right") {
-                                TextField("Width", text: $defaultCustomResolutionWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
-                            }
-                            divider
-                            settingRow("Custom Height (px)", icon: "arrow.up.and.down") {
-                                TextField("Height", text: $defaultCustomResolutionHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
-                            }
                         }
                         divider
                         settingRow("Frame Rate", icon: "speedometer") {
@@ -215,20 +203,11 @@ struct SettingsPage: View {
         }
         .onAppear {
             language = LumaLanguage.normalizedCode(for: language)
-            if defaultRatio == "Custom" && defaultResolution == "Custom" {
+            if !["480p", "720p", "1080p", "2K", "4K"].contains(defaultResolution) {
                 defaultResolution = "1080p"
             }
         }
-        .onChange(of: defaultRatio) { value in
-            if value == "Custom" && defaultResolution == "Custom" {
-                defaultResolution = "1080p"
-            }
-        }
-        .onChange(of: defaultResolution) { value in
-            if value == "Custom" && defaultRatio == "Custom" {
-                defaultRatio = "16:9"
-            }
-        }
+
     }
 
     private func makeBackup() {
@@ -322,8 +301,6 @@ struct SettingsPage: View {
         case "Aspect Ratio": return "Set the default shape of new compositions."
         case "Custom Ratio Width": return "Set the width used to calculate the custom aspect ratio."
         case "Custom Ratio Height": return "Set the height used to calculate the custom aspect ratio."
-        case "Custom Width (px)": return "Set the custom composition width in pixels."
-        case "Custom Height (px)": return "Set the custom composition height in pixels."
         case "Resolution": return "Set the default pixel dimensions of new compositions."
         case "Frame Rate": return "Set the default playback and export frame rate."
         case "Custom Frame Rate (FPS)": return "Enter a frame rate from 1 to 240 frames per second."

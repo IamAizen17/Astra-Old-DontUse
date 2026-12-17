@@ -325,18 +325,71 @@ private struct FormSheet: View {
     let actionTitle: String
     let action: () -> Void
     let onClose: () -> Void
+    @FocusState private var isFieldFocused: Bool
+
+    private var canSave: Bool {
+        !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
-        NavigationView {
-            Form { TextField(placeholder, text: $value) }
-                .navigationTitle(Text(LocalizedStringKey(title)))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose) }
-                    ToolbarItem(placement: .confirmationAction) { Button(LocalizedStringKey(actionTitle), action: action).disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(LocalizedStringKey(title))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(EditorPalette.foreground)
+                    Text("Choose a clear name for this project.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(EditorPalette.muted)
                 }
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(EditorPalette.muted)
+                        .frame(width: 30, height: 30)
+                        .background(EditorPalette.surface, in: Circle())
+                }
+                .accessibilityLabel("Close rename")
+            }
+
+            TextField(placeholder, text: $value)
+                .font(.system(size: 14, weight: .medium))
+                .textInputAutocapitalization(.words)
+                .submitLabel(.done)
+                .focused($isFieldFocused)
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(EditorPalette.line, lineWidth: 1))
+                .onSubmit {
+                    if canSave { action() }
+                }
+
+            HStack(spacing: 9) {
+                Button("Cancel", action: onClose)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(EditorPalette.foreground)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 10))
+                Button(actionTitle, action: action)
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Color.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 10))
+                    .disabled(!canSave)
+                    .opacity(canSave ? 1 : 0.45)
+            }
         }
-        .presentationDetents([.medium])
+        .padding(18)
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(EditorPalette.background.ignoresSafeArea())
+        .presentationDetents([.height(225)])
+        .presentationDragIndicator(.visible)
+        .onAppear { isFieldFocused = true }
     }
 }
 

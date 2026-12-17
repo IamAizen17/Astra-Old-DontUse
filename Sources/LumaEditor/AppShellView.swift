@@ -63,6 +63,12 @@ struct AppShellView: View {
                             onClose: {
                                 isEditorPresented = false
                                 activeProject = nil
+                            },
+                            onRename: { name in
+                                guard var project = activeProject, project.name != name else { return }
+                                project.name = name
+                                projectStore.update(project)
+                                activeProject = project
                             }
                         )
                         .ignoresSafeArea()
@@ -308,22 +314,16 @@ struct AppShellView: View {
         let ratioParts = ratio.split(separator: ":")
         if standardRatios.contains(ratio) {
             UserDefaults.standard.set(ratio, forKey: "luma.defaultRatio")
-        } else if ratioParts.count == 2 {
+        } else if ratioParts.count == 2,
+                  let width = Int(ratioParts[0]), let height = Int(ratioParts[1]),
+                  width > 0, height > 0, width <= 16384, height <= 16384 {
             UserDefaults.standard.set("Custom", forKey: "luma.defaultRatio")
-            UserDefaults.standard.set(String(ratioParts[0]), forKey: "luma.defaultCustomWidth")
-            UserDefaults.standard.set(String(ratioParts[1]), forKey: "luma.defaultCustomHeight")
+            UserDefaults.standard.set(String(width), forKey: "luma.defaultCustomWidth")
+            UserDefaults.standard.set(String(height), forKey: "luma.defaultCustomHeight")
         }
+
         let standardResolutions = ["480p", "720p", "1080p", "2K", "4K"]
-        if standardResolutions.contains(resolution) {
-            UserDefaults.standard.set(resolution, forKey: "luma.defaultResolution")
-        } else {
-            let dimensions = resolution.split(separator: "×").map { $0.trimmingCharacters(in: .whitespaces) }
-            if dimensions.count == 2, Int(dimensions[0]) != nil, Int(dimensions[1]) != nil {
-                UserDefaults.standard.set("Custom", forKey: "luma.defaultResolution")
-                UserDefaults.standard.set(dimensions[0], forKey: "luma.defaultCustomResolutionWidth")
-                UserDefaults.standard.set(dimensions[1], forKey: "luma.defaultCustomResolutionHeight")
-            }
-        }
+        UserDefaults.standard.set(standardResolutions.contains(resolution) ? resolution : "1080p", forKey: "luma.defaultResolution")
         if [24, 25, 30, 50, 60, 120].contains(frameRate) {
             UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
         } else {
@@ -659,9 +659,7 @@ private struct CompositionSheet: View {
     @State private var customHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomHeight") ?? "1080"
     @State private var selectedResolution = {
         let value = UserDefaults.standard.string(forKey: "luma.defaultResolution") ?? "1080p"
-        let ratio = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
-        if value == "Custom" && ratio == "Custom" { return "1080p" }
-        return ["480p", "720p", "1080p", "2K", "4K"].contains(value) ? value : "Custom"
+        return ["480p", "720p", "1080p", "2K", "4K"].contains(value) ? value : "1080p"
     }()
     @State private var selectedFrameRate = {
         guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return 30 }
@@ -678,11 +676,9 @@ private struct CompositionSheet: View {
     let onCreate: (String, String, String, Int) -> Void
 
     private let ratios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"]
-    private let resolutions = ["480p", "720p", "1080p", "2K", "4K", "Custom"]
+    private let resolutions = ["480p", "720p", "1080p", "2K", "4K"]
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @State private var customResolutionWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionWidth") ?? "1080"
-    @State private var customResolutionHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionHeight") ?? "1080"
     private let frameRates = [24, 25, 30, 50, 60, 120]
 
     private var ratioValue: CGFloat {
@@ -698,9 +694,7 @@ private struct CompositionSheet: View {
         selectedRatio == "Custom" ? "\(customWidth):\(customHeight)" : selectedRatio
     }
 
-    private var resolvedResolution: String {
-        selectedResolution == "Custom" ? "\(customResolutionWidth) × \(customResolutionHeight)" : selectedResolution
-    }
+    private var resolvedResolution: String { selectedResolution }
 
     var body: some View {
         GeometryReader { geometry in
@@ -765,13 +759,6 @@ private struct CompositionSheet: View {
                     }
                     fieldLabel("RESOLUTION")
                     selectionRow(options: resolutions, selected: selectedResolution) { selectedResolution = $0 }
-                    if selectedResolution == "Custom" {
-                        HStack(spacing: 10) {
-                            ratioInput("Width (px)", value: $customResolutionWidth)
-                            Text("×").foregroundStyle(EditorPalette.muted)
-                            ratioInput("Height (px)", value: $customResolutionHeight)
-                        }
-                    }
                     fieldLabel("FRAME RATE")
                     selectionRow(options: frameRates.map { "\($0) FPS" } + ["Custom"], selected: usesCustomFrameRate ? "Custom" : "\(selectedFrameRate) FPS") { value in
                         if value == "Custom" {
@@ -805,10 +792,6 @@ private struct CompositionSheet: View {
                             guard let width = Int(customWidth), let height = Int(customHeight),
                                   width > 0, height > 0, width <= 16384, height <= 16384 else { return }
                         }
-                        if selectedResolution == "Custom" {
-                            guard let width = Int(customResolutionWidth), let height = Int(customResolutionHeight),
-                                  width > 0, height > 0, width <= 16384, height <= 16384 else { return }
-                        }
                         if usesCustomFrameRate {
                             guard let fps = Int(customFrameRateText), (1...240).contains(fps) else { return }
                             selectedFrameRate = fps
@@ -836,16 +819,6 @@ private struct CompositionSheet: View {
         .background(EditorPalette.background.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .onChange(of: selectedRatio) { value in
-            if value == "Custom" && selectedResolution == "Custom" {
-                selectedResolution = "1080p"
-            }
-        }
-        .onChange(of: selectedResolution) { value in
-            if value == "Custom" && selectedRatio == "Custom" {
-                selectedRatio = "16:9"
-            }
-        }
     }
 
     private func fieldLabel(_ title: String) -> some View {
