@@ -130,21 +130,23 @@ struct AppShellView: View {
             LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { presentDeleteConfirmation() }, isLandscape: isLandscape)
         }
         .sheet(isPresented: $isComposerPresented) {
-            CompositionSheet { name, ratio, resolution, frameRate in
-                persistCompositionDefaults(ratio: ratio, resolution: resolution, frameRate: frameRate)
-                let project = projectStore.create(
-                    name: name,
-                    aspectRatio: ratio,
-                    resolution: resolution,
-                    frameRate: frameRate
-                )
-                isComposerPresented = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    activeProject = project
-                    isEditorPresented = true
-                }
-            }
-            .preferredColorScheme(.dark)
+            CompositionSheet(onCreate: createProject)
+                .preferredColorScheme(.dark)
+        }
+    }
+
+    private func createProject(name: String, ratio: String, resolution: String, frameRate: Int) {
+        persistCompositionDefaults(ratio: ratio, resolution: resolution, frameRate: frameRate)
+        let project = projectStore.create(
+            name: name,
+            aspectRatio: ratio,
+            resolution: resolution,
+            frameRate: frameRate
+        )
+        isComposerPresented = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            activeProject = project
+            isEditorPresented = true
         }
     }
 
