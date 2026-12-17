@@ -12,7 +12,7 @@ The first milestone is the native editor workspace, based on the supplied refere
 - Timeline ruler, centered playhead, timecode and layer lanes.
 - Add-layer sheet.
 
-This milestone establishes the UI and proves that Swift can call the C++ engine ABI. Media decoding, rendering, audio, project persistence and export are not implemented yet.
+The current foundation milestone adds validated project/composition/layer models, rational frame-time conversion, timeline editing primitives, transactional layer commands, undo/redo, portable .lumapjf packages, autosave/recovery scaffolding, and C++/Swift ABI tests. The editor UI is still a scaffold and is not yet connected to these domain services. Media decoding, composition rendering, audio playback and export remain unimplemented.
 
 ## Platform and minimum OS
 
@@ -42,7 +42,7 @@ xcodegen generate
 xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
 
-GitHub Actions runs the iOS Simulator build on every push and pull request. The workflows produce an unsigned IPA for signing and device testing. The dedicated IPA workflow runs automatically on pushes to main and can also be started manually. See [docs/BUILD.md](docs/BUILD.md).
+GitHub Actions runs XCTest only on every push and pull request. The separate IPA workflow archives and packages the unsigned iOS app on pushes to main and can also be started manually. See [docs/BUILD.md](docs/BUILD.md).
 
 ## Documentation
 
