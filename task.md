@@ -113,3 +113,7 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Center the full New Composition heading independently of the close control.
 - [x] Give cache-clear and backup-restore operations separate status titles.
 - [x] Add regression coverage for incrementing duplicate project names.
+
+- [x] Add language selection and stable locale identifiers for Igbo, Yoruba, Hausa, Hindi, Portuguese, French, Japanese, Simplified Chinese, and Arabic.
+- [x] Enable right-to-left layout direction for Arabic.
+- [ ] Complete professional translation review for all screens, alerts, menus, accessibility labels, and formatted messages in each language.

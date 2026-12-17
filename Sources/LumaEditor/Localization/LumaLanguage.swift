@@ -3,10 +3,17 @@ import Foundation
 enum LumaLanguage {
     static func normalizedCode(for preference: String) -> String {
         switch preference.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
-        case "es", "español", "spanish":
-            return "es"
-        default:
-            return "en"
+        case "es", "español", "spanish": return "es"
+        case "ig", "igbo": return "ig"
+        case "yo", "yoruba": return "yo"
+        case "ha", "hausa": return "ha"
+        case "hi", "hindi": return "hi"
+        case "pt", "português", "portuguese": return "pt"
+        case "fr", "français", "french": return "fr"
+        case "ja", "日本語", "japanese": return "ja"
+        case "zh", "zh-hans", "中文", "chinese": return "zh-Hans"
+        case "ar", "العربية", "arabic": return "ar"
+        default: return "en"
         }
     }
 

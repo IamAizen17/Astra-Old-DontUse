@@ -41,6 +41,15 @@ struct SettingsPage: View {
                         Picker("App Language", selection: $language) {
                             Text("English").tag("en")
                             Text("Español").tag("es")
+                            Text("Igbo").tag("ig")
+                            Text("Yorùbá").tag("yo")
+                            Text("Hausa").tag("ha")
+                            Text("हिन्दी").tag("hi")
+                            Text("Português").tag("pt")
+                            Text("Français").tag("fr")
+                            Text("日本語").tag("ja")
+                            Text("简体中文").tag("zh-Hans")
+                            Text("العربية").tag("ar")
                         }
                         .labelsHidden().tint(EditorPalette.accent)
                     }
