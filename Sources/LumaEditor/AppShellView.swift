@@ -27,7 +27,8 @@ enum LumaPage: String, CaseIterable {
 }
 
 struct AppShellView: View {
-    @StateObject private var projectStore = ProjectStore()\n    @AppStorage("luma.theme") private var theme = "Luma Default"
+    @StateObject private var projectStore = ProjectStore()
+    @AppStorage("luma.theme") private var theme = "Luma Default"
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
@@ -64,7 +65,8 @@ struct AppShellView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .preferredColorScheme(theme == "Light" ? .light : .dark)\n        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .preferredColorScheme(theme == "Light" ? .light : .dark)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
         }
         .sheet(isPresented: $isComposerPresented) {
