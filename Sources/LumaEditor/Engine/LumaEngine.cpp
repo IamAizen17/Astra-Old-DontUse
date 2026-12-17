@@ -1,14 +1,8 @@
 #include "LumaEngine.h"
 
-#include <atomic>
 #include <new>
-#include <string>
 
-struct LumaEngineHandle {
-    std::atomic<bool> is_open{false};
-    std::atomic<bool> is_destroying{false};
-    std::string source_url;
-};
+struct LumaEngineHandle {};
 
 extern "C" uint32_t luma_engine_abi_version(void) {
     return LUMA_ENGINE_ABI_VERSION;
@@ -22,8 +16,6 @@ extern "C" LumaEngineStatus luma_engine_open(LumaEngineHandle *engine, const cha
     if (engine == nullptr || file_url_utf8 == nullptr || file_url_utf8[0] == '\0') {
         return LUMA_ENGINE_INVALID_ARGUMENT;
     }
-    engine->source_url = file_url_utf8;
-    engine->is_open.store(true, std::memory_order_release);
     return LUMA_ENGINE_UNSUPPORTED;
 }
 
@@ -56,8 +48,5 @@ extern "C" void luma_engine_cancel(LumaEngineHandle *engine, LumaCancellationTok
 }
 
 extern "C" void luma_engine_destroy(LumaEngineHandle *engine) {
-    if (engine != nullptr) {
-        engine->is_destroying.store(true, std::memory_order_release);
-        delete engine;
-    }
+    delete engine;
 }

@@ -10,7 +10,7 @@ final class EngineBridge {
 
     func verifyABI() {
         let version = luma_engine_abi_version()
-        assert(version == LUMA_ENGINE_ABI_VERSION, "Unexpected Luma engine ABI version: \(version)")
+        assert(version == 1, "Unexpected Luma engine ABI version: \(version)")
         assert(handle != nil, "Failed to create the Luma engine handle")
     }
 

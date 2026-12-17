@@ -80,18 +80,14 @@ struct EditorWorkspaceView: View {
         .sheet(isPresented: $isAddSheetPresented) {
             addLayerSheet
                 .presentationDetents([.height(230)])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(EditorPalette.surface)
         }
         .sheet(isPresented: $isSettingsPresented) {
             informationalSheet(title: "Editor Settings", message: "Workspace preferences will be added after the editor state and engine interfaces are established.")
                 .presentationDetents([.medium])
-                .presentationBackground(EditorPalette.surface)
         }
         .sheet(isPresented: $isExportPresented) {
             informationalSheet(title: "Export", message: "Export becomes available after the VideoToolbox and Metal render pipeline is implemented.")
                 .presentationDetents([.medium])
-                .presentationBackground(EditorPalette.surface)
         }
     }
 

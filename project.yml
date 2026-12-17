@@ -14,7 +14,7 @@ settings:
     ENABLE_BITCODE: NO
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: "Luma - Video Editor"
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
     SWIFT_STRICT_CONCURRENCY: minimal
 targets:
   Luma:
@@ -29,13 +29,3 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Sources/LumaEditor/Engine/Luma-Bridging-Header.h
         CODE_SIGN_STYLE: Automatic
         SUPPORTS_MACCATALYST: NO
-    info:
-      path: Sources/Resources/Info.plist
-      properties:
-        CFBundleDisplayName: "Luma - Video Editor"
-        UILaunchScreen: {}
-        UIUserInterfaceStyle: Dark
-        UISupportedInterfaceOrientations:
-          - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
