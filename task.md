@@ -316,7 +316,7 @@ Status rule: mark a task complete only after implementation, automated tests, an
 ## Creator credits and page navigation follow-up (2026-12-17)
 - [x] Add optional creator name, social link, and persistent watermark metadata to new project creation.
 - [x] Preserve credits in project JSON export/import and project duplication.
-- [ ] Keep the UI explicit that project metadata credits are not yet composited into rendered video frames.
+- [x] Keep the UI explicit that project metadata credits are not yet composited into rendered video frames.
 - [ ] Add regression tests for legacy project metadata decoding, credits round-trip, and duplicate inheritance.
 - [x] Drive page transition direction from source/destination tab order; verify Home→Projects, Projects→Home, Home→Settings, and Settings→Home.
 - [ ] Verify Reduce Motion still disables page movement and opacity transitions.
