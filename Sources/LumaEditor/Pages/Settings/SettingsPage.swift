@@ -25,13 +25,19 @@ struct SettingsPage: View {
     @State private var stressRunning = false
     @State private var stressSummary = "No test has been run."
     @State private var showStorageInfo = false
-    @State private var showBackupExporter = false
+    @State private var showBackupShareSheet = false
     @State private var showRestoreImporter = false
-    @State private var backupDocument = LumaProjectDocument(data: Data())
+    @State private var backupFileURL: URL?
     @State private var restoreMessage: String?
     @State private var statusTitle = "Luma"
 
     private let themes = ["Luma Default", "Light", "Dark", "AMOLED", "Eye Protection", "Custom"]
+
+    private func cleanupBackupFile() {
+        guard let backupFileURL else { return }
+        try? FileManager.default.removeItem(at: backupFileURL)
+        self.backupFileURL = nil
+    }
 
     var body: some View {
         ScrollView {
@@ -128,7 +134,19 @@ struct SettingsPage: View {
                         }.labelsHidden().tint(EditorPalette.accent)
                     }
                     divider
-                    actionRow("Backup Projects", icon: "icloud.and.arrow.up") { backupDocument = LumaProjectDocument(data: (try? store.exportData()) ?? Data("[]".utf8)); showBackupExporter = true }
+                    actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
+                        do {
+                            let url = FileManager.default.temporaryDirectory
+                                .appendingPathComponent("Luma-Projects-Backup-\\(UUID().uuidString)")
+                                .appendingPathExtension("json")
+                            try store.exportData().write(to: url, options: .atomic)
+                            backupFileURL = url
+                            showBackupShareSheet = true
+                        } catch {
+                            statusTitle = "Backup Export"
+                            restoreMessage = "Could not export backup: \\(error.localizedDescription)"
+                        }
+                    }
                     divider
                     actionRow("Restore Projects", icon: "arrow.clockwise.icloud") { showRestoreImporter = true }
                 }
@@ -192,18 +210,11 @@ struct SettingsPage: View {
         .alert(statusTitle, isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
-        .fileExporter(
-            isPresented: $showBackupExporter,
-            document: backupDocument,
-            contentType: UTType.json,
-            defaultFilename: "Luma-Projects-Backup",
-            onCompletion: { (result: Result<URL, Error>) in
-                if case .failure(let error) = result {
-                    statusTitle = "Backup Export"
-                    restoreMessage = "Could not export backup: \(error.localizedDescription)"
-                }
+        .sheet(isPresented: $showBackupShareSheet, onDismiss: cleanupBackupFile) {
+            if let backupFileURL {
+                LumaShareSheet(items: [backupFileURL])
             }
-        )
+        }
         .fileImporter(isPresented: $showRestoreImporter, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
@@ -220,7 +231,6 @@ struct SettingsPage: View {
         }
         .onAppear {
             language = LumaLanguage.normalizedCode(for: language)
-            backupDocument = LumaProjectDocument(data: (try? store.exportData()) ?? Data("[]".utf8))
         }
     }
 

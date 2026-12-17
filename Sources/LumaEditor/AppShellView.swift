@@ -34,8 +34,8 @@ struct AppShellView: View {
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
     @State private var showImporter = false
-    @State private var showExporter = false
-    @State private var exportDocument = LumaProjectDocument(data: Data())
+    @State private var showShareSheet = false
+    @State private var exportedFileURL: URL?
     @State private var showShellAlert = false
     @State private var shellAlertTitle = "Luma"
     @State private var shellAlertMessage = ""
@@ -117,17 +117,11 @@ struct AppShellView: View {
                 selectedPage = .projects
             } catch { presentError(error.localizedDescription) }
         }
-        .fileExporter(
-            isPresented: $showExporter,
-            document: exportDocument,
-            contentType: LumaProjectDocument.readableContentTypes[0],
-            defaultFilename: "Luma-Project",
-            onCompletion: { (result: Result<URL, Error>) in
-                if case .failure(let error) = result {
-                    presentError(error.localizedDescription)
-                }
+        .sheet(isPresented: $showShareSheet, onDismiss: cleanupExportFile) {
+            if let exportedFileURL {
+                LumaShareSheet(items: [exportedFileURL])
             }
-        )
+        }
 
     }
 
@@ -190,9 +184,22 @@ struct AppShellView: View {
 
     private func exportProjects(_ ids: Set<UUID>) {
         do {
-            exportDocument = LumaProjectDocument(data: try projectStore.exportData(ids: ids))
-            showExporter = true
-        } catch { presentError(error.localizedDescription) }
+            let data = try projectStore.exportData(ids: ids)
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("Luma-Projects-\\(UUID().uuidString)")
+                .appendingPathExtension("lumapjf")
+            try data.write(to: url, options: .atomic)
+            exportedFileURL = url
+            showShareSheet = true
+        } catch {
+            presentError(error.localizedDescription)
+        }
+    }
+
+    private func cleanupExportFile() {
+        guard let exportedFileURL else { return }
+        try? FileManager.default.removeItem(at: exportedFileURL)
+        self.exportedFileURL = nil
     }
 
     private func presentError(_ message: String) {
