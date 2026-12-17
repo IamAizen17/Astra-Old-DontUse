@@ -7,7 +7,8 @@ struct EditorWorkspaceView: View {
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
     @State private var selectedLayerID: UUID?
-    @State private var layers: [EditorLayer] = []
+    @StateObject private var session: EditorSession
+    private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []
@@ -23,6 +24,7 @@ struct EditorWorkspaceView: View {
     private let onCompositionChange: (String, String, Int) -> Void
 
     init(
+        projectID: UUID = UUID(),
         projectName: String = "New Project",
         aspectRatio: String = "16:9",
         resolution: String = "1080p",
@@ -32,6 +34,7 @@ struct EditorWorkspaceView: View {
         onRename: @escaping (String) -> Void = { _ in }
     ) {
         _projectName = State(initialValue: projectName)
+        _session = StateObject(wrappedValue: EditorSession(projectID: projectID, name: projectName, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate))
         _aspectRatio = State(initialValue: aspectRatio)
         _resolution = State(initialValue: resolution)
         _frameRate = State(initialValue: min(max(frameRate, 1), 240))
@@ -88,6 +91,7 @@ struct EditorWorkspaceView: View {
             informationalSheet(title: "Export", message: "Export becomes available after the VideoToolbox and Metal render pipeline is implemented.")
                 .presentationDetents([.medium])
         }
+        .onDisappear { try? session.flush() }
         .onChange(of: projectName) { value in
             let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
             if !trimmed.isEmpty { onRename(trimmed) }
@@ -240,8 +244,8 @@ struct EditorWorkspaceView: View {
 
     private var undoRedoControls: some View {
         HStack(spacing: 3) {
-            transportButton("Undo", symbol: "arrow.uturn.backward", disabled: true) {}
-            transportButton("Redo", symbol: "arrow.uturn.forward", disabled: true) {}
+            transportButton("Undo", symbol: "arrow.uturn.backward", disabled: !session.canUndo) { try? session.undo() }
+            transportButton("Redo", symbol: "arrow.uturn.forward", disabled: !session.canRedo) { try? session.redo() }
         }
     }
 
@@ -472,10 +476,11 @@ struct EditorWorkspaceView: View {
     private func layerRow(_ layer: EditorLayer) -> some View {
         Button {
             selectedLayerID = layer.id
+            session.select(layer.id)
         } label: {
             HStack(spacing: 7) {
                 Circle()
-                    .fill(layer.kind.tint)
+                    .fill(layer.type == .audio ? Color.blue : (layer.type == .text ? Color.purple : (layer.type == .shape ? Color.orange : Color.green)))
                     .frame(width: 6, height: 6)
                 Text(layer.name)
                     .font(.caption.weight(.medium))
@@ -489,7 +494,7 @@ struct EditorWorkspaceView: View {
                             .stroke(layer.kind.tint.opacity(0.9), lineWidth: 1)
                     }
                     .overlay(alignment: .leading) {
-                        Text(LocalizedStringKey(layer.kind.rawValue))
+                        Text(layer.type.rawValue.capitalized)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.9))
                             .padding(.horizontal, 7)
@@ -505,6 +510,10 @@ struct EditorWorkspaceView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Select \(layer.name)")
+        .contextMenu {
+            Button("Duplicate", systemImage: "plus.square.on.square") { session.select(layer.id); try? session.duplicateSelected() }
+            Button("Delete", systemImage: "trash", role: .destructive) { session.select(layer.id); try? session.deleteSelected() }
+        }
     }
 
     private var addLayerSheet: some View {
@@ -518,9 +527,16 @@ struct EditorWorkspaceView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if selectedAddCategory.supportsQuickAdd {
                 Button {
-                    let layer = EditorLayer(kind: selectedAddCategory.layerKind, name: selectedAddCategory.defaultLayerName)
-                    layers.insert(layer, at: 0)
-                    selectedLayerID = layer.id
+                    let type: LayerType
+                    switch selectedAddCategory.layerKind {
+                    case .video: type = .video
+                    case .audio: type = .audio
+                    case .text: type = .text
+                    case .shape: type = .shape
+                    }
+                    if let id = try? session.addLayer(type: type, name: selectedAddCategory.defaultLayerName) {
+                        selectedLayerID = id
+                    }
                     isAddSheetPresented = false
                     isAddBarExpanded = false
                 } label: {

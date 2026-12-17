@@ -16,6 +16,28 @@ final class EngineFoundationTests: XCTestCase {
         return (project, compositionID, layer.id)
     }
 
+    @MainActor
+    func testEditorSessionCreatesPersistentDomainLayersAndUndoRedo() throws {
+        let id = UUID()
+        let session = EditorSession(projectID: id, name: "Session Fixture", aspectRatio: "16:9", resolution: "1080p", frameRate: 30)
+        XCTAssertEqual(session.document.id, id)
+        let shapeID = try session.addLayer(type: .shape, name: "Shape Layer")
+        XCTAssertEqual(session.layers.count, 1)
+        XCTAssertEqual(session.layers.first?.id, shapeID)
+        XCTAssertTrue(session.canUndo)
+        try session.undo()
+        XCTAssertTrue(session.layers.isEmpty)
+        try session.redo()
+        XCTAssertEqual(session.layers.first?.id, shapeID)
+        let duplicateSource = try XCTUnwrap(session.layers.first)
+        try session.duplicateSelected()
+        XCTAssertEqual(session.layers.count, 2)
+        XCTAssertEqual(Set(session.layers.map(\\.id)).count, 2)
+        XCTAssertEqual(duplicateSource.name, "Shape Layer")
+        try session.rename(shapeID, to: "Renamed Shape")
+        XCTAssertEqual(session.layers.first(where: { $0.id == shapeID })?.name, "Renamed Shape")
+    }
+
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {
         let rate = try RationalFrameRate(60_000, 2_002)
         XCTAssertEqual(rate.numerator, 30_000)

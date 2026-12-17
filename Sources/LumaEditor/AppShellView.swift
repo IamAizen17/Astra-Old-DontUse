@@ -62,6 +62,7 @@ struct AppShellView: View {
                     shell(isLandscape: geometry.size.width > geometry.size.height)
                     if editorPresented {
                         EditorWorkspaceView(
+                            projectID: activeProject?.id ?? UUID(),
                             projectName: editorProjectName,
                             aspectRatio: activeProject?.aspectRatio ?? "16:9",
                             resolution: activeProject?.resolution ?? "1080p",

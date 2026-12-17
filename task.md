@@ -401,3 +401,17 @@ Status rule: mark a task complete only after implementation, automated tests, an
 - [ ] Force-quit during edits and verify safe recovery without overwriting the last valid project.
 - [ ] Export a rendered video and verify frame rate, dimensions, audio synchronization, and preview/export parity.
 - [ ] Mark the vertical slice complete only after automated CI and physical-device verification pass.
+
+
+## Editor engine integration (2026-12-17)
+- [x] Introduce an editor session that owns the validated project document, selection, playhead, transactional editing engine, and autosave scheduling.
+- [x] Connect initial shape, text, audio, and video layer creation to persistent domain layer commands rather than temporary view-only layer structs.
+- [x] Connect editor layer selection to stable project layer UUIDs.
+- [x] Connect layer duplication, deletion, Undo, and Redo controls to editing commands.
+- [x] Flush the current project session to autosave storage when the editor closes.
+- [ ] Add real image/video/audio file import, security-scoped resource handling, asset registration, and relinking before enabling media-backed layer creation.
+- [ ] Add a rendered preview and editable shape/text payloads; a layer row alone is not a rendered layer.
+- [ ] Add timeline clip geometry, drag-to-move, source-bounded trim handles, scrubbing, pinch zoom, pan, multi-selection, and snapping.
+- [ ] Add transform anchor-point support, preview manipulation, numeric controls, and transactional transform gestures.
+- [ ] Make composition setting edits update the canonical composition model and reject incompatible renderer settings.
+- [ ] Add explicit project-session save/reopen, crash-recovery choice, dirty-state UX, and schema migration fixtures for editor-created documents.

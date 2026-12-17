@@ -1,0 +1,156 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class EditorSession: ObservableObject {
+    @Published private(set) var document: LumaProjectModel
+    @Published private(set) var selectedLayerIDs = Set<UUID>()
+    @Published var playheadFrame: Int64 = 0
+
+    private let packageStore: LumaProjectPackageStore
+    private let autosave: ProjectAutosaveController
+    private var commands: EditingCommandEngine?
+
+    init(projectID: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) {
+        packageStore = LumaProjectPackageStore()
+        autosave = ProjectAutosaveController(store: packageStore)
+        let recovered = (try? packageStore.recoverableProjects())?.first(where: { $0.id == projectID })
+        let initial = recovered ?? Self.makeProject(
+            id: projectID, name: name, aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate
+        )
+        document = initial
+        commands = try? EditingCommandEngine(document: initial)
+        if recovered == nil { autosave.schedule(initial) }
+    }
+
+    var composition: Composition? {
+        guard let id = document.defaultCompositionID else { return document.compositions.first }
+        return document.compositions.first(where: { $0.id == id })
+    }
+
+    var layers: [TimelineLayer] { composition?.orderedLayers ?? [] }
+    var compositionID: UUID? { composition?.id }
+    var canUndo: Bool { commands?.canUndo ?? false }
+    var canRedo: Bool { commands?.canRedo ?? false }
+    var isDirty: Bool { (commands?.revision ?? 0) > 0 }
+
+    func select(_ id: UUID, extending: Bool = false) {
+        if extending {
+            if selectedLayerIDs.contains(id) { selectedLayerIDs.remove(id) }
+            else { selectedLayerIDs.insert(id) }
+        } else {
+            selectedLayerIDs = [id]
+        }
+    }
+
+    func addLayer(type: LayerType, name: String, at frame: Int64? = nil) throws -> UUID {
+        guard let composition else { throw EditingError.compositionNotFound(UUID()) }
+        let start = max(0, min(frame ?? playheadFrame, composition.settings.durationFrames - 1))
+        let duration = min(Int64(300), composition.settings.durationFrames - start)
+        guard duration > 0 else { throw EditingError.invalidValue }
+        let layer = TimelineLayer(
+            name: name, type: type, order: Int64(composition.layers.count),
+            startFrame: start, sourceInFrame: 0, sourceOutFrame: duration
+        )
+        try perform(.addLayer(compositionID: composition.id, layer: layer), label: "Add \(name)")
+        selectedLayerIDs = [layer.id]
+        return layer.id
+    }
+
+    func duplicateSelected() throws {
+        guard let compositionID, let id = selectedLayerIDs.sorted(by: { $0.uuidString < $1.uuidString }).first else { return }
+        let oldIDs = Set(layers.map(\.id))
+        try perform(.duplicateLayer(compositionID: compositionID, layerID: id), label: "Duplicate Layer")
+        if let newLayer = layers.first(where: { !oldIDs.contains($0.id) }) { selectedLayerIDs = [newLayer.id] }
+    }
+
+    func deleteSelected() throws {
+        guard let compositionID else { return }
+        let ids = selectedLayerIDs
+        for id in layers.filter({ ids.contains($0.id) }).sorted(by: { $0.order > $1.order }).map(\.id) {
+            try perform(.removeLayer(compositionID: compositionID, layerID: id), label: "Delete Layer")
+        }
+        selectedLayerIDs.removeAll()
+    }
+
+    func rename(_ id: UUID, to name: String) throws {
+        guard let compositionID else { return }
+        try perform(.renameLayer(compositionID: compositionID, layerID: id, name: name), label: "Rename Layer")
+    }
+
+    func move(_ id: UUID, to frame: Int64) throws {
+        guard let compositionID else { return }
+        try perform(.moveLayer(compositionID: compositionID, layerID: id, startFrame: frame), label: "Move Layer")
+    }
+
+    func trimStart(_ id: UUID, to frame: Int64) throws {
+        guard let compositionID else { return }
+        try perform(.trimStart(compositionID: compositionID, layerID: id, toFrame: frame), label: "Trim Layer Start")
+    }
+
+    func trimEnd(_ id: UUID, to frame: Int64) throws {
+        guard let compositionID else { return }
+        try perform(.trimEnd(compositionID: compositionID, layerID: id, toFrame: frame), label: "Trim Layer End")
+    }
+
+    func setProperty(_ id: UUID, key: LayerPropertyKey, value: Double) throws {
+        guard let compositionID else { return }
+        try perform(.setProperty(compositionID: compositionID, layerID: id, key: key, value: value), label: "Transform Layer")
+    }
+
+    func undo() throws {
+        try commands?.undo()
+        synchronizeDocument()
+    }
+
+    func redo() throws {
+        try commands?.redo()
+        synchronizeDocument()
+    }
+
+    func flush() throws {
+        try autosave.flush(document)
+    }
+
+    private func perform(_ command: EditingCommand, label: String) throws {
+        guard let commands else { throw EditingError.invalidValue }
+        try commands.perform(command, label: label)
+        synchronizeDocument()
+    }
+
+    private func synchronizeDocument() {
+        guard let commands else { return }
+        document = commands.document
+        selectedLayerIDs = selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } }
+        autosave.schedule(document)
+    }
+
+    private static func makeProject(id: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProjectModel {
+        let dimensions = dimensions(for: resolution, aspectRatio: aspectRatio)
+        let settings = (try? CompositionSettings(
+            width: dimensions.width, height: dimensions.height,
+            frameRate: RationalFrameRate(Int32(min(max(frameRate, 1), 240))),
+            durationFrames: Int64(min(max(frameRate, 1), 240) * 30)
+        )) ?? CompositionSettings()
+        return (try? LumaProjectFactory.create(name: name, settings: settings)).map { project in
+            var identified = project
+            identified.id = id
+            return identified
+        } ?? LumaProjectModel(id: id, name: name, compositions: [Composition(name: "Main Composition")])
+    }
+
+    private static func dimensions(for resolution: String, aspectRatio: String) -> (width: Int, height: Int) {
+        let height: Int
+        switch resolution {
+        case "480p": height = 480
+        case "720p": height = 720
+        case "2K": height = 1440
+        case "4K": height = 2160
+        default: height = 1080
+        }
+        let parts = aspectRatio.split(separator: ":").compactMap { Int($0) }
+        let ratio = parts.count == 2 && parts.allSatisfy({ $0 > 0 }) ? Double(parts[0]) / Double(parts[1]) : 16.0 / 9.0
+        let width = Int((Double(height) * ratio).rounded())
+        return (min(max(width, 1), 16384), min(max(height, 1), 16384))
+    }
+}
