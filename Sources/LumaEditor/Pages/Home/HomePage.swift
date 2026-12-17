@@ -8,6 +8,7 @@ struct HomePage: View {
 
     @State private var bannerIsAnimating = false
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
         GeometryReader { geometry in
@@ -126,18 +127,22 @@ struct HomePage: View {
         }
         .shadow(color: EditorPalette.accent.opacity(0.07), radius: 22, y: 9)
         .onAppear {
-            guard !reduceMotion else { return }
+            guard !reduceMotion && !systemReduceMotion else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
                 bannerIsAnimating = true
             }
         }
-        .onChange(of: reduceMotion) { enabled in
-            if enabled { bannerIsAnimating = false }
-            else {
-                withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
-                    bannerIsAnimating = true
-                }
-            }
+        .onChange(of: reduceMotion) { _ in updateBannerMotion() }
+        .onChange(of: systemReduceMotion) { _ in updateBannerMotion() }
+    }
+
+    private func updateBannerMotion() {
+        guard !reduceMotion && !systemReduceMotion else {
+            bannerIsAnimating = false
+            return
+        }
+        withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
+            bannerIsAnimating = true
         }
     }
 
