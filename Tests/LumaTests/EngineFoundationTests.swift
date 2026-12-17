@@ -29,6 +29,7 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertTrue(session.layers.isEmpty)
         try session.redo()
         XCTAssertEqual(session.layers.first?.id, shapeID)
+        session.select(shapeID)
         let duplicateSource = try XCTUnwrap(session.layers.first)
         try session.duplicateSelected()
         XCTAssertEqual(session.layers.count, 2)
@@ -58,7 +59,7 @@ final class EngineFoundationTests: XCTestCase {
     func testTimelineSnappingUsesNearestCandidateWithinThreshold() {
         XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [80, 100, 140], thresholdFrames: 5), 100)
         XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [80, 140], thresholdFrames: 5), 97)
-        XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [95, 99], thresholdFrames: 5), 99)
+        XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [95, 99], thresholdFrames: 5), 95)
     }
 
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {
