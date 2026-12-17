@@ -33,6 +33,7 @@ struct AppShellView: View {
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
+    @State private var isEditorPresented = false
     @State private var showImporter = false
     private let importContentTypes: [UTType] = [
         UTType(filenameExtension: "lumapjf") ?? UTType.json,
@@ -109,14 +110,12 @@ struct AppShellView: View {
                 isComposerPresented = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     activeProject = project
+                    isEditorPresented = true
                 }
             }
             .preferredColorScheme(.dark)
         }
-        .fullScreenCover(item: $activeProject) { project in
-            EditorWorkspaceView(projectName: project.name, onClose: { activeProject = nil })
-                .preferredColorScheme(.dark)
-        }
+        .fullScreenCover(isPresented: $isEditorPresented, content: editorCoverContent)
 
     }
 
@@ -135,6 +134,23 @@ struct AppShellView: View {
             selectedPage = .projects
         } catch {
             presentError(error.localizedDescription)
+        }
+    }
+
+    private var editorCoverContent: some View {
+        Group {
+            if let project = activeProject {
+                EditorWorkspaceView(
+                    projectName: project.name,
+                    onClose: {
+                        isEditorPresented = false
+                        activeProject = nil
+                    }
+                )
+                .preferredColorScheme(.dark)
+            } else {
+                Color.clear
+            }
         }
     }
 
