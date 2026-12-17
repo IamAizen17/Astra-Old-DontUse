@@ -26,6 +26,16 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor
         PRODUCT_NAME: Luma
-        SWIFT_OBJC_BRIDGING_HEADER: Sources/LumaEditor/Engine/Luma-Bridging-Header.h
         CODE_SIGN_STYLE: Automatic
         SUPPORTS_MACCATALYST: NO
+  LumaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/LumaTests
+    dependencies:
+      - target: Luma
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor.tests
+        GENERATE_INFOPLIST_FILE: YES
