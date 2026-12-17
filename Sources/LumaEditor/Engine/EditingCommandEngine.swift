@@ -17,6 +17,7 @@ public enum EditingCommand {
     case trimEnd(compositionID: UUID, layerID: UUID, toFrame: Int64)
     case renameLayer(compositionID: UUID, layerID: UUID, name: String)
     case setProperty(compositionID: UUID, layerID: UUID, key: LayerPropertyKey, value: Double)
+    case setLayerContent(compositionID: UUID, layerID: UUID, content: LayerContent)
     case setCompositionSettings(compositionID: UUID, settings: CompositionSettings)
 }
 
@@ -203,6 +204,11 @@ public final class EditingCommandEngine {
                 let value = name.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !value.isEmpty else { throw EditingError.invalidValue }
                 layer.name = value
+            }
+        case let .setLayerContent(compositionID, layerID, content):
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
+                guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
+                layer.content = content
             }
         case let .setCompositionSettings(compositionID, settings):
             try updateComposition(compositionID, in: &project) { composition in
