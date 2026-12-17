@@ -5,6 +5,18 @@ struct EditorWorkspaceView: View {
     @State private var isPlaying = false
     @State private var isAddSheetPresented = false
     @State private var isMediaImporterPresented = false
+    @State private var isTransformPresented = false
+    @State private var transformLayerID: UUID?
+    @State private var transformX = 0.0
+    @State private var transformY = 0.0
+    @State private var transformScaleX = 1.0
+    @State private var transformScaleY = 1.0
+    @State private var transformRotation = 0.0
+    @State private var transformAnchorX = 0.5
+    @State private var transformAnchorY = 0.5
+    @State private var renameLayerID: UUID?
+    @State private var renameText = ""
+    @State private var isRenamePresented = false
     @State private var mediaImportError: String?
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
@@ -104,6 +116,19 @@ struct EditorWorkspaceView: View {
         .alert("Media Import Failed", isPresented: Binding(get: { mediaImportError != nil }, set: { if !$0 { mediaImportError = nil } })) {
             Button("OK", role: .cancel) { mediaImportError = nil }
         } message: { Text(mediaImportError ?? "The selected media could not be imported.") }
+        .sheet(isPresented: $isTransformPresented) {
+            transformSheet
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .alert("Rename Layer", isPresented: $isRenamePresented) {
+            TextField("Layer name", text: $renameText)
+            Button("Cancel", role: .cancel) { renameLayerID = nil }
+            Button("Save") {
+                if let id = renameLayerID { try? session.rename(id, to: renameText) }
+                renameLayerID = nil
+            }
+        }
         .sheet(isPresented: $isSettingsPresented) {
             compositionSettingsSheet
                 .presentationDetents([.medium, .large])
@@ -212,9 +237,37 @@ struct EditorWorkspaceView: View {
             ZStack {
                 Color.black
                 if let selected = layers.first(where: { $0.id == selectedLayerID }) {
-                    Text(selected.name)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
+                    Group {
+                        switch selected.type {
+                        case .shape:
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(EditorPalette.accent.opacity(0.8))
+                                .frame(width: 110, height: 72)
+                        case .text:
+                            Text(selected.name)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(.white)
+                        case .image, .video, .audio:
+                            VStack(spacing: 6) {
+                                Image(systemName: selected.type == .audio ? "waveform" : (selected.type == .image ? "photo" : "film"))
+                                Text(selected.name).font(.caption)
+                                Text("Preview decoder pending").font(.caption2).foregroundStyle(.white.opacity(0.55))
+                            }
+                            .foregroundStyle(.white.opacity(0.8))
+                        default:
+                            Text(selected.name).foregroundStyle(.white)
+                        }
+                    }
+                    .scaleEffect(x: selected.properties.scaleX, y: selected.properties.scaleY)
+                    .rotationEffect(.degrees(selected.properties.rotationDegrees))
+                    .position(
+                        x: proxy.size.width / 2 + selected.properties.positionX,
+                        y: proxy.size.height / 2 + selected.properties.positionY
+                    )
+                    .gesture(DragGesture(minimumDistance: 2).onEnded { value in
+                        try? session.setProperty(selected.id, key: .positionX, value: selected.properties.positionX + value.translation.width)
+                        try? session.setProperty(selected.id, key: .positionY, value: selected.properties.positionY + value.translation.height)
+                    })
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -601,9 +654,16 @@ struct EditorWorkspaceView: View {
             .frame(height: 44)
         }
         .frame(height: 44)
-        .background(selectedLayerID == layer.id ? EditorPalette.accent.opacity(0.07) : .clear)
+        .background(session.selectedLayerIDs.contains(layer.id) ? EditorPalette.accent.opacity(0.07) : .clear)
+        .onLongPressGesture { session.select(layer.id, extending: true) }
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
         .contextMenu {
+            Button("Transform", systemImage: "move.3d") { openTransform(for: layer) }
+            Button("Rename", systemImage: "pencil") {
+                renameLayerID = layer.id
+                renameText = layer.name
+                isRenamePresented = true
+            }
             Button("Duplicate", systemImage: "plus.square.on.square") {
                 session.select(layer.id)
                 try? session.duplicateSelected()
@@ -727,6 +787,66 @@ struct EditorWorkspaceView: View {
         .tint(EditorPalette.accent)
     }
 
+
+    private func openTransform(for layer: TimelineLayer) {
+        transformLayerID = layer.id
+        transformX = layer.properties.positionX
+        transformY = layer.properties.positionY
+        transformScaleX = layer.properties.scaleX
+        transformScaleY = layer.properties.scaleY
+        transformRotation = layer.properties.rotationDegrees
+        transformAnchorX = layer.properties.anchorPointX
+        transformAnchorY = layer.properties.anchorPointY
+        isTransformPresented = true
+    }
+
+    private var transformSheet: some View {
+        NavigationStack {
+            Form {
+                Section("Position") {
+                    propertySlider("X", value: $transformX, range: -4000...4000, key: .positionX)
+                    propertySlider("Y", value: $transformY, range: -4000...4000, key: .positionY)
+                }
+                Section("Scale") {
+                    propertySlider("Width", value: $transformScaleX, range: 0.01...10, key: .scaleX)
+                    propertySlider("Height", value: $transformScaleY, range: 0.01...10, key: .scaleY)
+                }
+                Section("Rotation") {
+                    propertySlider("Degrees", value: $transformRotation, range: -360...360, key: .rotationDegrees)
+                }
+                Section("Anchor Point") {
+                    propertySlider("Anchor X", value: $transformAnchorX, range: -1...2, key: .anchorPointX)
+                    propertySlider("Anchor Y", value: $transformAnchorY, range: -1...2, key: .anchorPointY)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(EditorPalette.background)
+            .navigationTitle("Transform")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { isTransformPresented = false }
+                }
+            }
+        }
+        .tint(EditorPalette.accent)
+    }
+
+    private func propertySlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, key: LayerPropertyKey) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(value.wrappedValue.formatted(.number.precision(.fractionLength(2))))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: value, in: range, onEditingChanged: { editing in
+                guard !editing, let id = transformLayerID else { return }
+                try? session.setProperty(id, key: key, value: value.wrappedValue)
+            })
+        }
+    }
 
     private func informationalSheet(title: String, message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
