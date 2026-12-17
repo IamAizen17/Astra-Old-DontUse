@@ -803,7 +803,8 @@ private struct CompositionSheet: View {
     @State private var showCreditsOptions = false
     @State private var watermarkEnabled = false
     @State private var creatorName = ""
-    @State private var socialLink = ""\n    @State private var usesCustomFrameRate = {
+    @State private var socialLink = ""
+    @State private var usesCustomFrameRate = {
         guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return false }
         return UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
     }()
