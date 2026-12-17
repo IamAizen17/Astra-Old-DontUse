@@ -20,6 +20,8 @@ struct ProjectsPage: View {
     @State private var showExportOptions = false
     @State private var includeMedia = false
     @State private var selectedLibraryTab: ProjectsLibraryTab = .project
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     private var visibleProjects: [LumaProject] {
         let filtered = store.projects.filter {
@@ -124,7 +126,7 @@ struct ProjectsPage: View {
         HStack(spacing: 8) {
             ForEach(ProjectsLibraryTab.allCases) { tab in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.18)) {
+                    withAnimation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.18)) {
                         selectedLibraryTab = tab
                     }
                 } label: {
