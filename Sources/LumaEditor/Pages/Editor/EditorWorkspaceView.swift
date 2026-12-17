@@ -13,9 +13,11 @@ struct EditorWorkspaceView: View {
     @State private var previewIsFit = false
 
     private let frameRate = 30
+    private let onClose: () -> Void
 
-    init(projectName: String = "New Project") {
+    init(projectName: String = "New Project", onClose: @escaping () -> Void = {}) {
         _projectName = State(initialValue: projectName)
+        self.onClose = onClose
     }
 
     private var timecode: String {
@@ -56,7 +58,7 @@ struct EditorWorkspaceView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Button {} label: {
+            Button(action: onClose) label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 25, weight: .regular))
                     .frame(width: 34, height: 46)
