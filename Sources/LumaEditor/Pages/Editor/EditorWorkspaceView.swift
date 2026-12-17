@@ -14,6 +14,10 @@ struct EditorWorkspaceView: View {
 
     private let frameRate = 30
 
+    init(projectName: String = "New Project") {
+        _projectName = State(initialValue: projectName)
+    }
+
     private var timecode: String {
         let totalSeconds = currentFrame / frameRate
         let hours = totalSeconds / 3600
