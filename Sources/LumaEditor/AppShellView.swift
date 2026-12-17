@@ -419,6 +419,11 @@ private struct AIComingSoonPage: View {
         .onChange(of: reduceMotion) { _ in updateMotion() }
         .onChange(of: systemReduceMotion) { _ in updateMotion() }
     }
+    private func updateMotion() {
+        let shouldAnimate = !reduceMotion && !systemReduceMotion
+        isOrbiting = shouldAnimate
+        isPulsing = shouldAnimate
+    }
 }
 
 private struct SettingsLandingPage: View {
@@ -516,6 +521,7 @@ private struct CompositionSheet: View {
     private let ratios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"]
     private let resolutions = ["480p", "720p", "1080p", "2K", "4K", "Custom"]
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var customResolutionWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionWidth") ?? "1080"
     @State private var customResolutionHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionHeight") ?? "1080"
     private let frameRates = [24, 25, 30, 50, 60, 120]
@@ -584,7 +590,7 @@ private struct CompositionSheet: View {
                         }
                         .aspectRatio(ratioValue, contentMode: .fit)
                         .frame(maxWidth: 105, maxHeight: 70)
-                        .animation(reduceMotion || selectedRatio == "Custom" ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: ratioValue)
+                        .animation(reduceMotion || systemReduceMotion || selectedRatio == "Custom" ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: ratioValue)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(resolvedRatio).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                             Text("Composition shape preview").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
