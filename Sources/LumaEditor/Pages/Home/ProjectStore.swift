@@ -104,7 +104,10 @@ final class ProjectStore: ObservableObject {
     }
 
     func exportData(ids: Set<UUID>? = nil) throws -> Data {
-        let selected = projects.filter { ids == nil || ids!.contains($0.id) }
+        let selected = projects.filter { project in
+            guard let ids else { return true }
+            return ids.contains(project.id)
+        }
         return try JSONEncoder.pretty.encode(selected)
     }
 
