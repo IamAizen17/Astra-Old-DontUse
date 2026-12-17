@@ -1,0 +1,189 @@
+import Foundation
+
+public enum ProjectPackageError: Error, Equatable {
+    case invalidPackageExtension
+    case missingPackageDocument
+    case missingAsset(UUID)
+    case assetSourceUnavailable(UUID)
+    case packageWriteFailed
+}
+
+public struct ProjectPackageManifest: Codable, Equatable {
+    public let packageFormatVersion: Int
+    public let projectID: UUID
+    public let schemaVersion: Int
+
+    public init(project: LumaProjectDocument) {
+        packageFormatVersion = 1
+        projectID = project.id
+        schemaVersion = project.schemaVersion
+    }
+}
+
+public final class LumaProjectPackageStore {
+    private let fileManager: FileManager
+    private let encoder: JSONEncoder
+    private let decoder: JSONDecoder
+
+    public init(fileManager: FileManager = .default) {
+        self.fileManager = fileManager
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        self.encoder = encoder
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        self.decoder = decoder
+    }
+
+    @discardableResult
+    public func save(_ input: LumaProjectDocument, mediaFiles: [UUID: URL] = [:], to destination: URL) throws -> LumaProjectDocument {
+        guard destination.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
+        var project = input
+        project.touch()
+        let temporary = destination.deletingLastPathComponent()
+            .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp", isDirectory: true)
+        let backup = destination.deletingLastPathComponent()
+            .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).bak", isDirectory: true)
+
+        do {
+            try fileManager.createDirectory(at: temporary, withIntermediateDirectories: true)
+            let assetsDirectory = temporary.appendingPathComponent("Assets", isDirectory: true)
+            try fileManager.createDirectory(at: assetsDirectory, withIntermediateDirectories: true)
+
+            for index in project.assets.indices {
+                let asset = project.assets[index]
+                let assetDestination: URL
+                if let source = mediaFiles[asset.id] {
+                    guard fileManager.fileExists(atPath: source.path) else { throw ProjectPackageError.assetSourceUnavailable(asset.id) }
+                    let ext = source.pathExtension.isEmpty ? "bin" : source.pathExtension
+                    let filename = "\(asset.id.uuidString).\(ext)"
+                    assetDestination = assetsDirectory.appendingPathComponent(filename)
+                    try fileManager.copyItem(at: source, to: assetDestination)
+                    project.assets[index].relativePath = "Assets/\(filename)"
+                    let attributes = try? fileManager.attributesOfItem(atPath: assetDestination.path)
+                    project.assets[index].byteCount = (attributes?[.size] as? NSNumber)?.int64Value
+                } else {
+                    let relative = asset.relativePath
+                    guard Self.isSafeRelativePath(relative) else { throw ProjectValidationError.invalidAssetPath(relative) }
+                    let sourceInPackage = destination.appendingPathComponent(relative)
+                    guard fileManager.fileExists(atPath: sourceInPackage.path) else { throw ProjectPackageError.missingAsset(asset.id) }
+                    assetDestination = temporary.appendingPathComponent(relative)
+                    try fileManager.createDirectory(at: assetDestination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fileManager.copyItem(at: sourceInPackage, to: assetDestination)
+                }
+            }
+
+            try ProjectValidator.validate(project)
+            let projectData = try encoder.encode(project)
+            try projectData.write(to: temporary.appendingPathComponent("project.json"), options: .atomic)
+            let manifestData = try encoder.encode(ProjectPackageManifest(project: project))
+            try manifestData.write(to: temporary.appendingPathComponent("manifest.json"), options: .atomic)
+
+            var movedExisting = false
+            if fileManager.fileExists(atPath: destination.path) {
+                try fileManager.moveItem(at: destination, to: backup)
+                movedExisting = true
+            }
+            do {
+                try fileManager.moveItem(at: temporary, to: destination)
+                if movedExisting { try? fileManager.removeItem(at: backup) }
+            } catch {
+                if movedExisting, !fileManager.fileExists(atPath: destination.path) {
+                    try? fileManager.moveItem(at: backup, to: destination)
+                }
+                throw error
+            }
+            return project
+        } catch {
+            try? fileManager.removeItem(at: temporary)
+            throw error
+        }
+    }
+
+    public func open(from packageURL: URL) throws -> LumaProjectDocument {
+        guard packageURL.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
+        let documentURL = packageURL.appendingPathComponent("project.json")
+        guard fileManager.fileExists(atPath: documentURL.path) else { throw ProjectPackageError.missingPackageDocument }
+        let data = try Data(contentsOf: documentURL)
+        var project = try Self.decodeAndMigrate(data, decoder: decoder)
+        try ProjectValidator.validate(project)
+        for asset in project.assets {
+            guard Self.isSafeRelativePath(asset.relativePath) else { throw ProjectValidationError.invalidAssetPath(asset.relativePath) }
+            let assetURL = packageURL.appendingPathComponent(asset.relativePath)
+            guard fileManager.fileExists(atPath: assetURL.path) else { throw ProjectPackageError.missingAsset(asset.id) }
+        }
+        project.touch(project.modifiedAt)
+        return project
+    }
+
+    public func saveAutosave(_ project: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) throws -> URL {
+        let root = try autosaveDirectory()
+        let destination = root.appendingPathComponent("\(project.id.uuidString).lumapjf", isDirectory: true)
+        try save(project, mediaFiles: mediaFiles, to: destination)
+        return destination
+    }
+
+    public func recoverableProjects() throws -> [LumaProjectDocument] {
+        let root = try autosaveDirectory()
+        let urls = try fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "lumapjf" }
+        return urls.compactMap { try? open(from: $0) }.sorted { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    private func autosaveDirectory() throws -> URL {
+        let base = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let directory = base.appendingPathComponent("Luma/Autosaves", isDirectory: true)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    private static func isSafeRelativePath(_ path: String) -> Bool {
+        !path.isEmpty && !path.hasPrefix("/") && !path.contains("\\") &&
+        !path.split(separator: "/").contains("..")
+    }
+
+    private static func decodeAndMigrate(_ data: Data, decoder: JSONDecoder) throws -> LumaProjectDocument {
+        let object = try JSONSerialization.jsonObject(with: data)
+        guard var dictionary = object as? [String: Any] else { throw ProjectPackageError.missingPackageDocument }
+        let version = dictionary["schemaVersion"] as? Int ?? 0
+        guard version <= LumaProjectDocument.currentSchemaVersion else { throw ProjectValidationError.unsupportedSchema(version) }
+        if version == 0 {
+            dictionary["schemaVersion"] = LumaProjectDocument.currentSchemaVersion
+        }
+        let migrated = try JSONSerialization.data(withJSONObject: dictionary, options: [.sortedKeys])
+        return try decoder.decode(LumaProjectDocument.self, from: migrated)
+    }
+}
+
+public final class ProjectAutosaveController {
+    private let store: LumaProjectPackageStore
+    private let queue = DispatchQueue(label: "com.toxxictech.luma.autosave", qos: .utility)
+    private var pendingWork: DispatchWorkItem?
+    private let delay: TimeInterval
+
+    public init(store: LumaProjectPackageStore = LumaProjectPackageStore(), delay: TimeInterval = 1.5) {
+        self.store = store
+        self.delay = max(0, delay)
+    }
+
+    public func schedule(_ document: LumaProjectDocument) {
+        pendingWork?.cancel()
+        let work = DispatchWorkItem { [store] in
+            _ = try? store.saveAutosave(document)
+        }
+        pendingWork = work
+        queue.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    public func flush(_ document: LumaProjectDocument) throws {
+        pendingWork?.cancel()
+        pendingWork = nil
+        _ = try store.saveAutosave(document)
+    }
+
+    public func cancelPending() {
+        pendingWork?.cancel()
+        pendingWork = nil
+    }
+}
