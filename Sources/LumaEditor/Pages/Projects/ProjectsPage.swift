@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct ProjectsPage: View {
     @ObservedObject var store: ProjectStore
     let onOpen: (LumaProject) -> Void
-    let onImport: () -> Void
+    let onImport: () -> Void\n    let onExport: (Set<UUID>) -> Void\n    let onSelectionChanged: (Int, Bool) -> Void
     @State private var search = ""
     @State private var sort: ProjectSort = .recent
     @State private var selected = Set<UUID>()
@@ -37,7 +37,7 @@ struct ProjectsPage: View {
             if isSelecting { selectionHeader }
             else { searchAndSort }
             if visibleProjects.isEmpty {
-                ContentUnavailableView(search.isEmpty ? "No Projects Yet" : "No Matching Projects", systemImage: "square.stack.3d.up", description: Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag."))
+                VStack(spacing: 10) { Image(systemName: "square.stack.3d.up").font(.system(size: 28)).foregroundStyle(EditorPalette.accent); Text(search.isEmpty ? "No Projects Yet" : "No Matching Projects").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white); Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag.").font(.system(size: 12)).foregroundStyle(EditorPalette.muted) }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 9) {
@@ -77,8 +77,8 @@ struct ProjectsPage: View {
             Text("This permanently removes the selected project metadata from this device. This action cannot be undone.")
         }
         .confirmationDialog("Export Project", isPresented: $showExportOptions, titleVisibility: .visible) {
-            Button("Export .lumapjf without media") { includeMedia = false; exportTarget = selectedExportIDs }
-            Button("Export .lumapjf with media") { includeMedia = true; exportTarget = selectedExportIDs }
+            Button("Export .lumapjf without media") { includeMedia = false; onExport(selectedExportIDs) }
+            Button("Export .lumapjf with media") { includeMedia = true; onExport(selectedExportIDs) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Media packaging is not implemented yet. Both options currently export project metadata only.")
@@ -88,12 +88,12 @@ struct ProjectsPage: View {
     private var selectedExportIDs: Set<UUID> { selected }
     private var selectionHeader: some View {
         HStack(spacing: 12) {
-            Button { selected.removeAll(); isSelecting = false } label: {
+            Button { selected.removeAll(); isSelecting = false; onSelectionChanged(0, false) } label: {
                 Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).frame(width: 34, height: 34)
             }
             Text("\(selected.count) PROJECTS SELECTED").font(.system(size: 12, weight: .bold)).tracking(1).lineLimit(1)
             Spacer(minLength: 4)
-            Button("Select All") { selected = Set(visibleProjects.map(\.id)) }
+            Button("Select All") { selected = Set(visibleProjects.map(\.id)); onSelectionChanged(selected.count, true) }
                 .font(.system(size: 12, weight: .semibold))
             Button("Delete All", role: .destructive) { deleteTarget = selected.isEmpty ? Set(visibleProjects.map(\.id)) : selected }
                 .font(.system(size: 12, weight: .semibold))
@@ -195,7 +195,7 @@ struct ProjectsPage: View {
     }
 
     @ViewBuilder private func projectActions(_ project: LumaProject) -> some View {
-        Button("Select") { isSelecting = true; selected.insert(project.id) }
+        Button("Select") { isSelecting = true; selected.insert(project.id); onSelectionChanged(selected.count, true) }
         Button(project.isPinned ? "Unpin from top" : "Pin to top") { var p = project; p.isPinned.toggle(); store.update(p) }
         Button(project.isFavourite ? "Remove Favourite" : "Add to Favourite") { var p = project; p.isFavourite.toggle(); store.update(p) }
         Button("Tags") { projectForTags = project; tagsText = project.tags.joined(separator: ", ") }
