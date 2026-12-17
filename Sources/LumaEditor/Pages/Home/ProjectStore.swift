@@ -71,7 +71,13 @@ final class ProjectStore: ObservableObject {
         return copy
     }
 
-    func restore(from data: Data) throws {\n        projects = try JSONDecoder.pretty.decode([LumaProject].self, from: data)\n        sortPinnedFirst()\n        persist()\n    }\n\n    func replace(with imported: [LumaProject]) {
+    func restore(from data: Data) throws {
+        projects = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
+        sortPinnedFirst()
+        persist()
+    }
+
+    func replace(with imported: [LumaProject]) {
         for project in imported where !projects.contains(where: { $0.id == project.id }) {
             projects.insert(project, at: 0)
         }
