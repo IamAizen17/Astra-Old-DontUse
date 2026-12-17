@@ -337,8 +337,11 @@ final class EditorSession: ObservableObject {
         guard let commands else { return }
         document = commands.document
         isDirty = true
+        hasChangesSinceOpen = true
         selectedLayerIDs = Set(selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } })
-        autosave.schedule(document, mediaFiles: resolvedAssetURLs())
+        if recoveryCandidate == nil {
+            autosave.schedule(document, mediaFiles: resolvedAssetURLs())
+        }
     }
 
     private static func makeProject(id: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProjectModel {
