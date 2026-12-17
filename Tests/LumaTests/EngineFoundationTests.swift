@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 @testable import Luma
 
 final class EngineFoundationTests: XCTestCase {
-    private func fixture() throws -> (LumaProjectDocument, UUID, UUID) {
+    private func fixture() throws -> (LumaProjectModel, UUID, UUID) {
         let compositionID = UUID()
         let layer = TimelineLayer(name: "Video", type: .video, order: 0, startFrame: 10,
                                   sourceInFrame: 0, sourceOutFrame: 100, sourceDurationFrames: 120)
@@ -12,7 +12,7 @@ final class EngineFoundationTests: XCTestCase {
                                                                     frameRate: try RationalFrameRate(30),
                                                                     durationFrames: 300),
                                       layers: [layer])
-        let project = LumaProjectDocument(name: "Test Project", compositions: [composition])
+        let project = LumaProjectModel(name: "Test Project", compositions: [composition])
         return (project, compositionID, layer.id)
     }
 
@@ -82,7 +82,7 @@ final class EngineFoundationTests: XCTestCase {
                                         sourceOutFrame: 10, precompositionID: firstID)
         let first = Composition(id: firstID, name: "A", settings: CompositionSettings(durationFrames: 30), layers: [firstLayer])
         let second = Composition(id: secondID, name: "B", settings: CompositionSettings(durationFrames: 30), layers: [secondLayer])
-        let project = LumaProjectDocument(name: "Cycle", compositions: [first, second])
+        let project = LumaProjectModel(name: "Cycle", compositions: [first, second])
         XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
             XCTAssertEqual(error as? ProjectValidationError, .compositionCycle)
         }
@@ -131,7 +131,7 @@ final class EngineFoundationTests: XCTestCase {
         let composition = Composition(id: compositionID, name: "Main",
                                       settings: CompositionSettings(durationFrames: 100),
                                       layers: [second, removed, first])
-        let engine = try EditingCommandEngine(document: LumaProjectDocument(name: "Order", compositions: [composition]))
+        let engine = try EditingCommandEngine(document: LumaProjectModel(name: "Order", compositions: [composition]))
         try engine.perform(.removeLayer(compositionID: compositionID, layerID: removed.id))
         XCTAssertEqual(engine.document.compositions[0].orderedLayers.map(\.name), ["First", "Second"])
         XCTAssertEqual(engine.document.compositions[0].orderedLayers.map(\.order), [0, 1])
@@ -146,7 +146,7 @@ final class EngineFoundationTests: XCTestCase {
                                    sourceOutFrame: 20, parentLayerID: firstID)
         let composition = Composition(name: "Main", settings: CompositionSettings(durationFrames: 100),
                                       layers: [first, second])
-        let project = LumaProjectDocument(name: "Parent Cycle", compositions: [composition])
+        let project = LumaProjectModel(name: "Parent Cycle", compositions: [composition])
         XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
             XCTAssertEqual(error as? ProjectValidationError, .parentLayerCycle)
         }
@@ -222,7 +222,7 @@ final class EngineFoundationTests: XCTestCase {
 
     func testValidatorRejectsUnsupportedSchemaVersion() throws {
         var project = try fixture().0
-        project.schemaVersion = LumaProjectDocument.currentSchemaVersion + 1
+        project.schemaVersion = LumaProjectModel.currentSchemaVersion + 1
         XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
             XCTAssertEqual(error as? ProjectValidationError, .unsupportedSchema(project.schemaVersion))
         }
