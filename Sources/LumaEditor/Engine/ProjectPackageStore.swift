@@ -14,7 +14,7 @@ public struct ProjectPackageManifest: Codable, Equatable {
     public let projectID: UUID
     public let schemaVersion: Int
 
-    public init(project: LumaProjectDocument) {
+    public init(project: LumaProjectModel) {
         packageFormatVersion = 1
         projectID = project.id
         schemaVersion = project.schemaVersion
@@ -38,7 +38,7 @@ public final class LumaProjectPackageStore {
     }
 
     @discardableResult
-    public func save(_ input: LumaProjectDocument, mediaFiles: [UUID: URL] = [:], to destination: URL) throws -> LumaProjectDocument {
+    public func save(_ input: LumaProjectModel, mediaFiles: [UUID: URL] = [:], to destination: URL) throws -> LumaProjectModel {
         guard destination.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
         try ProjectValidator.validate(input)
         var project = input
@@ -106,7 +106,7 @@ public final class LumaProjectPackageStore {
         }
     }
 
-    public func open(from packageURL: URL) throws -> LumaProjectDocument {
+    public func open(from packageURL: URL) throws -> LumaProjectModel {
         guard packageURL.pathExtension.lowercased() == "lumapjf" else { throw ProjectPackageError.invalidPackageExtension }
         let packageRoot = packageURL.resolvingSymlinksInPath().standardizedFileURL.path + "/"
         let documentURL = packageURL.appendingPathComponent("project.json").resolvingSymlinksInPath().standardizedFileURL
@@ -139,14 +139,14 @@ public final class LumaProjectPackageStore {
         return project
     }
 
-    public func saveAutosave(_ project: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) throws -> URL {
+    public func saveAutosave(_ project: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws -> URL {
         let root = try autosaveDirectory()
         let destination = root.appendingPathComponent("\(project.id.uuidString).lumapjf", isDirectory: true)
         try save(project, mediaFiles: mediaFiles, to: destination)
         return destination
     }
 
-    public func recoverableProjects() throws -> [LumaProjectDocument] {
+    public func recoverableProjects() throws -> [LumaProjectModel] {
         let root = try autosaveDirectory()
         let urls = try fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "lumapjf" }
@@ -165,16 +165,16 @@ public final class LumaProjectPackageStore {
         !path.split(separator: "/").contains("..")
     }
 
-    private static func decodeAndMigrate(_ data: Data, decoder: JSONDecoder) throws -> LumaProjectDocument {
+    private static func decodeAndMigrate(_ data: Data, decoder: JSONDecoder) throws -> LumaProjectModel {
         let object = try JSONSerialization.jsonObject(with: data)
         guard var dictionary = object as? [String: Any] else { throw ProjectPackageError.missingPackageDocument }
         let version = dictionary["schemaVersion"] as? Int ?? 0
-        guard version <= LumaProjectDocument.currentSchemaVersion else { throw ProjectValidationError.unsupportedSchema(version) }
+        guard version <= LumaProjectModel.currentSchemaVersion else { throw ProjectValidationError.unsupportedSchema(version) }
         if version == 0 {
-            dictionary["schemaVersion"] = LumaProjectDocument.currentSchemaVersion
+            dictionary["schemaVersion"] = LumaProjectModel.currentSchemaVersion
         }
         let migrated = try JSONSerialization.data(withJSONObject: dictionary, options: [.sortedKeys])
-        return try decoder.decode(LumaProjectDocument.self, from: migrated)
+        return try decoder.decode(LumaProjectModel.self, from: migrated)
     }
 }
 
@@ -193,7 +193,7 @@ public final class ProjectAutosaveController {
         self.onError = onError
     }
 
-    public func schedule(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) {
+    public func schedule(_ document: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) {
         let work = DispatchWorkItem { [store, onError] in
             do {
                 _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
@@ -208,7 +208,7 @@ public final class ProjectAutosaveController {
         queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    public func flush(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) throws {
+    public func flush(_ document: LumaProjectModel, mediaFiles: [UUID: URL] = [:]) throws {
         lock.lock()
         pendingWork?.cancel()
         pendingWork = nil
