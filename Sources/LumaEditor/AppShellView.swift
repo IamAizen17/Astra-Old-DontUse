@@ -49,7 +49,7 @@ struct AppShellView: View {
                     switch selectedPage {
                     case .home:
                         HomePage(
-                            projects: Array(projectStore.projects.prefix(3)),
+                            projects: Array(projectStore.projects.sorted { $0.updatedAt > $1.updatedAt }.prefix(3)),
                             onOpenProject: openProject,
                             onViewAll: { selectedPage = .projects },
                             onCreateProject: { isComposerPresented = true }
