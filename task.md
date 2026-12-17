@@ -430,3 +430,34 @@ Status rule: mark a task complete only after implementation, automated tests, an
 
 - [x] Persist project renames through the project command engine and include them in autosave history.
 - [x] Add custom composition dimensions and custom FPS entry with numeric validation and persistent canonical settings.
+
+
+## Rendering and full editor implementation (2026-12-17)
+
+### GPU media pipeline
+- [x] Add a Metal render pipeline for texture-backed layer compositing and transform uniforms.
+- [x] Add CVPixelBuffer-to-Metal-texture bridging through CVMetalTextureCache.
+- [x] Add AVFoundation media inspection and video frame decoding with Metal-compatible pixel buffers.
+- [x] Add AVPlayer-based audio playback service and bounded RMS waveform envelope analysis.
+- [ ] Connect decoded image/video frames to the editor preview and timeline playback clock.
+- [ ] Implement a frame cache, decoder reuse, cancellation, and bounded memory eviction.
+- [ ] Implement GPU waveform drawing and audio/video synchronization.
+- [ ] Implement GPU-native shape rasterization, text rendering, blend modes, masks, and effects.
+- [ ] Replace the unsupported C++ ABI media entry points with the production engine bridge.
+- [ ] Verify frame pacing, memory pressure, thermal behavior, and playback on physical iPhone 11 hardware.
+
+### Editable layer content
+- [x] Add backward-compatible persisted text content, font, size, color, and alignment fields.
+- [x] Add persisted shape type, fill, stroke, stroke width, corner radius, and polygon sides.
+- [x] Add validated, undoable layer-content editing commands and session APIs.
+- [ ] Add complete text and shape editing controls to the editor UI and connect them to the Metal renderer.
+
+### Timeline, recovery, and save workflow
+- [ ] Implement a centralized gesture-arbitration state machine for scrubbing, clip movement, trimming, pinch zoom, and viewport panning.
+- [ ] Implement robust simultaneous multi-touch and drag-based viewport panning with interaction regression tests.
+- [ ] Add a recovery decision prompt instead of silently restoring autosaves.
+- [ ] Add explicit Save / Save As package workflows with media inclusion and atomic replacement.
+- [ ] Add visible saved/dirty/saving/error states and recovery lifecycle tests.
+- [ ] Validate composition dimensions, frame rate, pixel format, and memory budget against actual renderer capabilities before playback/export.
+
+Status: initial GPU/media services and persistent editable layer models are in source. Preview integration, full shape/text rendering, gesture arbitration, save/recovery UI, C++ bridge, CI verification, and physical-device validation remain incomplete.

@@ -165,23 +165,23 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
             0
         )
         let radians = Float(properties.rotationDegrees) * .pi / 180
-        let rotation = simd_float4x4(
+        let rotation = simd_float4x4(columns: (
             SIMD4(cos(radians), sin(radians), 0, 0),
             SIMD4(-sin(radians), cos(radians), 0, 0),
             SIMD4(0, 0, 1, 0),
             SIMD4(0, 0, 0, 1)
-        )
+        ))
         let scale = simd_float4x4(diagonal: SIMD4(Float(properties.scaleX), Float(properties.scaleY), 1, 1))
         return translationMatrix(translation) * translationMatrix(anchor) * rotation * scale * translationMatrix(-anchor)
     }
 
     private static func translationMatrix(_ value: SIMD3<Float>) -> simd_float4x4 {
-        simd_float4x4(
+        simd_float4x4(columns: (
             SIMD4(1, 0, 0, 0),
             SIMD4(0, 1, 0, 0),
             SIMD4(0, 0, 1, 0),
             SIMD4(value.x, value.y, value.z, 1)
-        )
+        ))
     }
 }
 
