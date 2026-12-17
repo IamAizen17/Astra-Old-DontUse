@@ -32,6 +32,7 @@ typedef struct LumaFrameMetadata {
 } LumaFrameMetadata;
 
 uint32_t luma_engine_abi_version(void);
+LumaEngineStatus luma_engine_frame_to_time(int64_t frame, int32_t frame_rate_numerator, int32_t frame_rate_denominator, int64_t *time_value, int32_t *time_scale);
 LumaEngineHandle *luma_engine_create(void);
 LumaEngineStatus luma_engine_open(LumaEngineHandle *engine, const char *file_url_utf8);
 LumaEngineStatus luma_engine_seek(LumaEngineHandle *engine, int64_t time_value, int32_t time_scale, LumaCancellationToken cancellation);
