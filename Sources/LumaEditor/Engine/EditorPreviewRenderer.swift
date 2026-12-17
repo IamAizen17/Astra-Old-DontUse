@@ -234,7 +234,7 @@ public final class EditorPreviewRenderer: ObservableObject {
         layerSizes = [:]
         metalRenderer?.setLayers([])
         metalRenderer?.flushTextureCache()
-        audioPlayback.pause()
+        audioPlayback.stop()
         errorMessage = "Preview resources were released to reduce memory use. Scrub to rebuild the frame."
         Task { await decoder.clear() }
     }
