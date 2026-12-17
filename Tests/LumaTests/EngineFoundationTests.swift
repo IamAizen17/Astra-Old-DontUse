@@ -514,12 +514,12 @@ final class EngineFoundationTests: XCTestCase {
 
 
     @MainActor
-    func testEmptyNewProjectDoesNotCreateRecoverySnapshotOnClose() throws {
+    func testEmptyNewProjectDoesNotCreateRecoverySnapshotOnClose() async throws {
         let id = UUID()
         let session = EditorSession(
             projectID: id, name: "Empty Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
         )
-        try session.flush()
+        try await session.flush()
         defer { try? LumaProjectPackageStore().deleteAutosave(for: id) }
         XCTAssertFalse(try LumaProjectPackageStore().recoverableProjects().contains(where: { $0.id == id }))
     }
