@@ -52,6 +52,9 @@ struct AppShellView: View {
         GeometryReader { geometry in
             shell(isLandscape: geometry.size.width > geometry.size.height)
         }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: importContentTypes) { (result: Result<URL, Error>) in
+            importProject(result)
+        }
         .sheet(isPresented: $showShareSheet) {
             LumaShareSheet(items: shareSheetItems)
                 .onDisappear(perform: cleanupExportFile)
@@ -114,21 +117,25 @@ struct AppShellView: View {
             EditorWorkspaceView(projectName: project.name, onClose: { activeProject = nil })
                 .preferredColorScheme(.dark)
         }
-        .fileImporter(
-            isPresented: $showImporter,
-            allowedContentTypes: importContentTypes,
-            onCompletion: { (result: Result<URL, Error>) in
-            do {
-                let url = try result.get()
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                let data = try Data(contentsOf: url)
-                let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
-                projectStore.replace(with: imported)
-                selectedPage = .projects
-            } catch { presentError(error.localizedDescription) }
+
+    }
+
+    private func importProject(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let hasSecurityScope = url.startAccessingSecurityScopedResource()
+            defer {
+                if hasSecurityScope {
+                    url.stopAccessingSecurityScopedResource()
+                }
             }
-        )
+            let data = try Data(contentsOf: url)
+            let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
+            projectStore.replace(with: imported)
+            selectedPage = .projects
+        } catch {
+            presentError(error.localizedDescription)
+        }
     }
 
     private var pageHeader: some View {
