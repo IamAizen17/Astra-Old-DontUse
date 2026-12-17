@@ -651,13 +651,21 @@ private struct CompositionSheet: View {
         let value = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
         return ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"].contains(value) ? value : "Custom"
     }()
-    @State private var customWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomWidth") ?? "1080"
+    @State private var customWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomWidth") ?? "1920"
     @State private var customHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomHeight") ?? "1080"
     @State private var selectedResolution = {
         let value = UserDefaults.standard.string(forKey: "luma.defaultResolution") ?? "1080p"
+        let ratio = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
+        if value == "Custom" && ratio == "Custom" { return "1080p" }
         return ["480p", "720p", "1080p", "2K", "4K"].contains(value) ? value : "Custom"
     }()
-    @State private var selectedFrameRate = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0 ? 30 : UserDefaults.standard.integer(forKey: "luma.defaultFrameRate")
+    @State private var selectedFrameRate = {
+        let stored = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate")
+        if stored != 0 { return stored }
+        return Int(UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30") ?? 30
+    }()
+    @State private var customFrameRateText = UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30"
+    @State private var usesCustomFrameRate = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
 
     let onCreate: (String, String, String, Int) -> Void
 
@@ -733,7 +741,7 @@ private struct CompositionSheet: View {
                         }
                         .aspectRatio(ratioValue, contentMode: .fit)
                         .frame(maxWidth: 105, maxHeight: 70)
-                        .animation(reduceMotion || systemReduceMotion || selectedRatio == "Custom" ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: ratioValue)
+                        .animation(reduceMotion || systemReduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.78), value: ratioValue)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(resolvedRatio).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                             Text("Composition shape preview").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
@@ -757,8 +765,22 @@ private struct CompositionSheet: View {
                         }
                     }
                     fieldLabel("FRAME RATE")
-                    selectionRow(options: frameRates.map { "\($0) FPS" }, selected: "\(selectedFrameRate) FPS") { value in
-                        selectedFrameRate = Int(value.replacingOccurrences(of: " FPS", with: "")) ?? 30
+                    selectionRow(options: frameRates.map { "\($0) FPS" } + ["Custom"], selected: usesCustomFrameRate ? "Custom" : "\(selectedFrameRate) FPS") { value in
+                        if value == "Custom" {
+                            usesCustomFrameRate = true
+                            selectedFrameRate = Int(customFrameRateText) ?? 30
+                        } else {
+                            usesCustomFrameRate = false
+                            selectedFrameRate = Int(value.replacingOccurrences(of: " FPS", with: "")) ?? 30
+                        }
+                    }
+                    if usesCustomFrameRate {
+                        ratioInput("Custom FPS (1–240)", value: $customFrameRateText)
+                            .onChange(of: customFrameRateText) { value in
+                                if let parsed = Int(value), (1...240).contains(parsed) {
+                                    selectedFrameRate = parsed
+                                }
+                            }
                     }
                     HStack(spacing: 10) {
                         Image(systemName: "paintpalette").foregroundStyle(EditorPalette.accent)
@@ -778,6 +800,10 @@ private struct CompositionSheet: View {
                         if selectedResolution == "Custom" {
                             guard let width = Int(customResolutionWidth), let height = Int(customResolutionHeight),
                                   width > 0, height > 0, width <= 16384, height <= 16384 else { return }
+                        }
+                        if usesCustomFrameRate {
+                            guard let fps = Int(customFrameRateText), (1...240).contains(fps) else { return }
+                            selectedFrameRate = fps
                         }
                         onCreate(trimmed, resolvedRatio, resolvedResolution, selectedFrameRate)
                     } label: {
@@ -802,6 +828,16 @@ private struct CompositionSheet: View {
         .background(EditorPalette.background.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .onChange(of: selectedRatio) { value in
+            if value == "Custom" && selectedResolution == "Custom" {
+                selectedResolution = "1080p"
+            }
+        }
+        .onChange(of: selectedResolution) { value in
+            if value == "Custom" && selectedRatio == "Custom" {
+                selectedRatio = "16:9"
+            }
+        }
     }
 
     private func fieldLabel(_ title: String) -> some View {
