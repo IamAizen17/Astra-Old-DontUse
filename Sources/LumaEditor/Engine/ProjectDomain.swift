@@ -248,6 +248,8 @@ public enum ProjectValidator {
         }
         let allLayerIDs = project.compositions.flatMap { $0.layers.map(\.id) }
         guard Set(allLayerIDs).count == allLayerIDs.count else { throw ProjectValidationError.duplicateLayerID }
+        let assetPaths = project.assets.map(\.relativePath)
+        guard Set(assetPaths).count == assetPaths.count else { throw ProjectValidationError.invalidAssetPath("duplicate asset path") }
         let assetIDs = Set(project.assets.map(\.id))
         for asset in project.assets {
             let path = asset.relativePath
@@ -256,6 +258,7 @@ public enum ProjectValidator {
             }
         }
         for composition in project.compositions {
+            guard !composition.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProjectValidationError.emptyName }
             let settings = composition.settings
             guard settings.width > 0, settings.height > 0 else { throw ProjectValidationError.invalidResolution }
             guard settings.frameRate.numerator > 0, settings.frameRate.denominator > 0 else { throw ProjectValidationError.invalidFrameRate }
