@@ -188,11 +188,13 @@ struct ProjectsPage: View {
             if isSelecting {
                 if selected.contains(project.id) { selected.remove(project.id) } else { selected.insert(project.id) }
                 if selected.isEmpty { isSelecting = false }
+                onSelectionChanged(selected, isSelecting)
             } else { onOpen(project) }
         }
         .onLongPressGesture(minimumDuration: 0.45) {
             if !isSelecting { isSelecting = true }
             selected.insert(project.id)
+            onSelectionChanged(selected, true)
         }
         .accessibilityElement(children: .contain)
     }
