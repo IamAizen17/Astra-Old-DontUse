@@ -118,20 +118,7 @@ struct AppShellView: View {
             } catch { presentError(error.localizedDescription) }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .alert(shellAlertTitle, isPresented: $showShellAlert) {
-            if shellAlertIsDelete {
-                Button("Delete Permanently", role: .destructive) {
-                    projectStore.delete(ids: selectedProjectIDs)
-                    selectedProjectIDs = []
-                    isProjectMultiSelect = false
-                }
-                Button("Cancel", role: .cancel) {}
-            } else {
-                Button("OK", role: .cancel) {}
-            }
-        } message: {
-            Text(shellAlertMessage)
-        }
+
     }
 
     private var pageHeader: some View {
@@ -171,6 +158,20 @@ struct AppShellView: View {
         .padding(.horizontal, 16)
         .background(EditorPalette.background)
         .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
+        .alert(shellAlertTitle, isPresented: $showShellAlert) {
+            if shellAlertIsDelete {
+                Button("Delete Permanently", role: .destructive) {
+                    projectStore.delete(ids: selectedProjectIDs)
+                    selectedProjectIDs = []
+                    isProjectMultiSelect = false
+                }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("OK", role: .cancel) {}
+            }
+        } message: {
+            Text(shellAlertMessage)
+        }
     }
 
     private func openProject(_ project: LumaProject) {
