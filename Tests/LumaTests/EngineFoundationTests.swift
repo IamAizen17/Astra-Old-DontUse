@@ -122,6 +122,35 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(layers.count, 3)
     }
 
+    func testRemovingLayerPreservesExistingTimelineOrder() throws {
+        let first = TimelineLayer(name: "First", type: .video, order: 0, sourceOutFrame: 20)
+        let second = TimelineLayer(name: "Second", type: .video, order: 1, sourceOutFrame: 20)
+        let removed = TimelineLayer(name: "Remove", type: .video, order: 2, sourceOutFrame: 20)
+        let compositionID = UUID()
+        let composition = Composition(id: compositionID, name: "Main",
+                                      settings: CompositionSettings(durationFrames: 100),
+                                      layers: [second, removed, first])
+        let engine = try EditingCommandEngine(document: LumaProjectDocument(name: "Order", compositions: [composition]))
+        try engine.perform(.removeLayer(compositionID: compositionID, layerID: removed.id))
+        XCTAssertEqual(engine.document.compositions[0].orderedLayers.map(\.name), ["First", "Second"])
+        XCTAssertEqual(engine.document.compositions[0].orderedLayers.map(\.order), [0, 1])
+    }
+
+    func testProjectValidatorRejectsParentLayerCycles() throws {
+        let firstID = UUID()
+        let secondID = UUID()
+        let first = TimelineLayer(id: firstID, name: "First", type: .null, order: 0,
+                                  sourceOutFrame: 20, parentLayerID: secondID)
+        let second = TimelineLayer(id: secondID, name: "Second", type: .null, order: 1,
+                                   sourceOutFrame: 20, parentLayerID: firstID)
+        let composition = Composition(name: "Main", settings: CompositionSettings(durationFrames: 100),
+                                      layers: [first, second])
+        let project = LumaProjectDocument(name: "Parent Cycle", compositions: [composition])
+        XCTAssertThrowsError(try ProjectValidator.validate(project)) { error in
+            XCTAssertEqual(error as? ProjectValidationError, .parentLayerCycle)
+        }
+    }
+
     func testLayerCommandsPreserveTrackMembership() throws {
         let (base, compositionID, layerID) = try fixture()
         var project = base
