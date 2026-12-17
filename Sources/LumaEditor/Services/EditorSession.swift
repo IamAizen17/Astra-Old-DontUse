@@ -16,6 +16,7 @@ final class EditorSession: ObservableObject {
     private let autosave: ProjectAutosaveController
     private var commands: EditingCommandEngine?
     private var mediaFiles: [UUID: URL] = [:]
+    private var hasChangesSinceOpen = false
 
     init(projectID: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) {
         packageStore = LumaProjectPackageStore()
@@ -256,7 +257,7 @@ final class EditorSession: ObservableObject {
     }
 
     func flush() throws {
-        guard recoveryCandidate == nil, isDirty else { return }
+        guard recoveryCandidate == nil, hasChangesSinceOpen else { return }
         try autosave.flush(document, mediaFiles: resolvedAssetURLs())
     }
 
@@ -268,15 +269,19 @@ final class EditorSession: ObservableObject {
         mediaFiles.removeAll()
         recoveryCandidate = nil
         isDirty = true
+        hasChangesSinceOpen = true
         synchronizeDocument()
     }
 
     func discardRecovery() throws {
         guard recoveryCandidate != nil else { return }
+        let hadLocalChanges = hasChangesSinceOpen
         autosave.cancelPendingAndWait()
         try packageStore.deleteAutosave(for: document.id)
         recoveryCandidate = nil
-        isDirty = savedPackageURL == nil
+        hasChangesSinceOpen = hadLocalChanges
+        isDirty = savedPackageURL == nil || hadLocalChanges
+        if hadLocalChanges { synchronizeDocument() }
     }
 
     @discardableResult
@@ -303,6 +308,7 @@ final class EditorSession: ObservableObject {
         })
         savedPackageURL = destination
         isDirty = false
+        hasChangesSinceOpen = false
         autosave.cancelPendingAndWait()
         try packageStore.deleteAutosave(for: document.id)
         return destination
