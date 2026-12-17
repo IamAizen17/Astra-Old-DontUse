@@ -387,6 +387,9 @@ public enum ProjectValidator {
                             throw ProjectValidationError.invalidLayerContent(layer.id)
                         }
                     }
+                    if content.text != nil && content.shape != nil {
+                        throw ProjectValidationError.invalidLayerContent(layer.id)
+                    }
                     if let shape = content.shape {
                         guard layer.type == .shape, shape.strokeWidth.isFinite, (0...4096).contains(shape.strokeWidth),
                               shape.cornerRadius.isFinite, (0...16384).contains(shape.cornerRadius),

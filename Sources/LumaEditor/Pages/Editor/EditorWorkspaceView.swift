@@ -412,8 +412,8 @@ struct EditorWorkspaceView: View {
                                 .onEnded { value in
                                     try? session.moveLayerPreview(
                                         selectedID,
-                                        deltaX: Double(value.translation.width),
-                                        deltaY: Double(value.translation.height)
+                                        deltaX: Double(value.translation.width * CGFloat(settings.width) / max(proxy.size.width, 1)),
+                                        deltaY: Double(value.translation.height * CGFloat(settings.height) / max(proxy.size.height, 1))
                                     )
                                 }
                         )

@@ -51,9 +51,11 @@ public final class EditorPreviewRenderer: ObservableObject {
             return
         }
 
+        errorMessage = nil
         updateTask = Task { [weak self] in
             guard let self else { return }
             var renderLayers: [MetalRenderLayer] = []
+            var firstLayerError: String?
             for layer in composition.orderedLayers where layer.isVisible &&
                 frame >= layer.startFrame && frame < layer.endFrame && layer.type != .audio {
                 guard !Task.isCancelled, self.generation == token else { return }
@@ -119,12 +121,14 @@ public final class EditorPreviewRenderer: ObservableObject {
                         continue
                     }
                 } catch {
-                    self.errorMessage = "A layer could not be decoded: \(error.localizedDescription)"
+                    if firstLayerError == nil {
+                        firstLayerError = "A layer could not be decoded: \(error.localizedDescription)"
+                    }
                 }
             }
             guard !Task.isCancelled, self.generation == token else { return }
             renderer.setLayers(renderLayers)
-            self.errorMessage = nil
+            self.errorMessage = firstLayerError
         }
     }
 

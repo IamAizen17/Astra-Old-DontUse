@@ -245,7 +245,7 @@ public final class AudioTimelinePlayback {
             frame >= $0.startFrame && frame < $0.endFrame
         }
         let validIDs = Set(audioLayers.map(\.id))
-        for id in players.keys where !validIDs.contains(id) {
+        for id in Array(players.keys) where !validIDs.contains(id) {
             players[id]?.pause()
             players.removeValue(forKey: id)
         }
@@ -274,6 +274,7 @@ public final class AudioTimelinePlayback {
             if shouldPlay && !wasActive { player.play() }
             if !shouldPlay { player.pause() }
         }
+        activeLayerIDs.formIntersection(validIDs)
         activeLayerIDs = nextIDs
     }
 }
