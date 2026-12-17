@@ -10,6 +10,8 @@ struct EditorWorkspaceView: View {
     @StateObject private var session: EditorSession
     private var layers: [TimelineLayer] { session.layers }
     @State private var currentFrame = 0
+    @State private var timelineZoom: CGFloat = 0.35
+    @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []
     @State private var isAddBarExpanded = false
@@ -427,6 +429,9 @@ struct EditorWorkspaceView: View {
                 }
             }
             timelineRuler
+                .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { value in
+                    timelineOriginFrame = max(0, timelineOriginFrame - Double(value.translation.width) / Double(timelineZoom))
+                })
         }
         .padding(.horizontal, 10)
         .padding(.top, 8)
@@ -452,68 +457,128 @@ struct EditorWorkspaceView: View {
     }
 
     private var timelineRuler: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<9, id: \.self) { index in
-                VStack(spacing: 2) {
-                    Rectangle()
-                        .fill(index == 4 ? EditorPalette.accent : (index.isMultiple(of: 2) ? Color.white.opacity(0.65) : EditorPalette.muted))
-                        .frame(width: index == 4 ? 2 : 1, height: index.isMultiple(of: 2) ? 7 : 4)
-                    if index >= 4 {
-                        Text(String(format: "00:%02d", (index - 4) * 5))
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(index == 4 ? EditorPalette.accent : EditorPalette.muted)
-                    } else {
-                        Text(" ")
-                            .font(.caption2)
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    ForEach(0..<9, id: \.self) { index in
+                        let frame = Int64(max(0, timelineOriginFrame + Double(index) * 150))
+                        VStack(spacing: 2) {
+                            Rectangle()
+                                .fill(index == 4 ? EditorPalette.accent : (index.isMultiple(of: 2) ? Color.white.opacity(0.65) : EditorPalette.muted))
+                                .frame(width: index == 4 ? 2 : 1, height: index.isMultiple(of: 2) ? 7 : 4)
+                            Text(String(format: "%02d:%02d", Int(frame) / (frameRate * 60), (Int(frame) / frameRate) % 60))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(index == 4 ? EditorPalette.accent : EditorPalette.muted)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(maxWidth: .infinity)
+                Rectangle()
+                    .fill(EditorPalette.accent)
+                    .frame(width: 2, height: 20)
+                    .position(x: geometry.size.width / 2, y: 10)
             }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                let normalized = min(max(value.location.x / max(geometry.size.width, 1), 0), 1)
+                let visibleFrames = Double(geometry.size.width) / Double(timelineZoom)
+                let frame = Int64(max(0, timelineOriginFrame + normalized * visibleFrames))
+                currentFrame = Int(frame)
+                session.playheadFrame = frame
+            })
+            .simultaneousGesture(MagnificationGesture().onChanged { scale in
+                timelineZoom = min(max(timelineZoom * scale, 0.04), 8)
+            })
         }
-        .frame(minHeight: 24)
-        .accessibilityLabel("Timeline ruler starts at zero under the centered playhead")
+        .frame(height: 28)
+        .accessibilityLabel("Timeline ruler. Drag to scrub and pinch to zoom.")
     }
 
     private func layerRow(_ layer: TimelineLayer) -> some View {
-        Button {
-            selectedLayerID = layer.id
-            session.select(layer.id)
-        } label: {
-            HStack(spacing: 7) {
-                Circle()
-                    .fill(layer.type == .audio ? Color.blue : (layer.type == .text ? Color.purple : (layer.type == .shape ? Color.orange : Color.green)))
-                    .frame(width: 6, height: 6)
-                Text(layer.name)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(EditorPalette.foreground.opacity(0.9))
-                    .lineLimit(1)
-                    .frame(minWidth: 82, maxWidth: 150, alignment: .leading)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill((layer.type == .audio ? Color.blue : (layer.type == .text ? Color.purple : (layer.type == .shape ? Color.orange : Color.green))).opacity(0.16))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(layer.type == .audio ? Color.blue.opacity(0.9) : (layer.type == .text ? Color.purple.opacity(0.9) : (layer.type == .shape ? Color.orange.opacity(0.9) : Color.green.opacity(0.9))), lineWidth: 1)
-                    }
-                    .overlay(alignment: .leading) {
-                        Text(layer.type.rawValue.capitalized)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.white.opacity(0.9))
-                            .padding(.horizontal, 7)
-                    }
-                    .frame(minHeight: 32)
+        HStack(spacing: 7) {
+            Button {
+                selectedLayerID = layer.id
+                session.select(layer.id)
+            } label: {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(layer.type == .audio ? Color.blue : (layer.type == .text ? Color.purple : (layer.type == .shape ? Color.orange : Color.green)))
+                        .frame(width: 6, height: 6)
+                    Text(layer.name)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(EditorPalette.foreground.opacity(0.9))
+                        .lineLimit(1)
+                }
+                .frame(width: 96, height: 44, alignment: .leading)
             }
-            .padding(.horizontal, 9)
-            .frame(minHeight: 44)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(selectedLayerID == layer.id ? EditorPalette.accent.opacity(0.09) : .clear)
-            .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            GeometryReader { geometry in
+                let startX = CGFloat(Double(layer.startFrame) - timelineOriginFrame) * timelineZoom
+                let clipWidth = max(24, CGFloat(layer.durationFrames) * timelineZoom)
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(EditorPalette.line.opacity(0.35)).frame(height: 1)
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(layer.type == .audio ? Color.blue.opacity(0.22) : (layer.type == .text ? Color.purple.opacity(0.22) : (layer.type == .shape ? Color.orange.opacity(0.22) : Color.green.opacity(0.22))))
+                        .overlay(RoundedRectangle(cornerRadius: 5).stroke(selectedLayerID == layer.id ? EditorPalette.accent : EditorPalette.line, lineWidth: selectedLayerID == layer.id ? 1.5 : 1))
+                        .overlay(alignment: .leading) {
+                            Text(layer.type.rawValue.capitalized)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(EditorPalette.foreground)
+                                .lineLimit(1)
+                                .padding(.leading, 9)
+                        }
+                        .frame(width: clipWidth, height: 30)
+                        .offset(x: startX)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            selectedLayerID = layer.id
+                            session.select(layer.id)
+                        }
+                        .gesture(DragGesture(minimumDistance: 4).onEnded { value in
+                            let delta = Int64((value.translation.width / timelineZoom).rounded())
+                            let proposed = max(0, layer.startFrame + delta)
+                            let snapCandidates = [session.playheadFrame] + layers.filter { $0.id != layer.id }.flatMap { [$0.startFrame, $0.endFrame] }
+                            let threshold = Int64(max(1, (8 / timelineZoom).rounded()))
+                            let snapped = TimelineSnapping.snappedFrame(proposed, candidates: snapCandidates, thresholdFrames: threshold)
+                            try? session.move(layer.id, to: snapped)
+                        })
+                    HStack(spacing: 0) {
+                        Capsule().fill(EditorPalette.accent).frame(width: 4, height: 20)
+                            .gesture(DragGesture(minimumDistance: 3).onEnded { value in
+                                let delta = Int64((value.translation.width / timelineZoom).rounded())
+                                let proposed = max(0, layer.startFrame + delta)
+                                let snapped = TimelineSnapping.snappedFrame(proposed, candidates: [session.playheadFrame], thresholdFrames: Int64(max(1, (8 / timelineZoom).rounded())))
+                                try? session.trimStart(layer.id, to: snapped)
+                            })
+                        Spacer(minLength: 0)
+                        Capsule().fill(EditorPalette.accent).frame(width: 4, height: 20)
+                            .gesture(DragGesture(minimumDistance: 3).onEnded { value in
+                                let delta = Int64((value.translation.width / timelineZoom).rounded())
+                                let proposed = max(layer.startFrame + 1, layer.endFrame + delta)
+                                try? session.trimEnd(layer.id, to: proposed)
+                            })
+                    }
+                    .frame(width: clipWidth, height: 30)
+                    .offset(x: startX)
+                    .allowsHitTesting(selectedLayerID == layer.id)
+                }
+                .frame(width: geometry.size.width, height: 44, alignment: .leading)
+                .clipped()
+            }
+            .frame(height: 44)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Select \(layer.name)")
+        .frame(height: 44)
+        .background(selectedLayerID == layer.id ? EditorPalette.accent.opacity(0.07) : .clear)
+        .overlay(alignment: .bottom) { EditorPalette.line.frame(height: 1) }
         .contextMenu {
-            Button("Duplicate", systemImage: "plus.square.on.square") { session.select(layer.id); try? session.duplicateSelected() }
-            Button("Delete", systemImage: "trash", role: .destructive) { session.select(layer.id); try? session.deleteSelected() }
+            Button("Duplicate", systemImage: "plus.square.on.square") {
+                session.select(layer.id)
+                try? session.duplicateSelected()
+            }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                session.select(layer.id)
+                try? session.deleteSelected()
+            }
         }
     }
 

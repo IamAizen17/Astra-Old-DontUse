@@ -418,3 +418,6 @@ Status rule: mark a task complete only after implementation, automated tests, an
 
 - [x] Add persistent anchor-point properties with backward-compatible decoding and transactional composition-settings updates.
 - [x] Add deterministic frame snapping primitive with nearest-candidate and threshold behavior.
+
+- [x] Add timeline ruler scrubbing, pinch zoom, clip drag-to-move, trim handles, and frame-boundary snapping interactions to the editor timeline.
+- [ ] Verify timeline gestures under simultaneous touch, scrolling, and accessibility input; implement robust pan gesture arbitration and multi-selection.
