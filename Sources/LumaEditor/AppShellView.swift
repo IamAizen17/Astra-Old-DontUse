@@ -35,7 +35,7 @@ struct AppShellView: View {
     @State private var activeProject: LumaProject?
     @State private var showImporter = false
     @State private var showExporter = false
-    @State private var exportDocument = LumaProjectsExportDocument(data: Data())
+    @State private var exportDocument = LumaProjectDocument(data: Data())
     @State private var importError: String?
     @State private var selectedProjectIDs = Set<UUID>()
     @State private var showBulkDeleteConfirmation = false
@@ -148,7 +148,7 @@ struct AppShellView: View {
 
     private func exportProjects(_ ids: Set<UUID>) {
         do {
-            exportDocument = LumaProjectsExportDocument(data: try projectStore.exportData(ids: ids))
+            exportDocument = LumaProjectDocument(data: try projectStore.exportData(ids: ids))
             showExporter = true
         } catch { importError = error.localizedDescription }
     }
