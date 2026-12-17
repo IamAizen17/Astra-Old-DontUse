@@ -122,11 +122,11 @@ public final class EditingCommandEngine {
                 composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
             }
         case let .moveLayer(compositionID, layerID, startFrame):
-            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, composition in
+            try updateLayer(compositionID, layerID: layerID, in: &project) { layer, compositionDuration in
                 guard !layer.isLocked else { throw EditingError.lockedLayer(layerID) }
                 guard startFrame >= 0 else { throw EditingError.invalidValue }
                 layer.startFrame = startFrame
-                guard layer.endFrame <= composition.settings.durationFrames else { throw EditingError.invalidValue }
+                guard layer.endFrame <= compositionDuration else { throw EditingError.invalidValue }
             }
         case let .splitLayer(compositionID, layerID, atFrame):
             try updateComposition(compositionID, in: &project) { composition in
@@ -180,10 +180,11 @@ public final class EditingCommandEngine {
     }
 
     private static func updateLayer(_ compositionID: UUID, layerID: UUID, in project: inout LumaProjectDocument,
-                                    body: (inout TimelineLayer, Composition) throws -> Void) throws {
+                                    body: (inout TimelineLayer, Int64) throws -> Void) throws {
         try updateComposition(compositionID, in: &project) { composition in
             guard let index = composition.layers.firstIndex(where: { $0.id == layerID }) else { throw EditingError.layerNotFound(layerID) }
-            try body(&composition.layers[index], composition)
+            let duration = composition.settings.durationFrames
+            try body(&composition.layers[index], duration)
         }
     }
 }
