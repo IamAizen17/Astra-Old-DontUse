@@ -65,7 +65,6 @@ struct AppShellView: View {
                                 activeProject = nil
                             }
                         )
-                        .preferredColorScheme(.dark)
                         .ignoresSafeArea()
                         .zIndex(1)
                     }
@@ -99,7 +98,6 @@ struct AppShellView: View {
             }
             .sheet(isPresented: $isComposerPresented) {
                 CompositionSheet(onCreate: createProject)
-                    .preferredColorScheme(.dark)
             }
     }
 
