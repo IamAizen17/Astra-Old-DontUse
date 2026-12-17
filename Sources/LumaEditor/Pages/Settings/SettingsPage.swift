@@ -17,6 +17,9 @@ struct SettingsPage: View {
     @State private var showAbout = false
     @State private var showClearCache = false
     @State private var showDeviceInfo = false
+    @State private var showStressResult = false
+    @State private var stressRunning = false
+    @State private var stressSummary = "No test has been run."
     @State private var showStorageInfo = false
     @State private var showBackupExporter = false
     @State private var showRestoreImporter = false
@@ -96,7 +99,7 @@ struct SettingsPage: View {
                     actionRow("Restore Projects", icon: "arrow.clockwise.icloud") { showRestoreImporter = true }
                 }
                 section("PERFORMANCE") {
-                    actionRow("Stress Test", icon: "waveform.path.ecg") { showDeviceInfo = true }
+                    actionRow(stressRunning ? "Running CPU + GPU Test…" : "Stress Test", icon: "waveform.path.ecg") { runStressTest() }
                     divider
                     actionRow("Storage Management", icon: "externaldrive") { showStorageInfo = true }
                     divider
@@ -138,7 +141,12 @@ struct SettingsPage: View {
         .alert("Device Information", isPresented: $showDeviceInfo) {
             Button("Close", role: .cancel) {}
         } message: {
-            Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\nStress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
+            Text(DeviceDiagnostics.deviceSummary)
+        }
+        .alert("CPU + GPU Stress Test", isPresented: $showStressResult) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text(stressSummary)
         }
         .alert("About Luma", isPresented: $showAbout) {
             Button("Close", role: .cancel) {}
@@ -147,7 +155,7 @@ struct SettingsPage: View {
         }
         .alert("Storage Management", isPresented: $showStorageInfo) {
             Button("Close", role: .cancel) {}
-        } message: { Text(storageSummary) }
+        } message: { Text(DeviceDiagnostics.storageSummary) }
         .alert("Restore Projects", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
@@ -170,13 +178,17 @@ struct SettingsPage: View {
         }
     }
 
-    private var storageSummary: String {
-        let urls = [FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first, FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first].compactMap { $0 }
-        let bytes = urls.reduce(Int64(0)) { total, url in
-            let values = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey])
-            return total + Int64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
+    private func runStressTest() {
+        guard !stressRunning else { return }
+        stressRunning = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = DeviceDiagnostics.runStressTest()
+            DispatchQueue.main.async {
+                stressSummary = result
+                stressRunning = false
+                showStressResult = true
+            }
         }
-        return String(format: "Documents and cache storage: %.1f MB\nProject metadata is stored separately in app preferences.", Double(bytes) / 1_048_576)
     }
 
     private func clearCache() {

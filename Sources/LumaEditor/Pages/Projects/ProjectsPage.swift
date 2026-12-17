@@ -132,7 +132,7 @@ struct ProjectsPage: View {
                     ForEach(ProjectSort.allCases) { option in Text(option.title).tag(option) }
                 }
             } label: {
-                Label("Sort", systemImage: "arrow.up.arrow.down")
+                Label("Sort · \(sort.title)", systemImage: "arrow.up.arrow.down")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(EditorPalette.foreground)
                     .padding(.horizontal, 12)

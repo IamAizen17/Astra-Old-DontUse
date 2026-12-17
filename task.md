@@ -98,3 +98,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Replace metadata-only project file export/import with authenticated, versioned .lumapjf packages; document the cross-device integrity threat model.
 - [ ] Capture real rendered composition thumbnails when the media/render pipeline is available.
 - [ ] Verify every UI and settings change on iOS 16, 18, 26, and 27 simulators and physical devices.
+
+- [x] Replace placeholder stress-test action with bounded CPU and Metal GPU benchmark service.
+- [x] Replace shallow storage estimate with recursive app-container storage accounting.
+- [x] Display device model, OS, processor, memory, and thermal information from runtime APIs.
+- [x] Respect Reduce Motion in the Home hero animation.

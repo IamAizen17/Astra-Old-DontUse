@@ -7,6 +7,7 @@ struct HomePage: View {
     let onCreateProject: () -> Void
 
     @State private var bannerIsAnimating = false
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -125,8 +126,17 @@ struct HomePage: View {
         }
         .shadow(color: EditorPalette.accent.opacity(0.07), radius: 22, y: 9)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
                 bannerIsAnimating = true
+            }
+        }
+        .onChange(of: reduceMotion) { enabled in
+            if enabled { bannerIsAnimating = false }
+            else {
+                withAnimation(.easeInOut(duration: 3.2).repeatForever(autoreverses: true)) {
+                    bannerIsAnimating = true
+                }
             }
         }
     }
