@@ -107,7 +107,8 @@ public final class EditingCommandEngine {
                 for trackIndex in composition.tracks.indices {
                     composition.tracks[trackIndex].layerIDs.removeAll { $0 == layerID }
                 }
-                composition.layers = composition.layers.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                let ordered = composition.orderedLayers
+                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
             }
         case let .duplicateLayer(compositionID, layerID):
             try updateComposition(compositionID, in: &project) { composition in
