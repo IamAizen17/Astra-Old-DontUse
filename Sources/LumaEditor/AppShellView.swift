@@ -91,6 +91,10 @@ struct AppShellView: View {
                 LumaShareSheet(items: shareSheetItems)
                     .onDisappear(perform: cleanupExportFile)
             }
+            .sheet(isPresented: $isComposerPresented) {
+                CompositionSheet(onCreate: createProject)
+                    .preferredColorScheme(.dark)
+            }
     }
 
     private func shell(isLandscape: Bool) -> some View {
@@ -128,10 +132,6 @@ struct AppShellView: View {
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .safeAreaInset(edge: isLandscape ? .leading : .bottom, spacing: 0) {
             LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { presentDeleteConfirmation() }, isLandscape: isLandscape)
-        }
-        .sheet(isPresented: $isComposerPresented) {
-            CompositionSheet(onCreate: createProject)
-                .preferredColorScheme(.dark)
         }
     }
 
