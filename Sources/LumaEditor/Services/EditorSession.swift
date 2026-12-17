@@ -81,9 +81,15 @@ final class EditorSession: ObservableObject {
         let start = max(0, min(frame ?? playheadFrame, composition.settings.durationFrames - 1))
         let duration = min(Int64(300), composition.settings.durationFrames - start)
         guard duration > 0 else { throw EditingError.invalidValue }
+        let content: LayerContent?
+        switch type {
+        case .text: content = LayerContent(text: TextLayerContent())
+        case .shape: content = LayerContent(shape: ShapeLayerContent())
+        default: content = nil
+        }
         let layer = TimelineLayer(
             name: name, type: type, order: Int64(composition.layers.count),
-            startFrame: start, sourceInFrame: 0, sourceOutFrame: duration
+            startFrame: start, sourceInFrame: 0, sourceOutFrame: duration, content: content
         )
         try perform(.addLayer(compositionID: composition.id, layer: layer), label: "Add \(name)")
         selectedLayerIDs = [layer.id]
@@ -129,6 +135,36 @@ final class EditorSession: ObservableObject {
     func trimEnd(_ id: UUID, to frame: Int64) throws {
         guard let compositionID else { return }
         try perform(.trimEnd(compositionID: compositionID, layerID: id, toFrame: frame), label: "Trim Layer End")
+    }
+
+    func updateText(_ id: UUID, text: String, fontName: String = "Helvetica Neue",
+                    fontSize: Double = 72, color: RGBAColor = RGBAColor(red: 1, green: 1, blue: 1),
+                    alignment: TextAlignment = .center) throws {
+        guard let compositionID, let layer = layers.first(where: { $0.id == id }), layer.type == .text else {
+            throw EditingError.layerNotFound(id)
+        }
+        try perform(.setLayerContent(
+            compositionID: compositionID,
+            layerID: id,
+            content: LayerContent(text: TextLayerContent(
+                text: text, fontName: fontName, fontSize: fontSize, color: color, alignment: alignment
+            ), shape: layer.content?.shape)
+        ), label: "Edit Text")
+    }
+
+    func updateShape(_ id: UUID, kind: ShapeKind, fill: RGBAColor, stroke: RGBAColor,
+                     strokeWidth: Double, cornerRadius: Double = 24, polygonSides: Int = 6) throws {
+        guard let compositionID, let layer = layers.first(where: { $0.id == id }), layer.type == .shape else {
+            throw EditingError.layerNotFound(id)
+        }
+        try perform(.setLayerContent(
+            compositionID: compositionID,
+            layerID: id,
+            content: LayerContent(text: layer.content?.text, shape: ShapeLayerContent(
+                kind: kind, fill: fill, stroke: stroke, strokeWidth: strokeWidth,
+                cornerRadius: cornerRadius, polygonSides: polygonSides
+            ))
+        ), label: "Edit Shape")
     }
 
     func updateCompositionSettings(width: Int, height: Int, frameRate: Int) throws {
