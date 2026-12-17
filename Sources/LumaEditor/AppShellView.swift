@@ -52,6 +52,10 @@ struct AppShellView: View {
         GeometryReader { geometry in
             shell(isLandscape: geometry.size.width > geometry.size.height)
         }
+        .sheet(isPresented: $showShareSheet) {
+            LumaShareSheet(items: shareSheetItems)
+                .onDisappear(perform: cleanupExportFile)
+        }
     }
 
     private func shell(isLandscape: Bool) -> some View {
@@ -125,11 +129,6 @@ struct AppShellView: View {
             } catch { presentError(error.localizedDescription) }
             }
         )
-        .sheet(isPresented: $showShareSheet) {
-            LumaShareSheet(items: shareSheetItems)
-                .onDisappear(perform: cleanupExportFile)
-        }
-
     }
 
     private var pageHeader: some View {
