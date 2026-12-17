@@ -117,9 +117,11 @@ struct AppShellView: View {
                 selectedPage = .projects
             } catch { presentError(error.localizedDescription) }
         }
-        .sheet(isPresented: $showShareSheet, onDismiss: { cleanupExportFile() }) {
-            LumaShareSheet(items: exportedFileURL.map { [$0] } ?? [])
-        }
+        .sheet(
+            isPresented: $showShareSheet,
+            onDismiss: cleanupExportFile,
+            content: { LumaShareSheet(items: shareSheetItems) }
+        )
 
     }
 
@@ -192,6 +194,11 @@ struct AppShellView: View {
         } catch {
             presentError(error.localizedDescription)
         }
+    }
+
+    private var shareSheetItems: [Any] {
+        guard let exportedFileURL else { return [] }
+        return [exportedFileURL]
     }
 
     private func cleanupExportFile() {
