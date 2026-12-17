@@ -7,12 +7,12 @@ enum LumaPage: String, CaseIterable {
     case ai = "AI"
     case settings = "Settings"
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
-        case .home: return "LUMA - HOME"
-        case .projects: return "LUMA - PROJECTS"
-        case .ai: return "LUMA - AI"
-        case .settings: return "LUMA - SETTINGS"
+        case .home: return LocalizedStringKey("LUMA - HOME")
+        case .projects: return LocalizedStringKey("LUMA - PROJECTS")
+        case .ai: return LocalizedStringKey("LUMA - AI")
+        case .settings: return LocalizedStringKey("LUMA - SETTINGS")
         }
     }
 
