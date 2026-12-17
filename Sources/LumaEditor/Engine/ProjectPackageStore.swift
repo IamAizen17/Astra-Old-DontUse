@@ -67,8 +67,11 @@ public final class LumaProjectPackageStore {
                 } else {
                     let relative = asset.relativePath
                     guard Self.isSafeRelativePath(relative) else { throw ProjectValidationError.invalidAssetPath(relative) }
-                    let sourceInPackage = destination.appendingPathComponent(relative)
-                    guard fileManager.fileExists(atPath: sourceInPackage.path) else { throw ProjectPackageError.missingAsset(asset.id) }
+                    let packageRoot = destination.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+                    let sourceInPackage = destination.appendingPathComponent(relative).resolvingSymlinksInPath().standardizedFileURL
+                    guard sourceInPackage.path.hasPrefix(packageRoot), fileManager.fileExists(atPath: sourceInPackage.path) else {
+                        throw ProjectPackageError.missingAsset(asset.id)
+                    }
                     assetDestination = temporary.appendingPathComponent(relative)
                     try fileManager.createDirectory(at: assetDestination.deletingLastPathComponent(), withIntermediateDirectories: true)
                     try fileManager.copyItem(at: sourceInPackage, to: assetDestination)
@@ -182,10 +185,10 @@ public final class ProjectAutosaveController {
         queue.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
-    public func flush(_ document: LumaProjectDocument) throws {
+    public func flush(_ document: LumaProjectDocument, mediaFiles: [UUID: URL] = [:]) throws {
         pendingWork?.cancel()
         pendingWork = nil
-        _ = try store.saveAutosave(document)
+        _ = try store.saveAutosave(document, mediaFiles: mediaFiles)
     }
 
     public func cancelPending() {
