@@ -34,6 +34,10 @@ struct AppShellView: View {
     @State private var isComposerPresented = false
     @State private var activeProject: LumaProject?
     @State private var showImporter = false
+    private let importContentTypes: [UTType] = [
+        UTType(filenameExtension: "lumapjf") ?? UTType.json,
+        UTType.json
+    ]
     @State private var showShareSheet = false
     @State private var exportedFileURL: URL?
     @State private var showShellAlert = false
@@ -106,7 +110,11 @@ struct AppShellView: View {
             EditorWorkspaceView(projectName: project.name, onClose: { activeProject = nil })
                 .preferredColorScheme(.dark)
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [UTType(filenameExtension: "lumapjf") ?? .json, .json]) { result in
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: importContentTypes,
+            allowsMultipleSelection: false,
+            onCompletion: { (result: Result<URL, Error>) in
             do {
                 let url = try result.get()
                 let access = url.startAccessingSecurityScopedResource()
@@ -116,7 +124,8 @@ struct AppShellView: View {
                 projectStore.replace(with: imported)
                 selectedPage = .projects
             } catch { presentError(error.localizedDescription) }
-        }
+            }
+        )
         .sheet(isPresented: $showShareSheet) {
             LumaShareSheet(items: shareSheetItems)
                 .onDisappear(perform: cleanupExportFile)
