@@ -378,10 +378,14 @@ struct EditorWorkspaceView: View {
 
     private var preview: some View {
         GeometryReader { proxy in
+            let settings = session.composition?.settings ?? CompositionSettings()
+            let previewScale = min(
+                proxy.size.width / CGFloat(max(settings.width, 1)),
+                proxy.size.height / CGFloat(max(settings.height, 1))
+            )
             ZStack {
                 Color.black
                 if let renderer = previewRenderer.metalRenderer {
-                    let settings = session.composition?.settings ?? CompositionSettings()
                     MetalPreviewSurface(renderer: renderer)
                         .aspectRatio(CGFloat(settings.width) / CGFloat(settings.height), contentMode: .fit)
                         .frame(maxWidth: proxy.size.width, maxHeight: proxy.size.height)
@@ -412,8 +416,8 @@ struct EditorWorkspaceView: View {
                                 .onEnded { value in
                                     try? session.moveLayerPreview(
                                         selectedID,
-                                        deltaX: Double(value.translation.width * CGFloat(settings.width) / max(proxy.size.width, 1)),
-                                        deltaY: Double(value.translation.height * CGFloat(settings.height) / max(proxy.size.height, 1))
+                                        deltaX: Double(value.translation.width / max(previewScale, 0.0001)),
+                                        deltaY: Double(value.translation.height / max(previewScale, 0.0001))
                                     )
                                 }
                         )
