@@ -51,17 +51,21 @@ struct AppShellView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            shell(isLandscape: geometry.size.width > geometry.size.height)
-        }
-        .fullScreenCover(
-            isPresented: $isEditorPresented,
-            onDismiss: { activeProject = nil }
-        ) {
-            EditorWorkspaceView(
-                projectName: activeProject?.name ?? "New Project",
-                onClose: { isEditorPresented = false }
-            )
-            .preferredColorScheme(.dark)
+            ZStack {
+                shell(isLandscape: geometry.size.width > geometry.size.height)
+                if isEditorPresented {
+                    EditorWorkspaceView(
+                        projectName: activeProject?.name ?? "New Project",
+                        onClose: {
+                            isEditorPresented = false
+                            activeProject = nil
+                        }
+                    )
+                    .preferredColorScheme(.dark)
+                    .ignoresSafeArea()
+                    .zIndex(1)
+                }
+            }
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: importContentTypes) { (result: Result<URL, Error>) in
             importProject(result)
