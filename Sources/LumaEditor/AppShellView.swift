@@ -313,7 +313,8 @@ private struct SettingsLandingPage: View {
         VStack(alignment: .leading, spacing: 9) {
             Text(title).font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(rows.enumerated()), id: \.offset) { entry in
+                    let row = entry.element
                     HStack(spacing: 12) {
                         Image(systemName: row.1).foregroundStyle(EditorPalette.accent).frame(width: 23)
                         Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(.white)
