@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-struct SettingsPage: View {\n    @ObservedObject var store: ProjectStore
+struct SettingsPage: View {
+    @ObservedObject var store: ProjectStore
     @AppStorage("luma.language") private var language = "English"
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.showTouches") private var showTouches = false
@@ -107,7 +108,8 @@ struct SettingsPage: View {\n    @ObservedObject var store: ProjectStore
         .alert("Device Information", isPresented: $showDeviceInfo) {
             Button("Close", role: .cancel) {}
         } message: {
-            Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\nStress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
+            Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)
+Stress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
         }
         .alert("Restore Projects", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
