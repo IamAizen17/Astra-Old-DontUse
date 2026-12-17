@@ -108,3 +108,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Validate custom composition dimensions before creating a project.
 - [x] Add the full About page entry point (standalone About screen).
 - [x] Add an opaque legacy dock option and a frosted material dock on iOS 18+.
+
+- [x] Apply frosted material surfaces to shared UI panels on iOS 18+ with opaque iOS 16/17 and opt-out fallbacks.
+- [x] Center the full New Composition heading independently of the close control.
+- [x] Give cache-clear and backup-restore operations separate status titles.
+- [x] Add regression coverage for incrementing duplicate project names.

@@ -55,7 +55,7 @@ struct HomePage: View {
                                     }
                                     .padding(.horizontal, 13)
                                     .padding(.vertical, 10)
-                                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 13))
+                                    .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 13))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -175,6 +175,6 @@ private struct EmptyHomeProjects: View {
         }
         .padding(15)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 15))
+        .background(EditorPalette.surfaceStyle, in: RoundedRectangle(cornerRadius: 15))
     }
 }

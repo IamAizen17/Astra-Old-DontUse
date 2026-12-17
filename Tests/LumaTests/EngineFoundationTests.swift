@@ -272,4 +272,19 @@ final class EngineFoundationTests: XCTestCase {
             if let handle { luma_engine_destroy(handle) }
         }
     }
+    @MainActor
+    func testProjectStoreAddsIncrementingSuffixForDuplicateNames() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "luma.projects.v2")
+        defaults.removeObject(forKey: "luma.projects.v1")
+        defer {
+            defaults.removeObject(forKey: "luma.projects.v2")
+            defaults.removeObject(forKey: "luma.projects.v1")
+        }
+        let store = ProjectStore()
+        XCTAssertEqual(store.create(name: "New Project", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project")
+        XCTAssertEqual(store.create(name: "New Project", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project 1")
+        XCTAssertEqual(store.create(name: "New Project 1", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project 1 1")
+        XCTAssertEqual(store.create(name: "New Project", aspectRatio: "16:9", resolution: "1080p", frameRate: 30).name, "New Project 2")
+    }
 }
