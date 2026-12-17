@@ -465,4 +465,51 @@ final class EngineFoundationTests: XCTestCase {
         }
     }
 
+
+    @MainActor
+    func testEditorSessionExplicitSaveReloadsProjectWithoutRecoveryPrompt() throws {
+        let id = UUID()
+        let session = EditorSession(
+            projectID: id, name: "Saved Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
+        )
+        let layerID = try session.addLayer(type: .text, name: "Saved Title")
+        let savedURL = try session.saveProject()
+        defer {
+            try? FileManager.default.removeItem(at: savedURL)
+            try? LumaProjectPackageStore().deleteAutosave(for: id)
+        }
+
+        XCTAssertFalse(session.isDirty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: savedURL.appendingPathComponent("project.json").path))
+        let reopened = EditorSession(
+            projectID: id, name: "Metadata Name", aspectRatio: "1:1", resolution: "480p", frameRate: 24
+        )
+        XCTAssertNil(reopened.recoveryCandidate)
+        XCTAssertFalse(reopened.isDirty)
+        XCTAssertEqual(reopened.document.name, "Saved Session")
+        XCTAssertEqual(reopened.layers.first?.id, layerID)
+        XCTAssertEqual(reopened.savedPackageURL, savedURL)
+    }
+
+    @MainActor
+    func testEditorSessionOffersRecoveryAndCanDiscardAutosave() throws {
+        let id = UUID()
+        let first = EditorSession(
+            projectID: id, name: "Recovery Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
+        )
+        _ = try first.addLayer(type: .shape, name: "Recovered Shape")
+        try first.flush()
+        defer { try? LumaProjectPackageStore().deleteAutosave(for: id) }
+
+        let reopened = EditorSession(
+            projectID: id, name: "Recovery Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
+        )
+        XCTAssertNotNil(reopened.recoveryCandidate)
+        XCTAssertTrue(reopened.layers.isEmpty)
+        try reopened.discardRecovery()
+        XCTAssertNil(reopened.recoveryCandidate)
+        XCTAssertTrue(reopened.layers.isEmpty)
+        XCTAssertFalse(try LumaProjectPackageStore().recoverableProjects().contains(where: { $0.id == id }))
+    }
+
 }
