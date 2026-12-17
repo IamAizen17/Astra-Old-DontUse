@@ -74,6 +74,10 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(layer.type, .video)
         XCTAssertNotNil(layer.assetID)
         XCTAssertEqual(session.document.assets.count, 1)
+        try session.flush()
+        let recovered = try XCTUnwrap(LumaProjectPackageStore().recoverableProjects().first(where: { $0.id == id }))
+        XCTAssertEqual(recovered.assets.count, 1)
+        XCTAssertEqual(recovered.compositions.first?.layers.first?.assetID, layer.assetID)
     }
 
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {

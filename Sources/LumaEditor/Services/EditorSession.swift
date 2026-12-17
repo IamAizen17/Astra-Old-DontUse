@@ -91,18 +91,19 @@ final class EditorSession: ObservableObject {
     }
 
     func duplicateSelected() throws {
-        guard let compositionID, let id = selectedLayerIDs.sorted(by: { $0.uuidString < $1.uuidString }).first else { return }
+        guard let compositionID else { return }
+        let sourceIDs = selectedLayerIDs.sorted { $0.uuidString < $1.uuidString }
+        guard !sourceIDs.isEmpty else { return }
         let oldIDs = Set(layers.map(\.id))
-        try perform(.duplicateLayer(compositionID: compositionID, layerID: id), label: "Duplicate Layer")
-        if let newLayer = layers.first(where: { !oldIDs.contains($0.id) }) { selectedLayerIDs = [newLayer.id] }
+        try performTransaction(sourceIDs.map { .duplicateLayer(compositionID: compositionID, layerID: $0) }, label: "Duplicate Layers")
+        selectedLayerIDs = Set(layers.filter { !oldIDs.contains($0.id) }.map(\.id))
     }
 
     func deleteSelected() throws {
         guard let compositionID else { return }
-        let ids = selectedLayerIDs
-        for id in layers.filter({ ids.contains($0.id) }).sorted(by: { $0.order > $1.order }).map(\.id) {
-            try perform(.removeLayer(compositionID: compositionID, layerID: id), label: "Delete Layer")
-        }
+        let ids = layers.filter { selectedLayerIDs.contains($0.id) }.sorted { $0.order > $1.order }.map(\.id)
+        guard !ids.isEmpty else { return }
+        try performTransaction(ids.map { .removeLayer(compositionID: compositionID, layerID: $0) }, label: "Delete Layers")
         selectedLayerIDs.removeAll()
     }
 
@@ -143,6 +144,14 @@ final class EditorSession: ObservableObject {
         try perform(.setProperty(compositionID: compositionID, layerID: id, key: key, value: value), label: "Transform Layer")
     }
 
+    func moveLayerPreview(_ id: UUID, deltaX: Double, deltaY: Double) throws {
+        guard let compositionID, let layer = layers.first(where: { $0.id == id }) else { return }
+        try performTransaction([
+            .setProperty(compositionID: compositionID, layerID: id, key: .positionX, value: layer.properties.positionX + deltaX),
+            .setProperty(compositionID: compositionID, layerID: id, key: .positionY, value: layer.properties.positionY + deltaY)
+        ], label: "Move Layer")
+    }
+
     func undo() throws {
         try commands?.undo()
         synchronizeDocument()
@@ -158,8 +167,12 @@ final class EditorSession: ObservableObject {
     }
 
     private func perform(_ command: EditingCommand, label: String) throws {
+        try performTransaction([command], label: label)
+    }
+
+    private func performTransaction(_ operations: [EditingCommand], label: String) throws {
         guard let commands else { throw EditingError.invalidValue }
-        try commands.perform(command, label: label)
+        try commands.performTransaction(operations, label: label)
         synchronizeDocument()
     }
 

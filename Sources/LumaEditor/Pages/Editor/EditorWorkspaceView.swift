@@ -257,15 +257,14 @@ struct EditorWorkspaceView: View {
                             Text(selected.name).foregroundStyle(.white)
                         }
                     }
-                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY))
-                    .rotationEffect(.degrees(selected.properties.rotationDegrees))
+                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY), anchor: UnitPoint(x: selected.properties.anchorPointX, y: selected.properties.anchorPointY))
+                    .rotationEffect(.degrees(selected.properties.rotationDegrees), anchor: UnitPoint(x: selected.properties.anchorPointX, y: selected.properties.anchorPointY))
                     .position(
                         x: proxy.size.width / 2 + CGFloat(selected.properties.positionX),
                         y: proxy.size.height / 2 + CGFloat(selected.properties.positionY)
                     )
                     .gesture(DragGesture(minimumDistance: 2).onEnded { value in
-                        try? session.setProperty(selected.id, key: .positionX, value: selected.properties.positionX + Double(value.translation.width))
-                        try? session.setProperty(selected.id, key: .positionY, value: selected.properties.positionY + Double(value.translation.height))
+                        try? session.moveLayerPreview(selected.id, deltaX: Double(value.translation.width), deltaY: Double(value.translation.height))
                     })
                 }
             }

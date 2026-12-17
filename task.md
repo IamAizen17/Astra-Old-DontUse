@@ -424,3 +424,6 @@ Status rule: mark a task complete only after implementation, automated tests, an
 
 - [x] Import local image, video, and audio files through security-scoped file selection; copy sources into app-owned media storage and register unique project assets in the same transaction as their layers.
 - [ ] Add media duration probing, thumbnail/preview decoding, audio waveform generation, relinking UI, and source metadata validation.
+
+- [x] Make multi-layer duplicate/delete atomic transactions and apply preview position drags as one undoable operation.
+- [x] Apply anchor-point coordinates to preview scale and rotation transforms.
