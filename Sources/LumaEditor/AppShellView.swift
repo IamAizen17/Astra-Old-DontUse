@@ -39,6 +39,8 @@ struct AppShellView: View {
     @State private var showImporter = false
     @State private var showShareSheet = false
     @State private var exportedFileURL: URL?
+    @State private var pendingExportIDs = Set<UUID>()
+    @State private var showExportCreditsSheet = false
     @State private var showShellAlert = false
     @State private var selectedProjectIDs = Set<UUID>()
     @State private var isProjectMultiSelect = false
@@ -104,6 +106,16 @@ struct AppShellView: View {
             }
             .sheet(isPresented: $isComposerPresented) {
                 CompositionSheet(onCreate: createProject)
+            }
+            .sheet(isPresented: $showExportCreditsSheet) {
+                ProjectCreditsExportSheet(initialCredits: selectedExportCredits) { credits in
+                    for var project in projectStore.projects where pendingExportIDs.contains(project.id) {
+                        project.credits = credits
+                        projectStore.update(project)
+                    }
+                    showExportCreditsSheet = false
+                    writeProjectExport(ids: pendingExportIDs)
+                }
             }
     }
 
@@ -217,7 +229,7 @@ struct AppShellView: View {
             let data = try Data(contentsOf: url)
             let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
             projectStore.replace(with: imported)
-            selectedPage = .projects
+            navigate(to: .projects)
             toastCenter.show("Project imported successfully.", kind: .success)
         } catch {
             presentError(error.localizedDescription)
@@ -289,7 +301,17 @@ struct AppShellView: View {
         isEditorPresented = true
     }
 
+    private var selectedExportCredits: ProjectCredits {
+        projectStore.projects.first(where: { pendingExportIDs.contains($0.id) })?.credits ?? ProjectCredits()
+    }
+
     private func exportProjects(_ ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        pendingExportIDs = ids
+        showExportCreditsSheet = true
+    }
+
+    private func writeProjectExport(ids: Set<UUID>) {
         do {
             let data = try projectStore.exportData(ids: ids)
             let url = FileManager.default.temporaryDirectory
@@ -343,6 +365,91 @@ struct AppShellView: View {
             UserDefaults.standard.set(0, forKey: "luma.defaultFrameRate")
             UserDefaults.standard.set(String(frameRate), forKey: "luma.defaultCustomFrameRate")
         }
+    }
+}
+
+private struct ProjectCreditsExportSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var includeCredits: Bool
+    @State private var creatorName: String
+    @State private var socialLink: String
+    let onExport: (ProjectCredits) -> Void
+
+    init(initialCredits: ProjectCredits, onExport: @escaping (ProjectCredits) -> Void) {
+        _includeCredits = State(initialValue: initialCredits.watermarkEnabled || initialCredits.hasContent)
+        _creatorName = State(initialValue: initialCredits.creatorName)
+        _socialLink = State(initialValue: initialCredits.socialLink)
+        self.onExport = onExport
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("PROJECT FILE CREDITS")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(1.4)
+                        .foregroundStyle(EditorPalette.accent)
+                    Text("Add creator watermark")
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .foregroundStyle(EditorPalette.foreground)
+                }
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(EditorPalette.muted)
+                        .frame(width: 34, height: 34)
+                        .background(EditorPalette.surface, in: Circle())
+                }
+                .accessibilityLabel("Cancel export")
+            }
+            Toggle("Include credits in project file", isOn: $includeCredits)
+                .font(.system(size: 13, weight: .semibold))
+                .tint(EditorPalette.accent)
+            if includeCredits {
+                TextField("Creator name", text: $creatorName)
+                    .font(.system(size: 13))
+                    .padding(12)
+                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 10))
+                    .textInputAutocapitalization(.words)
+                TextField("Social media link", text: $socialLink)
+                    .font(.system(size: 13))
+                    .padding(12)
+                    .background(EditorPalette.surface, in: RoundedRectangle(cornerRadius: 10))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Text("Credits are saved to the selected project records and carried into duplicated projects. They are project-file metadata, not a watermark rendered onto video frames.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(EditorPalette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("The exported project file will not include creator credits.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(EditorPalette.muted)
+            }
+            Button {
+                let credits = includeCredits
+                    ? ProjectCredits(watermarkEnabled: true, creatorName: creatorName, socialLink: socialLink)
+                    : ProjectCredits()
+                onExport(credits)
+                dismiss()
+            } label: {
+                Text("Export Project File")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 46)
+                    .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(20)
+        .frame(maxWidth: 440)
+        .background(EditorPalette.background)
+        .presentationDetents([.height(includeCredits ? 330 : 220), .medium])
+        .presentationDragIndicator(.visible)
     }
 }
 
