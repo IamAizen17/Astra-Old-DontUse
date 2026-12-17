@@ -27,6 +27,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
     var isPinned: Bool
     var isFavourite: Bool
     var tags: [String]
+    var credits: ProjectCredits
 
     init(id: UUID = UUID(), name: String, aspectRatio: String, resolution: String, frameRate: Int, updatedAt: Date = .now, isPinned: Bool = false, isFavourite: Bool = false, tags: [String] = [], credits: ProjectCredits = ProjectCredits()) {
         self.id = id
@@ -38,6 +39,7 @@ struct LumaProject: Identifiable, Codable, Equatable {
         self.isPinned = isPinned
         self.isFavourite = isFavourite
         self.tags = tags
+        self.credits = credits
     }
 
     var estimatedSize: String { "0 KB" }
@@ -56,7 +58,8 @@ struct LumaProject: Identifiable, Codable, Equatable {
         updatedAt = try values.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
         isPinned = try values.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         isFavourite = try values.decodeIfPresent(Bool.self, forKey: .isFavourite) ?? false
-        tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []\n        credits = try values.decodeIfPresent(ProjectCredits.self, forKey: .credits) ?? ProjectCredits()
+        tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []
+        credits = try values.decodeIfPresent(ProjectCredits.self, forKey: .credits) ?? ProjectCredits()
     }
 }
 

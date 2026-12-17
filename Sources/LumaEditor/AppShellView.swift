@@ -148,8 +148,8 @@ struct AppShellView: View {
                 }
                 .id(selectedPage)
                 .transition((reduceMotion || systemReduceMotion) ? .identity : .asymmetric(
-                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                    removal: .move(edge: .leading).combined(with: .opacity)
+                    insertion: .move(edge: pageTransitionEdge).combined(with: .opacity),
+                    removal: .move(edge: pageTransitionEdge == .trailing ? .leading : .trailing).combined(with: .opacity)
                 ))
                 .animation(
                     (reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.22),
@@ -171,6 +171,7 @@ struct AppShellView: View {
     private func projectDock(isLandscape: Bool) -> LumaDock {
         LumaDock(
             selectedPage: $selectedPage,
+            onNavigate: navigate,
             onCreate: { isComposerPresented = true },
             selectedCount: selectedProjectIDs.count,
             isSelecting: isProjectMultiSelect,
@@ -350,6 +351,7 @@ private struct LumaDock: View {
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    let onNavigate: (LumaPage) -> Void
     let onCreate: () -> Void
     let selectedCount: Int
     let isSelecting: Bool
@@ -444,9 +446,7 @@ private struct LumaDock: View {
 
     private func item(_ title: String, icon: String, page: LumaPage) -> some View {
         Button {
-            withAnimation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.22)) {
-                selectedPage = page
-            }
+            onNavigate(page)
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon)

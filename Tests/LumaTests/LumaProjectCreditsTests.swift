@@ -42,8 +42,10 @@ final class LumaProjectCreditsTests: XCTestCase {
 
     @MainActor
     func testDuplicateRetainsCreatorCredits() {
-        let defaults = UserDefaults(suiteName: "LumaProjectCreditsTests")!
-        defaults.removePersistentDomain(forName: "LumaProjectCreditsTests")
+        let defaults = UserDefaults.standard
+        let storageKey = "luma.projects.v2"
+        let previousValue = defaults.data(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
         let store = ProjectStore()
         let credits = ProjectCredits(watermarkEnabled: true, creatorName: "Creator", socialLink: "https://social.example")
         let original = store.create(name: "Original", aspectRatio: "16:9", resolution: "1080p", frameRate: 30, credits: credits)
@@ -51,6 +53,10 @@ final class LumaProjectCreditsTests: XCTestCase {
         let duplicate = store.duplicate(original)
 
         XCTAssertEqual(duplicate.credits, credits)
-        defaults.removePersistentDomain(forName: "LumaProjectCreditsTests")
+        if let previousValue {
+            defaults.set(previousValue, forKey: storageKey)
+        } else {
+            defaults.removeObject(forKey: storageKey)
+        }
     }
 }
