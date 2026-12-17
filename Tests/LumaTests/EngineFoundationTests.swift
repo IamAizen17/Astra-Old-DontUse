@@ -134,7 +134,7 @@ final class EngineFoundationTests: XCTestCase {
         try engine.perform(.duplicateLayer(compositionID: compositionID, layerID: layerID))
         members = engine.document.compositions[0].tracks[0].layerIDs
         XCTAssertEqual(members.count, 3)
-        let duplicateID = members[1]
+        let duplicateID = try XCTUnwrap(members.last)
         try engine.perform(.removeLayer(compositionID: compositionID, layerID: duplicateID))
         XCTAssertEqual(engine.document.compositions[0].tracks[0].layerIDs.count, 2)
         XCTAssertTrue(engine.document.compositions[0].layers.contains(where: { $0.id == splitCopyID }))
