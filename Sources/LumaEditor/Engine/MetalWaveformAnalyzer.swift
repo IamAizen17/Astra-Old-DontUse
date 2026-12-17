@@ -46,7 +46,7 @@ public final class MetalWaveformAnalyzer {
         totalFrameCount: Int,
         globalStartFrame: Int,
         bucketCount: Int
-    ) throws -> (sums: [Float], counts: [UInt32]) {
+    ) throws -> (sums: [Float], counts: [UInt64]) {
         guard frameCount > 0, channelCount > 0, bucketCount > 0,
               totalFrameCount > 0, globalStartFrame >= 0,
               totalFrameCount <= Int(UInt32.max),
@@ -59,7 +59,7 @@ public final class MetalWaveformAnalyzer {
 
         let sampleBytes = samples.count * MemoryLayout<Float>.stride
         let outputBytes = bucketCount * MemoryLayout<Float>.stride
-        let countBytes = bucketCount * MemoryLayout<UInt32>.stride
+        let countBytes = bucketCount * MemoryLayout<UInt64>.stride
         guard let inputBuffer = device.makeBuffer(bytes: samples, length: sampleBytes, options: .storageModeShared),
               let sumBuffer = device.makeBuffer(length: outputBytes, options: .storageModeShared),
               let countBuffer = device.makeBuffer(length: countBytes, options: .storageModeShared) else {
@@ -97,7 +97,7 @@ public final class MetalWaveformAnalyzer {
         guard commandBuffer.status == .completed else { throw MetalWaveformError.commandExecutionFailed }
 
         let sums = sumBuffer.contents().bindMemory(to: Float.self, capacity: bucketCount)
-        let counts = countBuffer.contents().bindMemory(to: UInt32.self, capacity: bucketCount)
+        let counts = countBuffer.contents().bindMemory(to: UInt64.self, capacity: bucketCount)
         return (
             Array(UnsafeBufferPointer(start: sums, count: bucketCount)),
             Array(UnsafeBufferPointer(start: counts, count: bucketCount))
@@ -156,7 +156,7 @@ public enum AudioWaveformAnalyzer {
             )
             for index in 0..<outputCount {
                 accumulatedSums[index] += Double(partial.sums[index])
-                accumulatedCounts[index] += UInt64(partial.counts[index])
+                accumulatedCounts[index] += partial.counts[index]
             }
             globalOffset += framesRead
         }

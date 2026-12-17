@@ -51,7 +51,7 @@ struct LumaWaveformParameters {
 kernel void luma_waveform(
     const device float *samples [[buffer(0)]],
     device float *sumSquares [[buffer(1)]],
-    device uint *sampleCounts [[buffer(2)]],
+    device ulong *sampleCounts [[buffer(2)]],
     constant LumaWaveformParameters &parameters [[buffer(3)]],
     uint bucket [[thread_position_in_grid]]
 ) {
@@ -69,7 +69,7 @@ kernel void luma_waveform(
     }
 
     float sum = 0.0;
-    for (uint frame = startFrame; frame < endFrame; ++frame) {
+    for (ulong frame = startFrame; frame < endFrame; ++frame) {
         const uint localFrame = uint(frame - chunkStart);
         for (uint channel = 0; channel < parameters.channelCount; ++channel) {
             const float sample = samples[localFrame * parameters.channelCount + channel];
@@ -77,5 +77,5 @@ kernel void luma_waveform(
         }
     }
     sumSquares[bucket] = sum;
-    sampleCounts[bucket] = (endFrame - startFrame) * parameters.channelCount;
+    sampleCounts[bucket] = (endFrame - startFrame) * ulong(parameters.channelCount);
 }
