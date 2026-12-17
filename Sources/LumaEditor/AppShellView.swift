@@ -223,9 +223,7 @@ struct AppShellView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
             HStack {
-                Image(systemName: "circle.hexagongrid.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(EditorPalette.accent)
+                LumaBrandMark(size: 28)
                     .accessibilityHidden(true)
                 Spacer()
                 if selectedPage == .projects {
