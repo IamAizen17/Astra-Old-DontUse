@@ -23,7 +23,8 @@ struct LumaProject: Identifiable, Codable, Equatable {
         self.tags = tags
     }
 
-    var estimatedSize: String { "0 KB" }\n
+    var estimatedSize: String { "0 KB" }
+
     private enum CodingKeys: String, CodingKey {
         case id, name, aspectRatio, resolution, frameRate, updatedAt, isPinned, isFavourite, tags
     }
