@@ -12,6 +12,7 @@ struct EditorWorkspaceView: View {
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
     @State private var pinchStartZoom: CGFloat?
+    @State private var pinchStartZoom: CGFloat?
     @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []
@@ -469,7 +470,7 @@ struct EditorWorkspaceView: View {
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     ForEach(0..<9, id: \.self) { index in
-                        let frame = Int64(max(0, timelineOriginFrame + Double(index) * 150))
+                        let frame = Int64(max(0, timelineOriginFrame + Double(index) * (Double(geometry.size.width) / Double(timelineZoom) / 8)))
                         VStack(spacing: 2) {
                             Rectangle()
                                 .fill(index == 4 ? EditorPalette.accent : (index.isMultiple(of: 2) ? Color.white.opacity(0.65) : EditorPalette.muted))
@@ -495,7 +496,14 @@ struct EditorWorkspaceView: View {
                 session.playheadFrame = frame
             })
             .simultaneousGesture(MagnificationGesture().onChanged { scale in
-                timelineZoom = min(max(timelineZoom * scale, 0.04), 8)
+                if pinchStartZoom == nil { pinchStartZoom = timelineZoom }
+                let initialZoom = pinchStartZoom ?? timelineZoom
+                let centerFrame = timelineOriginFrame + (Double(geometry.size.width) / 2) / Double(initialZoom)
+                let nextZoom = min(max(initialZoom * scale, 0.04), 8)
+                timelineOriginFrame = max(0, centerFrame - (Double(geometry.size.width) / 2) / Double(nextZoom))
+                timelineZoom = nextZoom
+            }.onEnded { _ in
+                pinchStartZoom = nil
             })
         }
         .frame(height: 28)
