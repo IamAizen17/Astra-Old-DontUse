@@ -271,7 +271,7 @@ struct EditorWorkspaceView: View {
                             Text(selected.name).foregroundStyle(.white)
                         }
                     }
-                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY), anchor: UnitPoint(x: selected.properties.anchorPointX, y: selected.properties.anchorPointY))
+                    .scaleEffect(x: CGFloat(selected.properties.scaleX), y: CGFloat(selected.properties.scaleY), anchor: UnitPoint(x: CGFloat(selected.properties.anchorPointX), y: CGFloat(selected.properties.anchorPointY)))
                     .rotationEffect(.degrees(selected.properties.rotationDegrees), anchor: UnitPoint(x: selected.properties.anchorPointX, y: selected.properties.anchorPointY))
                     .position(
                         x: proxy.size.width / 2 + CGFloat(selected.properties.positionX),
