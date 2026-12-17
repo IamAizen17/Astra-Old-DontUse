@@ -11,6 +11,11 @@ private final class MetalTextureBox: NSObject {
 
 @MainActor
 public final class EditorPreviewRenderer: ObservableObject {
+    private struct RenderRequest {
+        let project: LumaProjectModel
+        let assetURLs: [UUID: URL]
+        let frame: Int64
+    }
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
     @Published public private(set) var errorMessage: String?
     @Published public private(set) var waveforms: [UUID: [Float]] = [:]
@@ -19,6 +24,8 @@ public final class EditorPreviewRenderer: ObservableObject {
     private let textureCache = NSCache<NSString, MetalTextureBox>()
     private var updateTask: Task<Void, Never>?
     private var generation = UUID()
+    private var isRendering = false
+    private var pendingRequest: RenderRequest?
     private var waveformAttemptedIDs = Set<UUID>()
 
     public init() {
@@ -31,16 +38,22 @@ public final class EditorPreviewRenderer: ObservableObject {
         assetURLs: [UUID: URL],
         frame: Int64
     ) {
-        updateTask?.cancel()
-        let token = UUID()
-        generation = token
+        let request = RenderRequest(project: project, assetURLs: assetURLs, frame: frame)
+        guard !isRendering else {
+            pendingRequest = request
+            return
+        }
+        startRendering(request)
+    }
+
+    private func startRendering(_ request: RenderRequest) {
         guard let renderer = metalRenderer,
-              let composition = project.compositions.first(where: { $0.id == project.defaultCompositionID }) ?? project.compositions.first else {
+              let composition = request.project.compositions.first(where: { $0.id == request.project.defaultCompositionID }) ?? request.project.compositions.first else {
             errorMessage = "Metal preview is unavailable on this device."
             return
         }
         let settings = composition.settings
-        loadAudioWaveforms(for: composition, assetURLs: assetURLs)
+        loadAudioWaveforms(for: composition, assetURLs: request.assetURLs)
         renderer.setCompositionSize(CGSize(width: CGFloat(settings.width), height: CGFloat(settings.height)))
         renderer.setBackgroundColor(settings.background)
         do {
@@ -51,18 +64,22 @@ public final class EditorPreviewRenderer: ObservableObject {
             return
         }
 
+        isRendering = true
+        let token = UUID()
+        generation = token
         errorMessage = nil
         updateTask = Task { [weak self] in
             guard let self else { return }
+            defer { self.finishRendering(token: token) }
             var renderLayers: [MetalRenderLayer] = []
             var firstLayerError: String?
             for layer in composition.orderedLayers where layer.isVisible &&
-                frame >= layer.startFrame && frame < layer.endFrame && layer.type != .audio {
+                request.frame >= layer.startFrame && request.frame < layer.endFrame && layer.type != .audio {
                 guard !Task.isCancelled, self.generation == token else { return }
                 do {
                     switch layer.type {
                     case .image:
-                        guard let assetID = layer.assetID, let url = assetURLs[assetID] else { continue }
+                        guard let assetID = layer.assetID, let url = request.assetURLs[assetID] else { continue }
                         let key = "image:\(assetID.uuidString)" as NSString
                         let texture: MTLTexture
                         if let cached = self.textureCache.object(forKey: key) {
@@ -81,8 +98,8 @@ public final class EditorPreviewRenderer: ObservableObject {
                             size: Self.fittedSize(texture: texture, composition: settings)
                         ))
                     case .video:
-                        guard let assetID = layer.assetID, let url = assetURLs[assetID] else { continue }
-                        let sourceFrame = layer.sourceInFrame + (frame - layer.startFrame)
+                        guard let assetID = layer.assetID, let url = request.assetURLs[assetID] else { continue }
+                        let sourceFrame = layer.sourceInFrame + (request.frame - layer.startFrame)
                         let rate = settings.frameRate
                         let scaledFrame = sourceFrame.multipliedReportingOverflow(by: Int64(rate.denominator))
                         guard !scaledFrame.overflow else { continue }
@@ -90,7 +107,11 @@ public final class EditorPreviewRenderer: ObservableObject {
                         let pixelBuffer = try await self.decoder.decodeFrame(from: url, at: time)
                         guard !Task.isCancelled, self.generation == token else { return }
                         let pixelTexture = try renderer.texture(from: pixelBuffer)
-                        renderLayers.append(MetalRenderLayer(layer: layer, pixelBufferTexture: pixelTexture, size: Self.fittedSize(texture: pixelTexture.texture, composition: settings)))
+                        renderLayers.append(MetalRenderLayer(
+                            layer: layer,
+                            pixelBufferTexture: pixelTexture,
+                            size: Self.fittedSize(texture: pixelTexture.texture, composition: settings)
+                        ))
                     case .shape:
                         let content = layer.content?.shape ?? ShapeLayerContent()
                         let key = "shape:\(layer.id.uuidString):\(Self.signature(content))" as NSString
@@ -132,6 +153,16 @@ public final class EditorPreviewRenderer: ObservableObject {
         }
     }
 
+    private func finishRendering(token: UUID) {
+        guard generation == token else { return }
+        isRendering = false
+        updateTask = nil
+        if let next = pendingRequest {
+            pendingRequest = nil
+            startRendering(next)
+        }
+    }
+
     private func loadAudioWaveforms(for composition: Composition, assetURLs: [UUID: URL]) {
         for layer in composition.layers where layer.type == .audio {
             guard waveforms[layer.id] == nil,
@@ -169,6 +200,8 @@ public final class EditorPreviewRenderer: ObservableObject {
         generation = UUID()
         updateTask?.cancel()
         updateTask = nil
+        isRendering = false
+        pendingRequest = nil
     }
 
     private static func fittedSize(texture: MTLTexture, composition: CompositionSettings) -> CGSize {
