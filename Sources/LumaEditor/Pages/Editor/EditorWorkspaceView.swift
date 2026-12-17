@@ -86,6 +86,16 @@ struct EditorWorkspaceView: View {
         self.onRename = onRename
     }
 
+    private static func resolutionLabel(for height: Int) -> String {
+        switch height {
+        case 0..<600: return "480p"
+        case 600..<900: return "720p"
+        case 900..<1300: return "1080p"
+        case 1300..<1900: return "2K"
+        default: return "4K"
+        }
+    }
+
     private var timecode: String {
         let totalSeconds = currentFrame / frameRate
         let hours = totalSeconds / 3600
@@ -195,8 +205,10 @@ struct EditorWorkspaceView: View {
             if let settings = session.composition?.settings {
                 frameRate = Int(settings.frameRate.framesPerSecond.rounded())
                 aspectRatio = "\(settings.width):\(settings.height)"
+                resolution = Self.resolutionLabel(for: settings.height)
                 customWidthText = String(settings.width)
                 customHeightText = String(settings.height)
+                onCompositionChange(aspectRatio, resolution, frameRate)
             }
             refreshPreview()
             isRecoveryPromptPresented = session.recoveryCandidate != nil
@@ -206,7 +218,8 @@ struct EditorWorkspaceView: View {
             playbackTask?.cancel()
             previewRenderer.pauseAudio()
             previewRenderer.cancel()
-            try? session.flush()
+            let session = session
+            Task { @MainActor in try? await session.flush() }
         }
         .onChange(of: currentFrame) { _ in
             refreshPreview()
@@ -220,14 +233,22 @@ struct EditorWorkspaceView: View {
                 do {
                     try session.recoverChanges()
                     projectName = session.document.name
+                    if let settings = session.composition?.settings {
+                        aspectRatio = "\(settings.width):\(settings.height)"
+                        resolution = Self.resolutionLabel(for: settings.height)
+                        frameRate = Int(settings.frameRate.framesPerSecond.rounded())
+                        onCompositionChange(aspectRatio, resolution, frameRate)
+                    }
                     refreshPreview()
                 } catch {
                     saveError = error.localizedDescription
                 }
             }
             Button("Start Fresh", role: .destructive) {
-                do { try session.discardRecovery() }
-                catch { saveError = error.localizedDescription }
+                Task { @MainActor in
+                    do { try await session.discardRecovery() }
+                    catch { saveError = error.localizedDescription }
+                }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -298,24 +319,28 @@ struct EditorWorkspaceView: View {
 
     private var saveButton: some View {
         Button {
-            do {
-                commitProjectName()
-                _ = try session.saveProject()
-            } catch {
-                saveError = error.localizedDescription
+            commitProjectName()
+            Task { @MainActor in
+                do { _ = try await session.saveProject() }
+                catch { saveError = error.localizedDescription }
             }
         } label: {
             VStack(spacing: 1) {
-                Image(systemName: session.isDirty ? "square.and.arrow.down" : "checkmark.circle.fill")
-                    .font(.headline.weight(.medium))
-                    .foregroundStyle(session.isDirty ? EditorPalette.foreground : EditorPalette.accent)
-                Text(session.isDirty ? "Save" : "Saved")
+                if session.isSaving {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: session.isDirty ? "square.and.arrow.down" : "checkmark.circle.fill")
+                        .font(.headline.weight(.medium))
+                        .foregroundStyle(session.isDirty ? EditorPalette.foreground : EditorPalette.accent)
+                }
+                Text(session.isSaving ? "Saving" : (session.isDirty ? "Save" : "Saved"))
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(EditorPalette.muted)
             }
             .frame(minWidth: 42, minHeight: 44)
         }
-        .accessibilityLabel(session.isDirty ? "Save project" : "Project saved")
+        .disabled(session.isSaving)
+        .accessibilityLabel(session.isSaving ? "Saving project" : (session.isDirty ? "Save project" : "Project saved"))
     }
 
     @ViewBuilder

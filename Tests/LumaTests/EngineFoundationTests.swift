@@ -75,7 +75,7 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(layer.type, .image)
         XCTAssertNotNil(layer.assetID)
         XCTAssertEqual(session.document.assets.count, 1)
-        try session.flush()
+        try await session.flush()
         let recovered = try XCTUnwrap(LumaProjectPackageStore().recoverableProjects().first(where: { $0.id == id }))
         XCTAssertEqual(recovered.assets.count, 1)
         XCTAssertEqual(recovered.compositions.first?.layers.first?.assetID, layer.assetID)
@@ -473,7 +473,7 @@ final class EngineFoundationTests: XCTestCase {
             projectID: id, name: "Saved Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
         )
         let layerID = try session.addLayer(type: .text, name: "Saved Title")
-        let savedURL = try session.saveProject()
+        let savedURL = try await session.saveProject()
         defer {
             try? FileManager.default.removeItem(at: savedURL)
             try? LumaProjectPackageStore().deleteAutosave(for: id)
@@ -498,7 +498,7 @@ final class EngineFoundationTests: XCTestCase {
             projectID: id, name: "Recovery Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
         )
         _ = try first.addLayer(type: .shape, name: "Recovered Shape")
-        try first.flush()
+        try await first.flush()
         defer { try? LumaProjectPackageStore().deleteAutosave(for: id) }
 
         let reopened = EditorSession(
@@ -506,7 +506,7 @@ final class EngineFoundationTests: XCTestCase {
         )
         XCTAssertNotNil(reopened.recoveryCandidate)
         XCTAssertTrue(reopened.layers.isEmpty)
-        try reopened.discardRecovery()
+        try await reopened.discardRecovery()
         XCTAssertNil(reopened.recoveryCandidate)
         XCTAssertTrue(reopened.layers.isEmpty)
         XCTAssertFalse(try LumaProjectPackageStore().recoverableProjects().contains(where: { $0.id == id }))

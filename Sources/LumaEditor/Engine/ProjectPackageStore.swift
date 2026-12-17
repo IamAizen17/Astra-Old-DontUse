@@ -298,8 +298,10 @@ public final class ProjectAutosaveController {
         lock.unlock()
     }
 
-    public func cancelPendingAndWait() {
+    public func cancelPendingAndWait() async {
         cancelPending()
-        queue.sync {}
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async { continuation.resume() }
+        }
     }
 }

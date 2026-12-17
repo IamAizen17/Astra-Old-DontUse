@@ -10,7 +10,7 @@ final class EditorSession: ObservableObject {
     @Published var playheadFrame: Int64 = 0
     @Published private(set) var recoveryCandidate: LumaProjectModel?
     @Published private(set) var isDirty = true
-    @Published private(set) var savedPackageURL: URL?
+    @Published private(set) var savedPackageURL: URL?\n    @Published private(set) var isSaving = false
 
     private let packageStore: LumaProjectPackageStore
     private let autosave: ProjectAutosaveController
@@ -256,9 +256,9 @@ final class EditorSession: ObservableObject {
         synchronizeDocument()
     }
 
-    func flush() throws {
+    func flush() async throws {
         guard recoveryCandidate == nil, hasChangesSinceOpen else { return }
-        try autosave.flush(document, mediaFiles: resolvedAssetURLs())
+        try await autosave.flush(document, mediaFiles: resolvedAssetURLs())
     }
 
     func recoverChanges() throws {
@@ -273,7 +273,7 @@ final class EditorSession: ObservableObject {
         synchronizeDocument()
     }
 
-    func discardRecovery() throws {
+    func discardRecovery() async throws {
         guard recoveryCandidate != nil else { return }
         let hadLocalChanges = hasChangesSinceOpen
         autosave.cancelPendingAndWait()
@@ -285,7 +285,7 @@ final class EditorSession: ObservableObject {
     }
 
     @discardableResult
-    func saveProject(copy: Bool = false) throws -> URL {
+    func saveProject(copy: Bool = false) async throws -> URL {
         guard recoveryCandidate == nil else { throw EditingError.invalidValue }
         let documents = try FileManager.default.url(
             for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
@@ -300,7 +300,17 @@ final class EditorSession: ObservableObject {
                 destination = folder.appendingPathComponent("\(baseName)-\(UUID().uuidString.prefix(8))").appendingPathExtension("lumapjf")
             }
         }
-        let saved = try packageStore.save(document, mediaFiles: resolvedAssetURLs(), to: destination)
+        isSaving = true
+        defer { isSaving = false }
+        await autosave.cancelPendingAndWait()
+        let projectSnapshot = document
+        let assetURLs = resolvedAssetURLs()
+        let projectID = document.id
+        let saved = try await Task.detached(priority: .userInitiated) {
+            let saved = try packageStore.save(projectSnapshot, mediaFiles: assetURLs, to: destination)
+            try packageStore.deleteAutosave(for: projectID)
+            return saved
+        }.value
         document = saved
         commands = try EditingCommandEngine(document: saved)
         mediaFiles = Dictionary(uniqueKeysWithValues: saved.assets.map {
@@ -309,8 +319,6 @@ final class EditorSession: ObservableObject {
         savedPackageURL = destination
         isDirty = false
         hasChangesSinceOpen = false
-        autosave.cancelPendingAndWait()
-        try packageStore.deleteAutosave(for: document.id)
         return destination
     }
 
