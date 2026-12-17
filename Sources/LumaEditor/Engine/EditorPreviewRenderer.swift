@@ -19,7 +19,7 @@ public final class EditorPreviewRenderer: ObservableObject {
     private let textureCache = NSCache<NSString, MetalTextureBox>()
     private var updateTask: Task<Void, Never>?
     private var generation = UUID()
-    private var waveformLoadingIDs = Set<UUID>()
+    private var waveformAttemptedIDs = Set<UUID>()
 
     public init() {
         textureCache.totalCostLimit = 96 * 1_024 * 1_024
@@ -41,7 +41,7 @@ public final class EditorPreviewRenderer: ObservableObject {
         }
         let settings = composition.settings
         loadAudioWaveforms(for: composition, assetURLs: assetURLs)
-        renderer.setCompositionSize(CGSize(width: settings.width, height: settings.height))
+        renderer.setCompositionSize(CGSize(width: CGFloat(settings.width), height: CGFloat(settings.height)))
         renderer.setBackgroundColor(settings.background)
         do {
             try renderer.validate(settings)
@@ -88,7 +88,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                         let pixelBuffer = try await self.decoder.decodeFrame(from: url, at: time)
                         guard !Task.isCancelled, self.generation == token else { return }
                         let pixelTexture = try renderer.texture(from: pixelBuffer)
-                        renderLayers.append(MetalRenderLayer(layer: layer, pixelBufferTexture: pixelTexture))
+                        renderLayers.append(MetalRenderLayer(layer: layer, pixelBufferTexture: pixelTexture, size: Self.fittedSize(texture: pixelTexture.texture, composition: settings)))
                     case .shape:
                         let content = layer.content?.shape ?? ShapeLayerContent()
                         let key = "shape:\(layer.id.uuidString):\(Self.signature(content))" as NSString
@@ -101,7 +101,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                             texture = try renderer.loadTexture(from: cgImage)
                             self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
                         }
-                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 420, height: 280)))
+                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 420, height: 420)))
                     case .text:
                         let content = layer.content?.text ?? TextLayerContent(text: layer.name)
                         let key = "text:\(layer.id.uuidString):\(Self.signature(content))" as NSString
@@ -114,7 +114,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                             texture = try renderer.loadTexture(from: cgImage)
                             self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
                         }
-                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 900, height: 360)))
+                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 900, height: 450)))
                     default:
                         continue
                     }
@@ -131,15 +131,14 @@ public final class EditorPreviewRenderer: ObservableObject {
     private func loadAudioWaveforms(for composition: Composition, assetURLs: [UUID: URL]) {
         for layer in composition.layers where layer.type == .audio {
             guard waveforms[layer.id] == nil,
-                  !waveformLoadingIDs.contains(layer.id),
+                  !waveformAttemptedIDs.contains(layer.id),
                   let assetID = layer.assetID,
                   let url = assetURLs[assetID] else { continue }
-            waveformLoadingIDs.insert(layer.id)
+            waveformAttemptedIDs.insert(layer.id)
             Task.detached(priority: .utility) { [weak self] in
                 let result = try? AudioWaveformAnalyzer.envelope(from: url)
                 await MainActor.run {
                     guard let self else { return }
-                    self.waveformLoadingIDs.remove(layer.id)
                     if let result { self.waveforms[layer.id] = result }
                 }
             }

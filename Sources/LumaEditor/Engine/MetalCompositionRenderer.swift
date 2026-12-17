@@ -31,14 +31,14 @@ public struct MetalRenderLayer {
     public init(layer: TimelineLayer, texture: MTLTexture, size: CGSize? = nil) {
         self.layer = layer
         self.texture = texture
-        self.size = size ?? CGSize(width: texture.width, height: texture.height)
+        self.size = size ?? CGSize(width: CGFloat(texture.width), height: CGFloat(texture.height))
         pixelBufferBacking = nil
     }
 
-    public init(layer: TimelineLayer, pixelBufferTexture: MetalPixelBufferTexture) {
+    public init(layer: TimelineLayer, pixelBufferTexture: MetalPixelBufferTexture, size: CGSize? = nil) {
         self.layer = layer
         texture = pixelBufferTexture.texture
-        size = CGSize(width: texture.width, height: texture.height)
+        self.size = size ?? CGSize(width: CGFloat(texture.width), height: CGFloat(texture.height))
         pixelBufferBacking = pixelBufferTexture
     }
 }
@@ -60,6 +60,7 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
     private var layers: [MetalRenderLayer] = []
     private var compositionSize = CGSize(width: 1080, height: 1920)
     private var backgroundColor = RGBAColor.black
+    private weak var previewView: MTKView?
 
     public init(device: MTLDevice? = MTLCreateSystemDefaultDevice()) throws {
         guard let device else { throw MetalRendererError.deviceUnavailable }
@@ -107,13 +108,16 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         let background = backgroundColor
         lock.unlock()
         view.clearColor = MTLClearColor(red: background.red, green: background.green, blue: background.blue, alpha: background.alpha)
+        previewView = view
         return view
     }
 
     public func setBackgroundColor(_ color: RGBAColor) {
         lock.lock()
         backgroundColor = color
+        let view = previewView
         lock.unlock()
+        view?.clearColor = MTLClearColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
     }
 
     public func setCompositionSize(_ size: CGSize) {
@@ -146,9 +150,8 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
     }
 
     public func setBackgroundColor(_ color: RGBAColor, in view: MTKView) {
-        view.clearColor = MTLClearColor(
-            red: color.red, green: color.green, blue: color.blue, alpha: color.alpha
-        )
+        setBackgroundColor(color)
+        view.clearColor = MTLClearColor(red: color.red, green: color.green, blue: color.blue, alpha: color.alpha)
     }
 
     public func validate(_ settings: CompositionSettings) throws {

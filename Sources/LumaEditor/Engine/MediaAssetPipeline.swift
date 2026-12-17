@@ -237,8 +237,17 @@ public final class AudioTimelinePlayback {
 
     private func synchronize(project: LumaProjectModel, assetURLs: [UUID: URL], frame: Int64) {
         guard let composition = project.compositions.first(where: { $0.id == project.defaultCompositionID }) ?? project.compositions.first else { return }
-        let activeLayers = composition.layers.filter {
-            $0.type == .audio && $0.isVisible && !$0.isMuted && frame >= $0.startFrame && frame < $0.endFrame
+        let audioLayers = composition.layers.filter { $0.type == .audio }
+        let soloIDs = Set(audioLayers.filter(\.isSolo).map(\.id))
+        let hasSolo = !soloIDs.isEmpty
+        let activeLayers = audioLayers.filter {
+            $0.isVisible && !$0.isMuted && (!hasSolo || soloIDs.contains($0.id)) &&
+            frame >= $0.startFrame && frame < $0.endFrame
+        }
+        let validIDs = Set(audioLayers.map(\.id))
+        for id in players.keys where !validIDs.contains(id) {
+            players[id]?.pause()
+            players.removeValue(forKey: id)
         }
         let nextIDs = Set(activeLayers.map(\.id))
         for id in activeLayerIDs.subtracting(nextIDs) {

@@ -1,6 +1,16 @@
 import SwiftUI
 import UIKit
 
+private enum TimelineInteraction: Equatable {
+    case idle
+    case scrubbing
+    case panning
+    case zooming
+    case moving(UUID)
+    case trimmingStart(UUID)
+    case trimmingEnd(UUID)
+}
+
 struct EditorWorkspaceView: View {
     @State private var projectName: String
     @State private var isPlaying = false

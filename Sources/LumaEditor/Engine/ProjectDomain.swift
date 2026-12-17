@@ -349,7 +349,7 @@ public enum ProjectValidator {
             guard settings.frameRate.numerator > 0, settings.frameRate.denominator > 0, settings.frameRate.framesPerSecond.isFinite, settings.frameRate.framesPerSecond <= 240 else { throw ProjectValidationError.invalidFrameRate }
             let color = settings.background
             guard [color.red, color.green, color.blue, color.alpha].allSatisfy({ $0.isFinite && (0...1).contains($0) }) else { throw ProjectValidationError.invalidResolution }
-            guard settings.durationFrames > 0 else { throw ProjectValidationError.invalidDuration }
+            guard (1...20_736_000).contains(settings.durationFrames) else { throw ProjectValidationError.invalidDuration }
             guard Set(composition.layers.map(\.id)).count == composition.layers.count else { throw ProjectValidationError.duplicateLayerID }
             let layerIDs = Set(composition.layers.map(\.id))
             guard Set(composition.tracks.map(\.id)).count == composition.tracks.count,
@@ -401,7 +401,15 @@ public enum ProjectValidator {
                 let propertyValues = [layer.properties.opacity, layer.properties.positionX, layer.properties.positionY,
                                       layer.properties.scaleX, layer.properties.scaleY, layer.properties.rotationDegrees,
                                       layer.properties.anchorPointX, layer.properties.anchorPointY]
-                guard propertyValues.allSatisfy({ $0.isFinite }), (0...1).contains(layer.properties.opacity) else {
+                guard propertyValues.allSatisfy({ $0.isFinite }),
+                      (0...1).contains(layer.properties.opacity),
+                      abs(layer.properties.positionX) <= 10_000_000,
+                      abs(layer.properties.positionY) <= 10_000_000,
+                      abs(layer.properties.scaleX) <= 1_000,
+                      abs(layer.properties.scaleY) <= 1_000,
+                      abs(layer.properties.rotationDegrees) <= 1_000_000,
+                      (-10...10).contains(layer.properties.anchorPointX),
+                      (-10...10).contains(layer.properties.anchorPointY) else {
                     throw ProjectValidationError.invalidLayerTiming(layer.id)
                 }
                 if let parentID = layer.parentLayerID, !layerIDs.contains(parentID) {
