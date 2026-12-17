@@ -2,7 +2,7 @@ name: Build Luma IPA
 
 on:
   push:
-    branches: ["main"]
+    branches: [main, luma/pre-editor-patches]
   workflow_dispatch:
     inputs:
       artifact_retention:
@@ -21,37 +21,50 @@ permissions:
 
 concurrency:
   group: luma-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-ipa:
-    name: Archive and package iOS IPA
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build-ipa]')
+    name: Archive and package unsigned iOS IPA
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - name: Select Xcode
         run: |
+          set -euo pipefail
           sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
           xcodebuild -showsdks
-
       - name: Install XcodeGen
         run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Verify generated scheme
+      - name: Normalize app icon for the asset catalog
         run: |
+          set -euo pipefail
+          ICON="Sources/LumaEditor/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          test -s "$ICON"
+          sips -z 1024 1024 "$ICON" --out "$RUNNER_TEMP/Luma-AppIcon-1024.png"
+          cp "$RUNNER_TEMP/Luma-AppIcon-1024.png" "$ICON"
+          sips -g pixelWidth -g pixelHeight "$ICON"
+          sips -g pixelWidth -g pixelHeight "$ICON" | awk '/pixelWidth/ {w=$2} /pixelHeight/ {h=$2} END {exit !(w==1024 && h==1024)}'
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          test -d Luma.xcodeproj
+      - name: Verify generated scheme and dependencies
+        run: |
+          set -euo pipefail
           xcodebuild -list -project Luma.xcodeproj
           xcodebuild -resolvePackageDependencies -project Luma.xcodeproj -scheme Luma
-
       - name: Archive unsigned iOS app
         run: |
           set -euo pipefail
+          mkdir -p build
           xcodebuild archive \
             -project Luma.xcodeproj \
             -scheme Luma \
@@ -62,37 +75,37 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            SKIP_INSTALL=NO
-
+            SKIP_INSTALL=NO \
+            | tee build/archive.log
       - name: Package and validate IPA
         run: |
           set -euo pipefail
-          APP="build/Luma.xcarchive/Products/Applications/Luma.app"
-          test -d "$APP"
+          APP="$(find build/Luma.xcarchive/Products/Applications -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP"
           test -f "$APP/Info.plist"
+          EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")"
+          test -x "$APP/$EXECUTABLE"
           mkdir -p artifacts/Payload
-          ditto "$APP" artifacts/Payload/Luma.app
-          (
-            cd artifacts
-            /usr/bin/zip -qry Luma-unsigned.ipa Payload
-            /usr/bin/unzip -t Luma-unsigned.ipa
-          )
+          ditto "$APP" "artifacts/Payload/$(basename "$APP")"
+          (cd artifacts && /usr/bin/zip -qry Luma-unsigned.ipa Payload && /usr/bin/unzip -t Luma-unsigned.ipa)
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist"
-
-      - name: Upload IPA artifact
+          shasum -a 256 artifacts/Luma-unsigned.ipa > artifacts/Luma-unsigned.sha256
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Luma-iOS-unsigned-IPA
-          path: artifacts/Luma-unsigned.ipa
+          name: Luma-iOS-unsigned-IPA-${{ github.run_number }}
+          path: |
+            artifacts/Luma-unsigned.ipa
+            artifacts/Luma-unsigned.sha256
           if-no-files-found: error
+          compression-level: 0
           retention-days: ${{ inputs.artifact_retention || 7 }}
-
-      - name: Upload Xcode archive for diagnostics
-        if: failure()
+      - name: Upload archive log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Luma-iOS-archive-diagnostics
-          path: build/Luma.xcarchive
+          name: Luma-iOS-archive-log-${{ github.run_number }}
+          path: build/archive.log
           if-no-files-found: ignore
           retention-days: 7

@@ -2,8 +2,9 @@ name: Luma iOS CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main, luma/pre-editor-patches]
   pull_request:
+    branches: [main, luma/pre-editor-patches]
   workflow_dispatch:
 
 permissions:
@@ -14,66 +15,82 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
-    name: Unit tests on iOS Simulator
+  validate:
+    name: Validate project and workflow configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate required files and XcodeGen specification
+        run: |
+          set -euo pipefail
+          test -s project.yml
+          test -s Sources/LumaEditor/LumaApp.swift
+          test -s Tests/LumaTests/EngineFoundationTests.swift
+          ruby -e 'require "yaml"; p=YAML.load_file("project.yml"); abort "missing app target" unless p.dig("targets","Luma","type")=="application"; abort "missing test target" unless p.dig("targets","LumaTests","type")=="bundle.unit-test"; puts "XcodeGen specification is valid"'
+      - name: Validate workflow YAML
+        run: |
+          ruby -e 'require "yaml"; Dir[".github/workflows/*.yml"].each { |f| YAML.load_file(f); puts "YAML valid: #{f}" }'
+
+  ios-simulator:
+    name: iOS Simulator build and tests
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          persist-credentials: false
       - name: Select Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
-
       - name: Install XcodeGen
         run: brew install xcodegen
-
-      - name: Initialize CoreSimulator and install iOS 18.5 runtime
+      - name: Normalize app icon for the asset catalog
         run: |
           set -euo pipefail
-          xcrun simctl list >/dev/null
-          if ! xcrun simctl list runtimes | grep -q "iOS 18.5"; then
-            xcodebuild -downloadPlatform iOS -buildVersion 18.5
-          fi
-          xcrun simctl list runtimes
-
+          ICON="Sources/LumaEditor/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          test -s "$ICON"
+          sips -z 1024 1024 "$ICON" --out "$RUNNER_TEMP/Luma-AppIcon-1024.png"
+          cp "$RUNNER_TEMP/Luma-AppIcon-1024.png" "$ICON"
+          sips -g pixelWidth -g pixelHeight "$ICON"
+          sips -g pixelWidth -g pixelHeight "$ICON" | awk '/pixelWidth/ {w=$2} /pixelHeight/ {h=$2} END {exit !(w==1024 && h==1024)}'
       - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Create and boot a known iPhone simulator
+        run: |
+          set -euo pipefail
+          xcodegen generate --spec project.yml
+          test -d Luma.xcodeproj
+          xcodebuild -list -project Luma.xcodeproj
+      - name: Select available iPhone simulator
         id: simulator
         run: |
           set -euo pipefail
-          RUNTIME_ID="$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.name == "iOS 18.5" and .isAvailable == true) | .identifier' | head -n 1)"
-          DEVICE_TYPE="$(xcrun simctl list devicetypes -j | jq -r '.devicetypes[] | select(.name == "iPhone 16" or .name == "iPhone 16 Pro" or .name == "iPhone 15") | .identifier' | head -n 1)"
-          if [ -z "$RUNTIME_ID" ] || [ -z "$DEVICE_TYPE" ]; then
-            echo "Could not resolve an available iOS 18.5 runtime and iPhone device type." >&2
-            xcrun simctl list runtimes
-            xcrun simctl list devicetypes
+          DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
+          if [ -z "$DEVICE_ID" ]; then
+            xcrun simctl list devices available
             exit 1
           fi
-          DEVICE_ID="$(xcrun simctl create "Luma CI iPhone" "$DEVICE_TYPE" "$RUNTIME_ID")"
           echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
-          xcrun simctl boot "$DEVICE_ID"
-          xcrun simctl bootstatus "$DEVICE_ID" -b
-
       - name: Run unit and integration tests
         run: |
-          set -o pipefail
+          set -euo pipefail
+          mkdir -p build
           xcodebuild test \
             -project Luma.xcodeproj \
             -scheme Luma \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Upload XCTest results
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild-test.log
+      - name: Upload XCTest results and build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Luma-iOS-Test-Results
-          path: build/TestResults.xcresult
+          name: Luma-iOS-Test-Results-${{ github.run_number }}
+          path: |
+            build/TestResults.xcresult
+            build/xcodebuild-test.log
           if-no-files-found: ignore
           retention-days: 7

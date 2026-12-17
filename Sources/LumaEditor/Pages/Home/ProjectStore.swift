@@ -41,7 +41,6 @@ struct LumaProject: Identifiable, Codable, Equatable {
         isFavourite = try values.decodeIfPresent(Bool.self, forKey: .isFavourite) ?? false
         tags = try values.decodeIfPresent([String].self, forKey: .tags) ?? []
     }
-
 }
 
 @MainActor
@@ -51,10 +50,10 @@ final class ProjectStore: ObservableObject {
 
     init() {
         if let data = UserDefaults.standard.data(forKey: storageKey),
-           let saved = try? JSONDecoder().decode([LumaProject].self, from: data) {
+           let saved = try? JSONDecoder.pretty.decode([LumaProject].self, from: data) {
             projects = saved
         } else if let data = UserDefaults.standard.data(forKey: "luma.projects.v1"),
-                  let old = try? JSONDecoder().decode([LumaProject].self, from: data) {
+                  let old = try? JSONDecoder.pretty.decode([LumaProject].self, from: data) {
             projects = old
             persist()
         }
@@ -142,7 +141,12 @@ extension JSONEncoder {
     static var pretty: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            var container = encoder.singleValueContainer()
+            try container.encode(formatter.string(from: date))
+        }
         return encoder
     }
 }
@@ -150,7 +154,23 @@ extension JSONEncoder {
 extension JSONDecoder {
     static var pretty: JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let value = try container.decode(String.self)
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = formatter.date(from: value) {
+                return date
+            }
+            formatter.formatOptions = [.withInternetDateTime]
+            if let date = formatter.date(from: value) {
+                return date
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Expected an ISO-8601 date with or without fractional seconds."
+            )
+        }
         return decoder
     }
 }
