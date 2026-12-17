@@ -117,7 +117,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                         guard !Task.isCancelled, self.generation == token else { return }
                         let pixelTexture = try renderer.texture(from: pixelBuffer)
                         renderLayers.append(MetalRenderLayer(
-                            layer: layer,
+                            layer: displayLayer,
                             pixelBufferTexture: pixelTexture,
                             size: Self.fittedSize(texture: pixelTexture.texture, composition: settings)
                         ))
