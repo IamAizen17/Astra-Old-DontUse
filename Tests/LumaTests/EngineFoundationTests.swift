@@ -205,7 +205,7 @@ final class EngineFoundationTests: XCTestCase {
     func testMetadataExportDocumentRoundTripsFileWrapperData() throws {
         let payload = Data("[{\"name\":\"Project\"}]".utf8)
         let document = LumaProjectsExportDocument(data: payload)
-        let wrapper = try document.fileWrapper(configuration: .init(contentType: .json))
+        let wrapper = try document.fileWrapper(configuration: .init(contentType: .json, existingFile: nil))
         XCTAssertEqual(wrapper.regularFileContents, payload)
         let reopened = try LumaProjectsExportDocument(configuration: .init(contentType: .json, file: wrapper))
         XCTAssertEqual(reopened.data, payload)
