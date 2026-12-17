@@ -24,6 +24,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources/LumaEditor
+    resources:
+      - path: Sources/LumaEditor/Resources/patches.json
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor
