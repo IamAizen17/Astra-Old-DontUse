@@ -24,6 +24,22 @@ targets:
     platform: iOS
     sources:
       - path: Sources/LumaEditor
+    info:
+      properties:
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.toxxictech.luma.project
+            UTTypeDescription: Luma Project Package
+            UTTypeConformsTo:
+              - com.apple.package
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - lumapjf
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Luma Project
+            LSItemContentTypes:
+              - com.toxxictech.luma.project
+            LSTypeIsPackage: true
+            CFBundleTypeRole: Editor
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor
