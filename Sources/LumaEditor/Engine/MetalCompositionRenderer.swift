@@ -12,13 +12,31 @@ public enum MetalRendererError: Error {
     case textureCreationFailed
 }
 
+public final class MetalPixelBufferTexture {
+    public let texture: MTLTexture
+    fileprivate let backing: CVMetalTexture
+
+    fileprivate init(texture: MTLTexture, backing: CVMetalTexture) {
+        self.texture = texture
+        self.backing = backing
+    }
+}
+
 public struct MetalRenderLayer {
     public let layer: TimelineLayer
     public let texture: MTLTexture
+    private let pixelBufferBacking: MetalPixelBufferTexture?
 
     public init(layer: TimelineLayer, texture: MTLTexture) {
         self.layer = layer
         self.texture = texture
+        pixelBufferBacking = nil
+    }
+
+    public init(layer: TimelineLayer, pixelBufferTexture: MetalPixelBufferTexture) {
+        self.layer = layer
+        texture = pixelBufferTexture.texture
+        pixelBufferBacking = pixelBufferTexture
     }
 }
 
@@ -106,7 +124,7 @@ public final class MetalCompositionRenderer: NSObject, MTKViewDelegate {
         ])
     }
 
-    public func texture(from pixelBuffer: CVPixelBuffer) throws -> MTLTexture {
+    public func texture(from pixelBuffer: CVPixelBuffer) throws -> MetalPixelBufferTexture {
         let width = CVPixelBufferGetWidth(pixelBuffer)
         let height = CVPixelBufferGetHeight(pixelBuffer)
         var cvTexture: CVMetalTexture?
