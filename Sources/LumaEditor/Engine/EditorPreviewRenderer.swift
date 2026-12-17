@@ -102,7 +102,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                             )
                         }
                         renderLayers.append(MetalRenderLayer(
-                            layer: layer,
+                            layer: displayLayer,
                             texture: texture,
                             size: Self.fittedSize(texture: texture, composition: settings)
                         ))
@@ -146,7 +146,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                             texture = try renderer.loadTexture(from: cgImage)
                             self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
                         }
-                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 900, height: 450)))
+                        renderLayers.append(MetalRenderLayer(layer: displayLayer, texture: texture, size: CGSize(width: 900, height: 450)))
                     default:
                         continue
                     }
