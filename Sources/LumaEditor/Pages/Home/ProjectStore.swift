@@ -1,51 +1,122 @@
 import SwiftUI
 
 struct LumaProject: Identifiable, Codable, Equatable {
-    let id: UUID
+    var id: UUID
     var name: String
     var aspectRatio: String
     var resolution: String
     var frameRate: Int
     var updatedAt: Date
+    var isPinned: Bool
+    var isFavourite: Bool
+    var tags: [String]
 
-    init(name: String, aspectRatio: String, resolution: String, frameRate: Int) {
-        self.id = UUID()
+    init(id: UUID = UUID(), name: String, aspectRatio: String, resolution: String, frameRate: Int, updatedAt: Date = .now, isPinned: Bool = false, isFavourite: Bool = false, tags: [String] = []) {
+        self.id = id
         self.name = name
         self.aspectRatio = aspectRatio
         self.resolution = resolution
         self.frameRate = frameRate
-        self.updatedAt = .now
+        self.updatedAt = updatedAt
+        self.isPinned = isPinned
+        self.isFavourite = isFavourite
+        self.tags = tags
     }
+
+    var estimatedSize: String { "Metadata only" }
 }
 
 @MainActor
 final class ProjectStore: ObservableObject {
     @Published private(set) var projects: [LumaProject] = []
-
-    private let storageKey = "luma.projects.v1"
+    private let storageKey = "luma.projects.v2"
 
     init() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
-              let saved = try? JSONDecoder().decode([LumaProject].self, from: data) else {
-            return
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode([LumaProject].self, from: data) {
+            projects = saved
+        } else if let data = UserDefaults.standard.data(forKey: "luma.projects.v1"),
+                  let old = try? JSONDecoder().decode([LumaProject].self, from: data) {
+            projects = old
+            persist()
         }
-        projects = saved.sorted { $0.updatedAt > $1.updatedAt }
+        sortPinnedFirst()
     }
 
     func create(name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProject {
-        let project = LumaProject(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-            aspectRatio: aspectRatio,
-            resolution: resolution,
-            frameRate: frameRate
-        )
+        let project = LumaProject(name: name.trimmingCharacters(in: .whitespacesAndNewlines), aspectRatio: aspectRatio, resolution: resolution, frameRate: frameRate)
         projects.insert(project, at: 0)
         persist()
         return project
     }
 
+    func update(_ project: LumaProject) {
+        guard let index = projects.firstIndex(where: { $0.id == project.id }) else { return }
+        var updated = project
+        updated.updatedAt = .now
+        projects[index] = updated
+        sortPinnedFirst()
+        persist()
+    }
+
+    func delete(ids: Set<UUID>) {
+        projects.removeAll { ids.contains($0.id) }
+        persist()
+    }
+
+    func duplicate(_ project: LumaProject) -> LumaProject {
+        let copy = LumaProject(name: project.name + " Copy", aspectRatio: project.aspectRatio, resolution: project.resolution, frameRate: project.frameRate, isFavourite: project.isFavourite, tags: project.tags)
+        projects.insert(copy, at: 0)
+        persist()
+        return copy
+    }
+
+    func replace(with imported: [LumaProject]) {
+        for project in imported where !projects.contains(where: { $0.id == project.id }) {
+            projects.insert(project, at: 0)
+        }
+        sortPinnedFirst()
+        persist()
+    }
+
+    func restore(from data: Data) throws {
+        let decoded = try JSONDecoder().decode([LumaProject].self, from: data)
+        projects = decoded
+        sortPinnedFirst()
+        persist()
+    }
+
+    func exportData(ids: Set<UUID>? = nil) throws -> Data {
+        let selected = projects.filter { ids == nil || ids!.contains($0.id) }
+        return try JSONEncoder.pretty.encode(selected)
+    }
+
+    private func sortPinnedFirst() {
+        projects.sort {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            return $0.updatedAt > $1.updatedAt
+        }
+    }
+
     private func persist() {
-        guard let data = try? JSONEncoder().encode(projects) else { return }
+        guard let data = try? JSONEncoder.pretty.encode(projects) else { return }
         UserDefaults.standard.set(data, forKey: storageKey)
+    }
+}
+
+extension JSONEncoder {
+    static var pretty: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return encoder
+    }
+}
+
+extension JSONDecoder {
+    static var pretty: JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 }
