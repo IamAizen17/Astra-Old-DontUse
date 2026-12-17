@@ -2,7 +2,7 @@
 
 ## Product
 
-Luma - Video Editor is an iOS-only mobile video and motion-graphics editor. The first deliverable is the editor workspace, not a home dashboard.
+Luma - Video Editor is an iOS-only mobile video and motion-graphics editor. The product target is an editor-first workspace. The current app shell includes Home, Projects, AI, and Settings navigation, but these pages are scaffolding around the editor foundation; the production editor remains the priority.
 
 ## Platform contract
 
@@ -26,6 +26,10 @@ Design memory, preview resolution and concurrency around the weakest supported i
 6. C++ engine remains independent of SwiftUI presentation.
 7. UI must not claim that import, playback, effects or export works until implemented.
 
-## Initial UI scope
+## Current implementation status
 
-Project header, preview surface, transport, timeline, layer selection and add-layer sheet. Home, project browser, asset browser and settings hub are deferred.
+The current editor screen is a local-state visual scaffold. It does not yet connect to media decode, Metal rendering, audio playback, project package persistence, or export. The visible Home/Projects library currently stores project metadata in UserDefaults and is not integrated with the engine package model.
+
+## Initial editor UI scope
+
+Project header, preview surface, transport, timeline, layer selection and add-layer sheet. Build the full editor only after project persistence, media import/decode, composition evaluation, preview, playback, and export services have working contracts and tests.
