@@ -113,7 +113,6 @@ struct AppShellView: View {
         .fileImporter(
             isPresented: $showImporter,
             allowedContentTypes: importContentTypes,
-            allowsMultipleSelection: false,
             onCompletion: { (result: Result<URL, Error>) in
             do {
                 let url = try result.get()
