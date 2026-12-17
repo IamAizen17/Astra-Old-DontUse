@@ -36,19 +36,31 @@ struct LumaToast: Identifiable, Equatable {
 @MainActor
 final class LumaToastCenter: ObservableObject {
     @Published private(set) var toast: LumaToast?
+    private var dismissWorkItem: DispatchWorkItem?
 
     func show(_ message: String, kind: LumaToastKind = .info, duration: TimeInterval = 3.4) {
+        dismissWorkItem?.cancel()
         let item = LumaToast(id: UUID(), message: message, kind: kind)
-        toast = item
-        LumaToastSound.play(kind: kind)
-        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
-            guard self?.toast?.id == item.id else { return }
-            self?.toast = nil
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            toast = item
         }
+        LumaToastSound.play(kind: kind)
+
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.dismiss(item.id)
+        }
+        dismissWorkItem = workItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0.5, duration), execute: workItem)
     }
 
-    func dismiss() {
-        toast = nil
+    func dismiss(_ expectedID: UUID? = nil) {
+        guard let current = toast else { return }
+        guard expectedID == nil || expectedID == current.id else { return }
+        dismissWorkItem?.cancel()
+        dismissWorkItem = nil
+        withAnimation(.easeOut(duration: 0.18)) {
+            toast = nil
+        }
     }
 }
 
@@ -67,7 +79,7 @@ struct LumaToastView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 4)
             Button {
-                center.dismiss()
+                center.dismiss(toast.id)
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .bold))
@@ -80,27 +92,18 @@ struct LumaToastView: View {
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 12)
-        .frame(maxWidth: 520)
+        .frame(maxWidth: 320, alignment: .leading)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 17, style: .continuous)
                 .stroke(toast.kind.tint.opacity(0.34), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.22), radius: 18, y: 7)
-        .padding(.horizontal, 16)
+        .padding(.leading, 14)
         .padding(.top, 8)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 12)
-                .onEnded { value in
-                    if value.translation.height < -12 || abs(value.translation.width) > 28 {
-                        center.dismiss()
-                    }
-                }
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .transition(.move(edge: .leading).combined(with: .opacity))
     }
 }
 
