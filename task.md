@@ -7,8 +7,13 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 ## Current project state
 - [x] Native iOS/iPadOS SwiftUI app foundation, minimum iOS 16.
 - [x] C++20 engine skeleton and versioned C ABI.
-- [ ] Real editing engine implementation. Current open, seek, render, and export entry points are placeholders and return UNSUPPORTED.
-- [ ] Production project serialization. Current .lumapjf persistence is not yet a complete portable project package.
+- [ ] Real media open, seek, render, and export implementation. These media pipeline entry points still return UNSUPPORTED.
+- [x] Project/composition/layer domain models, validation, stable IDs, rational frame rates, and precomposition-cycle checks (CI verification pending).
+- [x] Timeline frame/time conversion, clip ranges, source-bounded trim/split, track relationships, and shared viewport coordinate mapping (CI verification pending).
+- [x] Transactional layer editing commands, validation rollback, undo/redo, and commit callback for autosave integration (CI verification pending).
+- [x] Portable .lumapjf package serialization, media copying, atomic replacement, manifest validation, schema migration hook, autosave and recovery scanning (CI verification pending).
+- [x] C ABI rational frame conversion with Swift interoperability coverage (CI verification pending).
+- [x] Initial portable .lumapjf package with project manifest, composition/layer serialization, asset copying, atomic replacement, and package validation. Full media dependency types and migration fixtures remain.
 - [ ] Real media decode, composition rendering, audio playback, and export.
 - [ ] Editor workspace is a scaffold, not a completed Alight Motion-class editor.
 
@@ -20,7 +25,7 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Verify the dedicated IPA workflow completes successfully on GitHub Actions.
 - [x] Trigger unsigned IPA packaging automatically on pushes to main.
 - [ ] Add a separately configured signed distribution workflow when Apple signing credentials and provisioning profiles are available.
-- [ ] Verify the full CI sequence: unit tests, simulator build, device build, and IPA packaging.
+- [ ] Verify test-only CI and dedicated IPA packaging independently on GitHub Actions.
 - [x] Work around the macOS 15 CoreSimulator service initialization issue before runtime discovery; pin missing runtime installation to iOS 18.5 for Xcode 16.4.
 
 ## Build and test fixes
@@ -51,14 +56,14 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [ ] Complete project media packaging and full composition serialization for .lumapjf.
 
 ## Editor and engine
-- [ ] Complete the engine and editor foundation checklist in docs/EDITOR_FOUNDATION_TASKS.md.
-- [ ] Establish and test stable project, composition, layer, timebase, command, and ABI contracts.
+- [ ] Complete the remaining engine and editor foundation checklist in docs/EDITOR_FOUNDATION_TASKS.md.
+- [x] Establish initial project, composition, layer, timebase, command, and C ABI contracts; CI verification pending.
 - [ ] Implement media import, inspection, decoding, thumbnailing, waveform generation, and relinking.
 - [ ] Implement composition evaluation, Metal rendering, preview frame handoff, and playback scheduling.
 - [ ] Implement transforms, keyframes, interpolation, spatial paths, and graph evaluation.
 - [ ] Implement audio playback, mixing, automation, and waveform services.
 - [ ] Implement effect framework, compositing, masks, blend modes, text, shapes, and precompositions.
-- [ ] Implement atomic project storage, autosave, recovery, and undo/redo.
+- [x] Implement atomic .lumapjf storage, autosave/recovery services, and undo/redo; CI verification pending.
 - [ ] Implement VideoToolbox export and preview/export parity.
 - [ ] Complete performance, memory, thermal, and stability verification on supported devices.
 - [ ] Pass the foundation exit criteria before building the complete timeline/editor UI.
@@ -71,4 +76,4 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Remove a forced unwrap from project export filtering.
 - [x] Remove the invalid XcodeGen target-level resources key; localized resources are discovered recursively under the app source directory.
 - [x] Correct CI documentation for simulator runtime provisioning and unsigned IPA output.
-- [ ] Keep this tracker updated in every implementation task.
+- [x] Keep this tracker updated in every implementation task.
