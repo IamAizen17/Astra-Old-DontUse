@@ -453,12 +453,19 @@ struct EditorWorkspaceView: View {
                         .contentShape(Rectangle())
                         .gesture(
                             DragGesture(minimumDistance: 3)
-                                .onEnded { value in
-                                    try? session.moveLayerPreview(
+                                .onChanged { value in
+                                    previewRenderer.setInteractiveTransformOverride(
                                         selectedID,
                                         deltaX: Double(value.translation.width / max(previewScale, 0.0001)),
                                         deltaY: Double(value.translation.height / max(previewScale, 0.0001))
                                     )
+                                }
+                                .onEnded { value in
+                                    let deltaX = Double(value.translation.width / max(previewScale, 0.0001))
+                                    let deltaY = Double(value.translation.height / max(previewScale, 0.0001))
+                                    try? session.moveLayerPreview(selectedID, deltaX: deltaX, deltaY: deltaY)
+                                    previewRenderer.clearInteractiveTransformOverride(selectedID)
+                                    refreshPreview()
                                 }
                         )
                 }

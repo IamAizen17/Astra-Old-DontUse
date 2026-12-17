@@ -1,7 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import UIKit
-import UniformTypeIdentifiers
 
 enum LumaPage: String, CaseIterable {
     case home = "Home"

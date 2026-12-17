@@ -15,6 +15,7 @@ public final class EditorPreviewRenderer: ObservableObject {
         let project: LumaProjectModel
         let assetURLs: [UUID: URL]
         let frame: Int64
+        let transformOverrides: [UUID: CGPoint]
     }
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
     @Published public private(set) var errorMessage: String?
@@ -25,7 +26,7 @@ public final class EditorPreviewRenderer: ObservableObject {
     private var updateTask: Task<Void, Never>?
     private var generation = UUID()
     private var isRendering = false
-    private var pendingRequest: RenderRequest?
+    private var pendingRequest: RenderRequest?\n    private var interactiveTransformOverrides: [UUID: CGPoint] = [:]\n    private var lastRequest: RenderRequest?
     private var waveformAttemptedIDs = Set<UUID>()
 
     public init() {
@@ -38,7 +39,7 @@ public final class EditorPreviewRenderer: ObservableObject {
         assetURLs: [UUID: URL],
         frame: Int64
     ) {
-        let request = RenderRequest(project: project, assetURLs: assetURLs, frame: frame)
+        let request = RenderRequest(project: project, assetURLs: assetURLs, frame: frame, transformOverrides: interactiveTransformOverrides)\n        lastRequest = request
         guard !isRendering else {
             pendingRequest = request
             return
@@ -76,6 +77,11 @@ public final class EditorPreviewRenderer: ObservableObject {
             for layer in composition.orderedLayers where layer.isVisible &&
                 request.frame >= layer.startFrame && request.frame < layer.endFrame && layer.type != .audio {
                 guard !Task.isCancelled, self.generation == token else { return }
+                var displayLayer = layer
+                if let offset = request.transformOverrides[layer.id] {
+                    displayLayer.properties.positionX += Double(offset.x)
+                    displayLayer.properties.positionY += Double(offset.y)
+                }
                 do {
                     switch layer.type {
                     case .image:
@@ -124,7 +130,7 @@ public final class EditorPreviewRenderer: ObservableObject {
                             texture = try renderer.loadTexture(from: cgImage)
                             self.textureCache.setObject(MetalTextureBox(texture), forKey: key, cost: texture.width * texture.height * 4)
                         }
-                        renderLayers.append(MetalRenderLayer(layer: layer, texture: texture, size: CGSize(width: 420, height: 420)))
+                        renderLayers.append(MetalRenderLayer(layer: displayLayer, texture: texture, size: CGSize(width: 420, height: 420)))
                     case .text:
                         let content = layer.content?.text ?? TextLayerContent(text: layer.name)
                         let key = "text:\(layer.id.uuidString):\(Self.signature(content))" as NSString
@@ -151,6 +157,18 @@ public final class EditorPreviewRenderer: ObservableObject {
             renderer.setLayers(renderLayers)
             self.errorMessage = firstLayerError
         }
+    }
+
+    public func setInteractiveTransformOverride(_ layerID: UUID, deltaX: Double, deltaY: Double) {
+        interactiveTransformOverrides[layerID] = CGPoint(x: deltaX, y: deltaY)
+        guard let lastRequest else { return }
+        render(project: lastRequest.project, assetURLs: lastRequest.assetURLs, frame: lastRequest.frame)
+    }
+
+    public func clearInteractiveTransformOverride(_ layerID: UUID) {
+        guard interactiveTransformOverrides.removeValue(forKey: layerID) != nil,
+              let lastRequest else { return }
+        render(project: lastRequest.project, assetURLs: lastRequest.assetURLs, frame: lastRequest.frame)
     }
 
     private func finishRendering(token: UUID) {
@@ -207,6 +225,8 @@ public final class EditorPreviewRenderer: ObservableObject {
         updateTask = nil
         isRendering = false
         pendingRequest = nil
+        interactiveTransformOverrides.removeAll()
+        lastRequest = nil
     }
 
     private static func fittedSize(texture: MTLTexture, composition: CompositionSettings) -> CGSize {
