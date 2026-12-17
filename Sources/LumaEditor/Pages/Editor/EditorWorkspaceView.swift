@@ -26,7 +26,6 @@ struct EditorWorkspaceView: View {
     @State private var currentFrame = 0
     @State private var timelineZoom: CGFloat = 0.35
     @State private var pinchStartZoom: CGFloat?
-    @State private var pinchStartZoom: CGFloat?
     @State private var timelineOriginFrame: Double = 0
     @State private var previewIsFit = false
     @State private var markers: [Int] = []
