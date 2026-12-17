@@ -5,9 +5,9 @@ Luma is being built as a real native mobile video and motion-graphics editor. Th
 ## Current state
 - [x] Native SwiftUI iOS/iPadOS app foundation, iOS 16 minimum.
 - [x] C++20 engine skeleton and versioned C ABI.
-- [ ] Production editing engine. Existing engine operations are currently stubs.
-- [ ] Complete project package, media pipeline, playback, rendering, audio, and export.
-- [ ] Production editor workspace and timeline.
+- [ ] Production editing engine. The C ABI open, seek, render, and export entry points still return `LUMA_ENGINE_UNSUPPORTED`.
+- [ ] Connect the engine package store to the project library; complete media import, playback, rendering, audio, and export.
+- [ ] Production editor workspace and timeline. The current `EditorWorkspaceView` remains a UI scaffold with local-only state and placeholder preview/export controls.
 
 ## Milestone 1: Engine contracts and project domain
 - [ ] Finalize engine ownership, threading, error, cancellation, and C ABI contracts.
