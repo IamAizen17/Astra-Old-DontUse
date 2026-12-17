@@ -19,7 +19,8 @@ public final class EditorPreviewRenderer: ObservableObject {
     }
     @Published public private(set) var metalRenderer: MetalCompositionRenderer?
     @Published public private(set) var errorMessage: String?
-    @Published public private(set) var waveforms: [UUID: [Float]] = [:]\n    @Published public private(set) var layerSizes: [UUID: CGSize] = [:]
+    @Published public private(set) var waveforms: [UUID: [Float]] = [:]
+    @Published public private(set) var layerSizes: [UUID: CGSize] = [:]
     private let decoder = VideoFrameDecoder()
     private let audioPlayback = AudioTimelinePlayback()
     private let textureCache = NSCache<NSString, MetalTextureBox>()
