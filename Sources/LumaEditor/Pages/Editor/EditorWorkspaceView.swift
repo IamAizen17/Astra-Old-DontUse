@@ -212,7 +212,7 @@ struct EditorWorkspaceView: View {
                     Image(systemName: previewIsFit ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
+                        .frame(minWidth: 44, minHeight: 44)
                         .background(EditorPalette.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 7))
                 }
                 .padding(8)
@@ -287,7 +287,7 @@ struct EditorWorkspaceView: View {
                 Image(systemName: "bookmark.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(markers.contains(currentFrame) ? EditorPalette.accent : EditorPalette.foreground)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
                     .background(EditorPalette.surface, in: Circle())
             }
             .buttonStyle(.plain)
@@ -506,7 +506,7 @@ struct EditorWorkspaceView: View {
                             .foregroundStyle(.white.opacity(0.9))
                             .padding(.horizontal, 7)
                     }
-                    .frame(height: 29)
+                    .frame(minHeight: 32)
             }
             .padding(.horizontal, 9)
             .frame(minHeight: 44)

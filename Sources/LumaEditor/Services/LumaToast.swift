@@ -117,6 +117,12 @@ struct LumaToastView: View {
                 }
         )
         .accessibilityHint("Swipe left, right, or up to dismiss")
+        .accessibilityAction(named: Text("Dismiss notification")) {
+            center.dismiss(toast.id)
+        }
+        .onChange(of: toast.id) { _ in
+            dragOffset = .zero
+        }
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
