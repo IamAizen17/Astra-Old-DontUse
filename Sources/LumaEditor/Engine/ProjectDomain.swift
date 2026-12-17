@@ -201,7 +201,7 @@ public struct MediaAsset: Codable, Equatable, Identifiable {
     }
 }
 
-public struct LumaProjectDocument: Codable, Equatable, Identifiable {
+public struct LumaProjectModel: Codable, Equatable, Identifiable {
     public static let currentSchemaVersion = 1
     public var id: UUID
     public var schemaVersion: Int
@@ -225,21 +225,21 @@ public struct LumaProjectDocument: Codable, Equatable, Identifiable {
 
 public enum LumaProjectFactory {
     public static func create(name: String, compositionName: String = "Main Composition",
-                              settings: CompositionSettings = CompositionSettings()) throws -> LumaProjectDocument {
+                              settings: CompositionSettings = CompositionSettings()) throws -> LumaProjectModel {
         let projectName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let nameForComposition = compositionName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !projectName.isEmpty, !nameForComposition.isEmpty else { throw ProjectValidationError.emptyName }
         let composition = Composition(name: nameForComposition, settings: settings)
-        let project = LumaProjectDocument(name: projectName, compositions: [composition])
+        let project = LumaProjectModel(name: projectName, compositions: [composition])
         try ProjectValidator.validate(project)
         return project
     }
 }
 
 public enum ProjectValidator {
-    public static func validate(_ project: LumaProjectDocument) throws {
+    public static func validate(_ project: LumaProjectModel) throws {
         guard !project.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ProjectValidationError.emptyName }
-        guard project.schemaVersion == LumaProjectDocument.currentSchemaVersion else { throw ProjectValidationError.unsupportedSchema(project.schemaVersion) }
+        guard project.schemaVersion == LumaProjectModel.currentSchemaVersion else { throw ProjectValidationError.unsupportedSchema(project.schemaVersion) }
         guard Set(project.compositions.map(\.id)).count == project.compositions.count else { throw ProjectValidationError.duplicateCompositionID }
         guard Set(project.assets.map(\.id)).count == project.assets.count else { throw ProjectValidationError.duplicateAssetID }
         let compositionIDs = Set(project.compositions.map(\.id))
