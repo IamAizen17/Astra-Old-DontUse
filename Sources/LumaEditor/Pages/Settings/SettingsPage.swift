@@ -241,3 +241,23 @@ enum ProjectBackup {
         UserDefaults.standard.set(try JSONEncoder.pretty.encode(projects), forKey: "luma.projects.v2")
     }
 }
+
+
+extension Color {
+    init(hex: String) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        let value = UInt64(cleaned, radix: 16) ?? 0x00E09C
+        let red = Double((value >> 16) & 0xFF) / 255
+        let green = Double((value >> 8) & 0xFF) / 255
+        let blue = Double(value & 0xFF) / 255
+        self.init(red: red, green: green, blue: blue)
+    }
+
+    func toHex() -> String {
+        let components = UIColor(self).cgColor.components ?? [0, 0, 0, 1]
+        let red = Int((components.indices.contains(0) ? components[0] : 0) * 255)
+        let green = Int((components.indices.contains(1) ? components[1] : 0) * 255)
+        let blue = Int((components.indices.contains(2) ? components[2] : 0) * 255)
+        return String(format: "#%02X%02X%02X", red, green, blue)
+    }
+}
