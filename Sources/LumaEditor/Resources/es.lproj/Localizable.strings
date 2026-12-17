@@ -116,3 +116,9 @@
 "Eye Protection" = "Protección ocular";
 "Custom" = "Personalizado";
 "%@ Layer" = "%@ Capa";
+
+"Documents and cache storage: %.1f MB\\nProject metadata is stored separately in app preferences." = "Almacenamiento de documentos y caché: %.1f MB\\nLos metadatos de los proyectos se guardan por separado en las preferencias de la aplicación.";
+"Project backup restored successfully." = "La copia de seguridad de los proyectos se restauró correctamente.";
+"Cache cleared." = "Caché borrada.";
+"Could not restore backup: %@" = "No se pudo restaurar la copia de seguridad: %@";
+"Could not clear cache: %@" = "No se pudo borrar la caché: %@";
