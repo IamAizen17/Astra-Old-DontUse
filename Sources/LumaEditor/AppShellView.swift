@@ -43,6 +43,8 @@ struct AppShellView: View {
     @State private var selectedProjectIDs = Set<UUID>()
     @State private var isProjectMultiSelect = false
     @AppStorage("luma.showTouches") private var showTouches = false
+    @AppStorage("luma.reduceMotion") private var reduceMotion = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
     var body: some View {
         rootContent
@@ -141,11 +143,14 @@ struct AppShellView: View {
                     }
                 }
                 .id(selectedPage)
-                .transition(.asymmetric(
+                .transition((reduceMotion || systemReduceMotion) ? .identity : .asymmetric(
                     insertion: .move(edge: .trailing).combined(with: .opacity),
                     removal: .move(edge: .leading).combined(with: .opacity)
                 ))
-                .animation(.easeInOut(duration: 0.22), value: selectedPage)
+                .animation(
+                    (reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.22),
+                    value: selectedPage
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -427,7 +432,7 @@ private struct LumaDock: View {
 
     private func item(_ title: String, icon: String, page: LumaPage) -> some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.22)) {
+            withAnimation((reduceMotion || systemReduceMotion) ? nil : .easeInOut(duration: 0.22)) {
                 selectedPage = page
             }
         } label: {
