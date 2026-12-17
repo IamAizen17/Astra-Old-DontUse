@@ -244,6 +244,9 @@ struct SettingsPage: View {
         }
         .onAppear {
             language = LumaLanguage.normalizedCode(for: language)
+            if defaultRatio == "Custom" && defaultResolution == "Custom" {
+                defaultResolution = "1080p"
+            }
         }
         .onChange(of: defaultRatio) { value in
             if value == "Custom" && defaultResolution == "Custom" {
@@ -362,6 +365,10 @@ struct SettingsPage: View {
         case "Accent Colour": return "Set the highlight colour for the Custom theme."
         case "UI Compatibility": return "Choose the visual material style used by supported iOS versions."
         case "Aspect Ratio": return "Set the default shape of new compositions."
+        case "Custom Ratio Width": return "Set the width used to calculate the custom aspect ratio."
+        case "Custom Ratio Height": return "Set the height used to calculate the custom aspect ratio."
+        case "Custom Width (px)": return "Set the custom composition width in pixels."
+        case "Custom Height (px)": return "Set the custom composition height in pixels."
         case "Resolution": return "Set the default pixel dimensions of new compositions."
         case "Frame Rate": return "Set the default playback and export frame rate."
         case "Custom Frame Rate (FPS)": return "Enter a frame rate from 1 to 240 frames per second."
