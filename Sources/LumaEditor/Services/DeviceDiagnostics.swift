@@ -1,30 +1,128 @@
 import Foundation
 import CoreFoundation
+import Darwin
 import Metal
 import UIKit
+import os
+
+enum StorageCategory: String, CaseIterable, Identifiable {
+    case documents
+    case applicationSupport
+    case caches
+    case temporary
+    case projectMetadata
+    case deviceStorage
+
+    var id: String { rawValue }
+}
+
+struct StorageEntry: Identifiable {
+    let category: StorageCategory
+    let title: String
+    let detail: String
+    let bytes: Int64
+    let canClear: Bool
+
+    var id: StorageCategory { category }
+    var formattedSize: String { ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
+}
+
+struct DeviceInfoRow: Identifiable {
+    let title: String
+    let value: String
+    var id: String { title }
+}
+
+struct DeviceInfoSection: Identifiable {
+    let title: String
+    let rows: [DeviceInfoRow]
+    var id: String { title }
+}
+
+struct StressTestResult {
+    let cpuMilliseconds: Double
+    let gpuMilliseconds: Double?
+    let totalMilliseconds: Double
+
+    var gpuAvailable: Bool { gpuMilliseconds != nil }
+}
 
 enum DeviceDiagnostics {
-    static var storageSummary: String {
-        let roots = [
-            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
-            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
-            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-        ].compactMap { $0 }
-        var total: Int64 = 0
-        var documents: Int64 = 0
-        var caches: Int64 = 0
-        for root in roots {
-            let bytes = directorySize(at: root)
-            total += bytes
-            if root.lastPathComponent == "Caches" { caches += bytes }
-            else { documents += bytes }
-        }
-        return String(format: "App container usage: %.1f MB\nProject and support files: %.1f MB\nRegenerable cache: %.1f MB", Double(total) / 1_048_576, Double(documents) / 1_048_576, Double(caches) / 1_048_576)
+    static func storageEntries() -> [StorageEntry] {
+        let manager = FileManager.default
+        let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first
+        let support = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let caches = manager.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let temporary = manager.temporaryDirectory
+        let projectData = UserDefaults.standard.data(forKey: "luma.projects.v2") ?? Data()
+        let projectCount = (try? JSONDecoder.pretty.decode([LumaProject].self, from: projectData).count) ?? 0
+
+        var result = [
+            StorageEntry(category: .documents, title: "Documents", detail: "Project files and user documents. Protected from cleanup.", bytes: documents.map(directorySize) ?? 0, canClear: false),
+            StorageEntry(category: .applicationSupport, title: "Application Support", detail: "Persistent app data and support files. Protected from cleanup.", bytes: support.map(directorySize) ?? 0, canClear: false),
+            StorageEntry(category: .caches, title: "Regenerable Cache", detail: "Preview and temporary cache files. Safe to regenerate.", bytes: caches.map(directorySize) ?? 0, canClear: true),
+            StorageEntry(category: .temporary, title: "Temporary Files", detail: "Short-lived files created during app operations.", bytes: temporary.map(directorySize) ?? 0, canClear: true),
+            StorageEntry(category: .projectMetadata, title: "Project Metadata", detail: "\(projectCount) projects stored in app preferences. Never removed by storage cleanup.", bytes: Int64(projectData.count), canClear: false)
+        ]
+
+        let fileSystem = (try? manager.attributesOfFileSystem(forPath: NSHomeDirectory())) ?? [:]
+        let total = (fileSystem[.systemSize] as? NSNumber)?.int64Value ?? 0
+        let free = (fileSystem[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
+        result.append(StorageEntry(
+            category: .deviceStorage,
+            title: "Device Storage",
+            detail: "Available device capacity, not app-owned storage.",
+            bytes: max(0, total - free),
+            canClear: false
+        ))
+        return result
     }
 
-    static var deviceSummary: String {
+    static func clear(_ category: StorageCategory) throws -> Int64 {
+        let url: URL
+        switch category {
+        case .caches:
+            guard let value = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return 0 }
+            url = value
+        case .temporary:
+            url = FileManager.default.temporaryDirectory
+        default:
+            throw StorageCleanupError.protectedLocation
+        }
+
+        let before = directorySize(at: url)
+        let contents = try FileManager.default.contentsOfDirectory(
+            at: url,
+            includingPropertiesForKeys: [.isSymbolicLinkKey],
+            options: [.skipsHiddenFiles]
+        )
+        for item in contents {
+            let values = try? item.resourceValues(forKeys: [.isSymbolicLinkKey])
+            guard values?.isSymbolicLink != true else { continue }
+            try FileManager.default.removeItem(at: item)
+        }
+        return before
+    }
+
+    static func deviceSections() -> [DeviceInfoSection] {
+        let device = UIDevice.current
         let process = ProcessInfo.processInfo
+        device.isBatteryMonitoringEnabled = true
+
+        let machine = hardwareIdentifier()
         let memoryGB = Double(process.physicalMemory) / 1_073_741_824
+        let availableMemory = Double(os_proc_available_memory()) / 1_073_741_824
+        let screen = UIScreen.main
+        let screenPixels = "\(Int(screen.nativeBounds.width)) × \(Int(screen.nativeBounds.height))"
+        let battery = device.batteryLevel >= 0 ? "\(Int(device.batteryLevel * 100))%" : "Unavailable"
+        let batteryState: String
+        switch device.batteryState {
+        case .charging: batteryState = "Charging"
+        case .full: batteryState = "Full"
+        case .unplugged: batteryState = "Not charging"
+        case .unknown: batteryState = "Unknown"
+        @unknown default: batteryState = "Unknown"
+        }
         let thermal: String
         switch process.thermalState {
         case .nominal: thermal = "Nominal"
@@ -33,16 +131,59 @@ enum DeviceDiagnostics {
         case .critical: thermal = "Critical"
         @unknown default: thermal = "Unknown"
         }
-        return "\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\n\(process.processorCount) logical CPUs · \(String(format: "%.1f", memoryGB)) GB physical memory\nThermal state: \(thermal)\nLow Power Mode: \(process.isLowPowerModeEnabled ? "On" : "Off")"
+        let gpu = MTLCreateSystemDefaultDevice()
+        let filesystem = (try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())) ?? [:]
+        let totalDisk = (filesystem[.systemSize] as? NSNumber)?.int64Value ?? 0
+        let freeDisk = (filesystem[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
+        let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
+        let appBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
+        let osBuild = process.operatingSystemVersionString
+
+        return [
+            DeviceInfoSection(title: "Device", rows: [
+                DeviceInfoRow(title: "Model", value: device.model),
+                DeviceInfoRow(title: "Hardware Identifier", value: machine),
+                DeviceInfoRow(title: "Operating System", value: "iOS \(device.systemVersion)"),
+                DeviceInfoRow(title: "OS Build", value: osBuild),
+                DeviceInfoRow(title: "Screen Resolution", value: screenPixels),
+                DeviceInfoRow(title: "Display Scale", value: "\(screen.scale)x"),
+                DeviceInfoRow(title: "Maximum Refresh Rate", value: "\(screen.maximumFramesPerSecond) Hz")
+            ]),
+            DeviceInfoSection(title: "Performance", rows: [
+                DeviceInfoRow(title: "Logical CPU Cores", value: "\(process.processorCount)"),
+                DeviceInfoRow(title: "Physical Memory", value: String(format: "%.2f GB", memoryGB)),
+                DeviceInfoRow(title: "Available Memory", value: String(format: "%.2f GB", availableMemory)),
+                DeviceInfoRow(title: "Thermal State", value: thermal),
+                DeviceInfoRow(title: "Low Power Mode", value: process.isLowPowerModeEnabled ? "On" : "Off"),
+                DeviceInfoRow(title: "Metal GPU", value: gpu?.name ?? "Unavailable"),
+                DeviceInfoRow(title: "GPU Working Set", value: gpu.map { ByteCountFormatter.string(fromByteCount: Int64($0.recommendedMaxWorkingSetSize), countStyle: .memory) } ?? "Unavailable")
+            ]),
+            DeviceInfoSection(title: "Battery", rows: [
+                DeviceInfoRow(title: "Battery Level", value: battery),
+                DeviceInfoRow(title: "Battery State", value: batteryState)
+            ]),
+            DeviceInfoSection(title: "Storage", rows: [
+                DeviceInfoRow(title: "Total Device Capacity", value: ByteCountFormatter.string(fromByteCount: totalDisk, countStyle: .file)),
+                DeviceInfoRow(title: "Available Device Capacity", value: ByteCountFormatter.string(fromByteCount: freeDisk, countStyle: .file))
+            ]),
+            DeviceInfoSection(title: "Luma", rows: [
+                DeviceInfoRow(title: "App Version", value: appVersion),
+                DeviceInfoRow(title: "Build Number", value: appBuild),
+                DeviceInfoRow(title: "Bundle Identifier", value: Bundle.main.bundleIdentifier ?? "Unavailable"),
+                DeviceInfoRow(title: "Preferred Language", value: Locale.current.identifier)
+            ])
+        ]
     }
 
-    static func runStressTest() -> String {
+    static func runStressTest() -> StressTestResult {
+        let totalStart = CFAbsoluteTimeGetCurrent()
         let cpuStart = CFAbsoluteTimeGetCurrent()
         var accumulator = 0.125
         for index in 1...240_000 {
             let value = Double(index) * 0.000013 + accumulator
             accumulator = sin(value) * cos(value * 0.7) + sqrt(abs(value) + 1)
         }
+        withExtendedLifetime(accumulator) {}
         let cpuMilliseconds = (CFAbsoluteTimeGetCurrent() - cpuStart) * 1_000
 
         let gpuMilliseconds: Double?
@@ -57,8 +198,10 @@ enum DeviceDiagnostics {
             let gpuStart = CFAbsoluteTimeGetCurrent()
             encoder.setComputePipelineState(pipeline)
             encoder.setBuffer(buffer, offset: 0, index: 0)
-            let threads = MTLSize(width: 256, height: 1, depth: 1)
-            encoder.dispatchThreadgroups(MTLSize(width: 16, height: 1, depth: 1), threadsPerThreadgroup: threads)
+            encoder.dispatchThreadgroups(
+                MTLSize(width: 16, height: 1, depth: 1),
+                threadsPerThreadgroup: MTLSize(width: 256, height: 1, depth: 1)
+            )
             encoder.endEncoding()
             command.commit()
             command.waitUntilCompleted()
@@ -67,8 +210,19 @@ enum DeviceDiagnostics {
             gpuMilliseconds = nil
         }
 
-        let gpuText = gpuMilliseconds.map { String(format: "%.2f ms", $0) } ?? "Unavailable on this device"
-        return String(format: "CPU benchmark: %.2f ms\nGPU compute benchmark: %@\n\nThis is a short capability check, not a sustained thermal stress test.", cpuMilliseconds, gpuText)
+        return StressTestResult(
+            cpuMilliseconds: cpuMilliseconds,
+            gpuMilliseconds: gpuMilliseconds,
+            totalMilliseconds: (CFAbsoluteTimeGetCurrent() - totalStart) * 1_000
+        )
+    }
+
+    private static func hardwareIdentifier() -> String {
+        var size = 0
+        guard sysctlbyname("hw.machine", nil, &size, nil, 0) == 0, size > 0 else { return "Unavailable" }
+        var machine = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.machine", &machine, &size, nil, 0) == 0 else { return "Unavailable" }
+        return String(cString: machine)
     }
 
     private static func directorySize(at root: URL) -> Int64 {
@@ -99,4 +253,8 @@ enum DeviceDiagnostics {
         values[index] = value;
     }
     """
+}
+
+enum StorageCleanupError: Error {
+    case protectedLocation
 }

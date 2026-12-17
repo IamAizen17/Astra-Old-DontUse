@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SettingsPage: View {
     @ObservedObject var store: ProjectStore
+    @EnvironmentObject private var toastCenter: LumaToastCenter
     @AppStorage("luma.language") private var language = "en"
     @AppStorage("luma.theme") private var theme = "Luma Default"
     @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
@@ -18,18 +19,9 @@ struct SettingsPage: View {
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
     @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
     @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
-    @State private var showAbout = false
-    @State private var showClearCache = false
-    @State private var showDeviceInfo = false
-    @State private var showStressResult = false
-    @State private var stressRunning = false
-    @State private var stressSummary = "No test has been run."
-    @State private var showStorageInfo = false
     @State private var showBackupShareSheet = false
     @State private var showRestoreImporter = false
     @State private var backupFileURL: URL?
-    @State private var restoreMessage: String?
-    @State private var statusTitle = "Luma"
 
     private let themes = ["Luma Default", "Light", "Dark", "AMOLED", "Eye Protection", "Custom"]
 
@@ -40,44 +32,48 @@ struct SettingsPage: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 19) {
-                section("GENERAL") {
-                    settingRow("App Language", icon: "globe") {
-                        Picker("App Language", selection: $language) {
-                            Text("English").tag("en")
-                            Text("Español").tag("es")
-                            Text("Igbo").tag("ig")
-                            Text("Yorùbá").tag("yo")
-                            Text("Hausa").tag("ha")
-                            Text("हिन्दी").tag("hi")
-                            Text("Português").tag("pt")
-                            Text("Français").tag("fr")
-                            Text("日本語").tag("ja")
-                            Text("简体中文").tag("zh-Hans")
-                            Text("العربية").tag("ar")
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 19) {
+                    section("GENERAL") {
+                        settingRow("App Language", icon: "globe") {
+                            Picker("App Language", selection: $language) {
+                                Text("English").tag("en")
+                                Text("Español").tag("es")
+                                Text("Igbo").tag("ig")
+                                Text("Yorùbá").tag("yo")
+                                Text("Hausa").tag("ha")
+                                Text("हिन्दी").tag("hi")
+                                Text("Português").tag("pt")
+                                Text("Français").tag("fr")
+                                Text("日本語").tag("ja")
+                                Text("简体中文").tag("zh-Hans")
+                                Text("العربية").tag("ar")
+                            }
+                            .labelsHidden()
+                            .tint(EditorPalette.accent)
                         }
-                        .labelsHidden().tint(EditorPalette.accent)
-                    }
-                    divider
-                    settingRow("Show Touches", icon: "hand.tap") {
-                        Toggle("Show Touches", isOn: $showTouches).labelsHidden().tint(EditorPalette.accent)
-                    }
-                    divider
-                    settingRow("Reduce Motion", icon: "figure.walk") {
-                        Toggle("Reduce Motion", isOn: $reduceMotion).labelsHidden().tint(EditorPalette.accent)
-                    }
-                    divider
-                    settingRow("App Theme", icon: "circle.lefthalf.filled") {
-                        Picker("App Theme", selection: $theme) {
-                            ForEach(themes, id: \.self) { Text($0).tag($0) }
-                        }
-                        .labelsHidden().tint(EditorPalette.accent)
-                    }
-                    if theme == "Custom" {
                         divider
-                        settingRow("Accent Colour", icon: "paintpalette") {
-                            ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()
+                        settingRow("Show Touches", icon: "hand.tap") {
+                            Toggle("Show Touches", isOn: $showTouches).labelsHidden().tint(EditorPalette.accent)
+                        }
+                        divider
+                        settingRow("Reduce Motion", icon: "figure.walk") {
+                            Toggle("Reduce Motion", isOn: $reduceMotion).labelsHidden().tint(EditorPalette.accent)
+                        }
+                        divider
+                        settingRow("App Theme", icon: "circle.lefthalf.filled") {
+                            Picker("App Theme", selection: $theme) {
+                                ForEach(themes, id: \.self) { Text($0).tag($0) }
+                            }
+                            .labelsHidden()
+                            .tint(EditorPalette.accent)
+                        }
+                        if theme == "Custom" {
+                            divider
+                            settingRow("Accent Colour", icon: "paintpalette") {
+                                ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()
+                            }
                         }
                         if #available(iOS 26.0, *) {
                             divider
@@ -94,123 +90,106 @@ struct SettingsPage: View {
                             }
                         }
                     }
-                }
-                section("PROJECT DEFAULTS") {
-                    settingRow("Aspect Ratio", icon: "aspectratio") {
-                        Picker("Aspect Ratio", selection: $defaultRatio) {
-                            ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"], id: \.self) { Text($0).tag($0) }
-                        }.labelsHidden().tint(EditorPalette.accent)
-                    }
-                    if defaultRatio == "Custom" {
-                        divider
-                        settingRow("Custom Ratio Width", icon: "arrow.left.and.right") {
-                            TextField("Width", text: $defaultCustomWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+
+                    section("PROJECT DEFAULTS") {
+                        settingRow("Aspect Ratio", icon: "aspectratio") {
+                            Picker("Aspect Ratio", selection: $defaultRatio) {
+                                ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"], id: \.self) { Text($0).tag($0) }
+                            }.labelsHidden().tint(EditorPalette.accent)
+                        }
+                        if defaultRatio == "Custom" {
+                            divider
+                            settingRow("Custom Ratio Width", icon: "arrow.left.and.right") {
+                                TextField("Width", text: $defaultCustomWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                            }
+                            divider
+                            settingRow("Custom Ratio Height", icon: "arrow.up.and.down") {
+                                TextField("Height", text: $defaultCustomHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                            }
                         }
                         divider
-                        settingRow("Custom Ratio Height", icon: "arrow.up.and.down") {
-                            TextField("Height", text: $defaultCustomHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        settingRow("Resolution", icon: "viewfinder") {
+                            Picker("Resolution", selection: $defaultResolution) {
+                                ForEach(["480p", "720p", "1080p", "2K", "4K", "Custom"], id: \.self) { Text($0).tag($0) }
+                            }.labelsHidden().tint(EditorPalette.accent)
                         }
-                    }
-                    divider
-                    settingRow("Resolution", icon: "viewfinder") {
-                        Picker("Resolution", selection: $defaultResolution) {
-                            ForEach(["480p", "720p", "1080p", "2K", "4K", "Custom"], id: \.self) { Text($0).tag($0) }
-                        }.labelsHidden().tint(EditorPalette.accent)
-                    }
-                    if defaultResolution == "Custom" {
+                        if defaultResolution == "Custom" {
+                            divider
+                            settingRow("Custom Width (px)", icon: "arrow.left.and.right") {
+                                TextField("Width", text: $defaultCustomResolutionWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                            }
+                            divider
+                            settingRow("Custom Height (px)", icon: "arrow.up.and.down") {
+                                TextField("Height", text: $defaultCustomResolutionHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                            }
+                        }
                         divider
-                        settingRow("Custom Width (px)", icon: "arrow.left.and.right") {
-                            TextField("Width", text: $defaultCustomResolutionWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        settingRow("Frame Rate", icon: "speedometer") {
+                            Picker("Frame Rate", selection: $defaultFrameRate) {
+                                ForEach([24, 25, 30, 50, 60, 120], id: \.self) { Text("\($0) FPS").tag($0) }
+                            }.labelsHidden().tint(EditorPalette.accent)
                         }
                         divider
-                        settingRow("Custom Height (px)", icon: "arrow.up.and.down") {
-                            TextField("Height", text: $defaultCustomResolutionHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
+                            do {
+                                let url = FileManager.default.temporaryDirectory
+                                    .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
+                                    .appendingPathExtension("json")
+                                try store.exportData().write(to: url, options: .atomic)
+                                backupFileURL = url
+                                showBackupShareSheet = true
+                            } catch {
+                                toastCenter.show("Could not export backup: \(error.localizedDescription)", kind: .error)
+                            }
+                        }
+                        divider
+                        actionRow("Restore Projects", icon: "arrow.clockwise.icloud") {
+                            showRestoreImporter = true
                         }
                     }
-                    divider
-                    settingRow("Frame Rate", icon: "speedometer") {
-                        Picker("Frame Rate", selection: $defaultFrameRate) {
-                            ForEach([24, 25, 30, 50, 60, 120], id: \.self) { Text("\($0) FPS").tag($0) }
-                        }.labelsHidden().tint(EditorPalette.accent)
+
+                    section("PERFORMANCE") {
+                        navigationRow("Stress Test", icon: "waveform.path.ecg", destination: StressTestPage())
+                        divider
+                        navigationRow("Storage Management", icon: "externaldrive", destination: StorageManagementPage())
+                        divider
+                        navigationRow("Device Information", icon: "iphone", destination: DeviceInformationPage())
                     }
-                    divider
-                    actionRow("Backup Projects", icon: "icloud.and.arrow.up") {
-                        do {
-                            let url = FileManager.default.temporaryDirectory
-                                .appendingPathComponent("Luma-Projects-Backup-\(UUID().uuidString)")
-                                .appendingPathExtension("json")
-                            try store.exportData().write(to: url, options: .atomic)
-                            backupFileURL = url
-                            showBackupShareSheet = true
-                        } catch {
-                            statusTitle = "Backup Export"
-                            restoreMessage = "Could not export backup: \(error.localizedDescription)"
+
+                    section("SUPPORT") {
+                        actionRow("Open Source Licenses", icon: "doc.text") { open("https://opensource.org/licenses") }
+                        divider
+                        actionRow("Discord Community", icon: "bubble.left.and.bubble.right") { open("https://discord.com") }
+                        divider
+                        actionRow("Report a Bug", icon: "ladybug") { open("https://github.com/IamAizen17/Astra-Old-DontUse/issues") }
+                        divider
+                        navigationRow("About Luma", icon: "info.circle", destination: AboutPage())
+                    }
+
+                    VStack(spacing: 13) {
+                        Text("FOLLOW LUMA").font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
+                        HStack(spacing: 24) {
+                            linkButton("TikTok", icon: "music.note", url: "https://www.tiktok.com")
+                            linkButton("YouTube", icon: "play.rectangle", url: "https://www.youtube.com")
+                            linkButton("Privacy Policy", icon: "hand.raised", url: "https://github.com/IamAizen17/Astra-Old-DontUse")
                         }
+                        Text("LUMA - VIDEO EDITOR").font(.system(size: 10, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.muted)
+                        Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Version 1.0")
+                            .font(.system(size: 10)).foregroundStyle(EditorPalette.muted.opacity(0.7))
                     }
-                    divider
-                    actionRow("Restore Projects", icon: "arrow.clockwise.icloud") { showRestoreImporter = true }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
                 }
-                section("PERFORMANCE") {
-                    actionRow(stressRunning ? "Running CPU + GPU Test…" : "Stress Test", icon: "waveform.path.ecg") { runStressTest() }
-                    divider
-                    actionRow("Storage Management", icon: "externaldrive") { showStorageInfo = true }
-                    divider
-                    actionRow("Clear Cache", icon: "trash") { showClearCache = true }
-                    divider
-                    actionRow("Device Information", icon: "iphone") { showDeviceInfo = true }
-                }
-                section("SUPPORT") {
-                    actionRow("Open Source Licenses", icon: "doc.text") { open("https://opensource.org/licenses") }
-                    divider
-                    actionRow("Discord Community", icon: "bubble.left.and.bubble.right") { open("https://discord.com") }
-                    divider
-                    actionRow("Report a Bug", icon: "ladybug") { open("https://github.com/IamAizen17/Astra-Old-DontUse/issues") }
-                    divider
-                    actionRow("About Luma", icon: "info.circle") { showAbout = true }
-                }
-                VStack(spacing: 13) {
-                    Text("FOLLOW LUMA").font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
-                    HStack(spacing: 24) {
-                        linkButton("TikTok", icon: "music.note", url: "https://www.tiktok.com")
-                        linkButton("YouTube", icon: "play.rectangle", url: "https://www.youtube.com")
-                        linkButton("Privacy Policy", icon: "hand.raised", url: "https://github.com/IamAizen17/Astra-Old-DontUse")
-                    }
-                    Text("LUMA - VIDEO EDITOR").font(.system(size: 10, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.muted)
-                    Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Version 1.0")
-                        .font(.system(size: 10)).foregroundStyle(EditorPalette.muted.opacity(0.7))
-                }
+                .padding(18)
+                .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
             }
-            .padding(18)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+            .background(EditorPalette.background.ignoresSafeArea())
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
         }
-        .confirmationDialog("Clear Luma cache?", isPresented: $showClearCache, titleVisibility: .visible) {
-            Button("Clear Cache", role: .destructive) { clearCache() }
-            Button("Cancel", role: .cancel) {}
-        } message: { Text("Only regenerable preview cache will be removed. Project files are not affected.") }
-        .alert("Device Information", isPresented: $showDeviceInfo) {
-            Button("Close", role: .cancel) {}
-        } message: {
-            Text(DeviceDiagnostics.deviceSummary)
-        }
-        .alert("CPU + GPU Stress Test", isPresented: $showStressResult) {
-            Button("Close", role: .cancel) {}
-        } message: {
-            Text(stressSummary)
-        }
-        .sheet(isPresented: $showAbout) {
-            AboutPage()
-                .preferredColorScheme(.dark)
-        }
-        .alert("Storage Management", isPresented: $showStorageInfo) {
-            Button("Close", role: .cancel) {}
-        } message: { Text(DeviceDiagnostics.storageSummary) }
-        .alert(statusTitle, isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
-            Button("OK", role: .cancel) { restoreMessage = nil }
-        } message: { Text(restoreMessage ?? "") }
-        .sheet(isPresented: $showBackupShareSheet, onDismiss: { cleanupBackupFile() }) {
+        .sheet(isPresented: $showBackupShareSheet, onDismiss: cleanupBackupFile) {
             LumaShareSheet(items: backupFileURL.map { [$0] } ?? [])
         }
         .fileImporter(isPresented: $showRestoreImporter, allowedContentTypes: [.json]) { result in
@@ -220,41 +199,13 @@ struct SettingsPage: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let data = try Data(contentsOf: url)
                 try store.restore(from: data)
-                statusTitle = "Restore Projects"
-                restoreMessage = "Project backup restored successfully."
+                toastCenter.show("Project backup restored successfully.", kind: .success)
             } catch {
-                statusTitle = "Restore Projects"
-                restoreMessage = "Could not restore backup: \(error.localizedDescription)"
+                toastCenter.show("Could not restore backup: \(error.localizedDescription)", kind: .error)
             }
         }
         .onAppear {
             language = LumaLanguage.normalizedCode(for: language)
-        }
-    }
-
-    private func runStressTest() {
-        guard !stressRunning else { return }
-        stressRunning = true
-        DispatchQueue.global(qos: .userInitiated).async {
-            let result = DeviceDiagnostics.runStressTest()
-            DispatchQueue.main.async {
-                stressSummary = result
-                stressRunning = false
-                showStressResult = true
-            }
-        }
-    }
-
-    private func clearCache() {
-        guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
-        do {
-            let contents = try FileManager.default.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)
-            for url in contents { try FileManager.default.removeItem(at: url) }
-            statusTitle = "Clear Cache"
-            restoreMessage = "Cache cleared."
-        } catch {
-            statusTitle = "Clear Cache"
-            restoreMessage = "Could not clear cache: \(error.localizedDescription)"
         }
     }
 
@@ -285,16 +236,27 @@ struct SettingsPage: View {
 
     private func actionRow(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 11) {
-                Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(EditorPalette.muted)
-            }
-            .frame(minHeight: 49)
-            .contentShape(Rectangle())
+            rowLabel(title, icon: icon)
         }
         .buttonStyle(.plain)
+    }
+
+    private func navigationRow<Destination: View>(_ title: String, icon: String, destination: Destination) -> some View {
+        NavigationLink(destination: destination.toolbar(.visible, for: .navigationBar)) {
+            rowLabel(title, icon: icon)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func rowLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
+            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(EditorPalette.muted)
+        }
+        .frame(minHeight: 49)
+        .contentShape(Rectangle())
     }
 
     private func linkButton(_ title: String, icon: String, url: String) -> some View {
@@ -337,7 +299,6 @@ enum ProjectBackup {
         UserDefaults.standard.set(try JSONEncoder.pretty.encode(projects), forKey: "luma.projects.v2")
     }
 }
-
 
 extension Color {
     init(hex: String) {
