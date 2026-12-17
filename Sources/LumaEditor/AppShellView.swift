@@ -658,12 +658,16 @@ private struct CompositionSheet: View {
         return ["480p", "720p", "1080p", "2K", "4K"].contains(value) ? value : "Custom"
     }()
     @State private var selectedFrameRate = {
+        guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return 30 }
         let stored = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate")
         if stored != 0 { return stored }
         return Int(UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30") ?? 30
     }()
     @State private var customFrameRateText = UserDefaults.standard.string(forKey: "luma.defaultCustomFrameRate") ?? "30"
-    @State private var usesCustomFrameRate = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
+    @State private var usesCustomFrameRate = {
+        guard UserDefaults.standard.object(forKey: "luma.defaultFrameRate") != nil else { return false }
+        return UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0
+    }()
 
     let onCreate: (String, String, String, Int) -> Void
 
