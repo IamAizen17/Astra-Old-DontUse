@@ -28,7 +28,7 @@ enum EditorPalette {
     static var accent: Color {
         switch theme {
         case "Eye Protection": return Color(red: 0.78, green: 0.78, blue: 0.49)
-        case "Custom": return Color(red: 0.35, green: 0.75, blue: 1)
+        case "Custom": return Color(hex: UserDefaults.standard.string(forKey: "luma.customAccentHex") ?? "#00E09C")
         default: return Color(red: 0.0, green: 0.88, blue: 0.61)
         }
     }
