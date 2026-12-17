@@ -50,30 +50,44 @@ struct AppShellView: View {
     @AppStorage("luma.showTouches") private var showTouches = false
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                shell(isLandscape: geometry.size.width > geometry.size.height)
-                if isEditorPresented {
-                    EditorWorkspaceView(
-                        projectName: activeProject?.name ?? "New Project",
-                        onClose: {
-                            isEditorPresented = false
-                            activeProject = nil
-                        }
-                    )
-                    .preferredColorScheme(.dark)
-                    .ignoresSafeArea()
-                    .zIndex(1)
+        rootContent
+    }
+
+    private var rootContent: some View {
+        let editorPresented = isEditorPresented
+        let editorProjectName = activeProject?.name ?? "New Project"
+        return attachRootPresentations(
+            to: GeometryReader { geometry in
+                ZStack {
+                    shell(isLandscape: geometry.size.width > geometry.size.height)
+                    if editorPresented {
+                        EditorWorkspaceView(
+                            projectName: editorProjectName,
+                            onClose: {
+                                isEditorPresented = false
+                                activeProject = nil
+                            }
+                        )
+                        .preferredColorScheme(.dark)
+                        .ignoresSafeArea()
+                        .zIndex(1)
+                    }
                 }
             }
-        }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: importContentTypes) { (result: Result<URL, Error>) in
-            importProject(result)
-        }
-        .sheet(isPresented: $showShareSheet) {
-            LumaShareSheet(items: shareSheetItems)
-                .onDisappear(perform: cleanupExportFile)
-        }
+        )
+    }
+
+    private func attachRootPresentations<Content: View>(to content: Content) -> some View {
+        content
+            .fileImporter(
+                isPresented: $showImporter,
+                allowedContentTypes: importContentTypes,
+                onCompletion: importProject
+            )
+            .sheet(isPresented: $showShareSheet) {
+                LumaShareSheet(items: shareSheetItems)
+                    .onDisappear(perform: cleanupExportFile)
+            }
     }
 
     private func shell(isLandscape: Bool) -> some View {
