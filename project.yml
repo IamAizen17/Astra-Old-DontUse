@@ -1,0 +1,41 @@
+name: Luma
+options:
+  bundleIdPrefix: com.toxxictech
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++20"
+    CLANG_CXX_LIBRARY: "libc++"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: NO
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "Luma - Video Editor"
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+targets:
+  Luma:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/LumaEditor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.toxxictech.lumaeditor
+        PRODUCT_NAME: Luma
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/LumaEditor/Engine/Luma-Bridging-Header.h
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Sources/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: "Luma - Video Editor"
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight

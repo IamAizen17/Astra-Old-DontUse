@@ -1,45 +1,38 @@
-# Android APK and iOS IPA Builds
+# Build and Release
 
-GitHub Actions orchestrates Expo Application Services (EAS) cloud builds. The two platform jobs run independently, wait for their native builds to finish, download the binaries and publish them as GitHub Actions artifacts.
+## Local build
 
-## Outputs
-
-- Android: `Luma-Video-Editor-Android.apk`
-- iOS: `Luma-Video-Editor-iOS.ipa`
-
-The Android production profile requests an APK, not an Android App Bundle. The iOS production profile uses internal distribution and creates a provisioned IPA for eligible registered devices. App Store distribution is a separate release configuration.
-
-## One-time setup
-
-1. Create an Expo account at https://expo.dev.
-2. Create an Expo project for `luma-video-editor` and copy its project UUID.
-3. Create an Expo access token.
-4. In GitHub, open Settings -> Secrets and variables -> Actions and add:
-   - `EXPO_TOKEN`: the Expo access token.
-   - `EAS_PROJECT_ID`: the Expo project UUID.
-5. Configure EAS signing credentials for Android and iOS. Use an authenticated local EAS CLI session and the same project ID. EAS can manage the Android keystore and Apple signing credentials. iOS internal distribution requires Apple Developer Program access and valid device provisioning.
-
-The dynamic app config reads `EAS_PROJECT_ID` from the environment. Do not commit access tokens, signing certificates or provisioning profiles.
-
-## Run a build
-
-Push to `main`, or open Actions -> Luma Mobile Builds -> Run workflow. Both platform jobs run independently.
-
-When the workflow completes, open the workflow run's Artifacts section and download the Android APK and iOS IPA. Artifacts are retained for 14 days.
-
-The workflow checks the required secrets before starting a cloud build and runs the TypeScript check first.
-
-## Local commands
+Requirements: macOS, Xcode with iOS 16 SDK support, and XcodeGen.
 
 ```sh
-npm install
-npm run typecheck
-EAS_PROJECT_ID=<your-project-uuid> npx eas-cli build --platform android --profile production
-EAS_PROJECT_ID=<your-project-uuid> npx eas-cli build --platform ios --profile production
+brew install xcodegen
+xcodegen generate
+xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
 
-## Signing and distribution
+## GitHub Actions
 
-- EAS Build handles Android and iOS native compilation and signing.
-- iOS internal distribution is not App Store submission. App Store releases require an App Store distribution profile and App Store Connect configuration.
-- Android Play Store submission is not part of this workflow. The workflow produces an installable APK for testing and direct distribution.
+`.github/workflows/ios.yml` runs on macOS and builds the iOS Simulator target on every push and pull request. The simulator build does not require signing credentials.
+
+A signed IPA is produced when the repository variable `IOS_SIGNING_ENABLED` is set to `true` and these repository secrets are configured:
+
+- `IOS_CERTIFICATE_BASE64`: base64-encoded Apple Distribution .p12 certificate.
+- `IOS_CERTIFICATE_PASSWORD`: password for the .p12.
+- `IOS_PROVISIONING_PROFILE_BASE64`: base64-encoded App Store or Ad Hoc provisioning profile.
+- `IOS_TEAM_ID`: Apple Developer Team ID.
+
+The workflow imports the certificate into a temporary keychain, installs the provisioning profile, archives the app and exports an IPA. The bundle identifier is `com.toxxictech.lumaeditor`; the provisioning profile must match it.
+
+To encode signing files:
+
+```sh
+base64 -i distribution.p12 | pbcopy
+base64 -i profile.mobileprovision | pbcopy
+```
+
+Do not commit certificates, profiles, passwords or private keys. For App Store upload, configure App Store Connect distribution and upload separately; this workflow only creates the signed IPA artifact.
+
+## Artifacts
+
+- Unsigned simulator build: `Luma-iOS-Simulator` (zip).
+- Signed device build when signing is enabled: `Luma-iOS-IPA` (ipa).

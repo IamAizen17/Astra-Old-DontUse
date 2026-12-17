@@ -1,36 +1,29 @@
-# Editor Workspace UI Specification
+# Editor Workspace Specification
 
-## Visual reference
+## Reference layout
 
-The supplied portrait screenshot is the primary reference: near-black application chrome, project title bar, large black composition preview, compact transport row, dark timeline, centered vertical playhead, timecode badge and mint floating add button.
+The editor follows the supplied portrait screenshot.
 
-## Regions
+1. **Project header:** back affordance, editable project name, lock, settings and export.
+2. **Composition preview:** large black composition canvas with stable bounds.
+3. **Transport row:** undo/redo, preview sizing, previous frame, play/pause, next frame, start, add layer and fullscreen preview.
+4. **Timeline:** centered playhead, prominent timecode, ruler, layer lanes and floating add button.
+5. **Add sheet:** video, audio, text and shape entry points.
 
-### Header
-Back affordance, project title, lock control, editor settings and export entry point.
+## Layout behavior
 
-### Composition preview
-A stable black canvas placeholder. Future aspect-ratio and zoom controls must not cause unexpected layout shifts.
+- Respect iPhone safe areas.
+- Keep the preview geometry stable while timeline or contextual controls change.
+- Timeline scrolling must not move the playhead.
+- Playhead time must not be conflated with horizontal viewport offset.
+- The timeline must remain usable on compact phones and expand sensibly on iPad.
+- Use tabular timecode digits.
+- Maintain accessible labels and minimum practical touch targets.
 
-### Transport
-Undo/redo (disabled until command history exists), Full/Fit preview sizing, previous frame, play/pause, next frame, go to start, add layer and fullscreen preview entry.
+## Current implementation boundaries
 
-### Timeline
-The empty state follows the reference: a quiet dark timeline with a centered vertical playhead, timecode badge and floating add action. Once layers exist, the timeline reveals its ruler and track rows.
+The current layer list is transient UI state only. It is not a project document and does not persist. Play/pause is a presentation toggle; it does not drive media playback. Frame stepping changes the displayed timecode only. Export and settings sheets clearly state that their engine integration is pending.
 
-### Add sheet
-Video, Audio, Text and Shape. Current actions create UI-only sample rows. Media selection and authoring are not implemented.
+## Next UI work
 
-## Current interaction acceptance criteria
-
-- Playback toggles the visible play/pause state.
-- Frame stepping updates timecode and never goes below frame zero.
-- Lock toggles its visible state.
-- Preview sizing toggles Full/Fit.
-- Add actions create and select a sample layer row.
-- Settings and Export disclose their pending integration status.
-- Adding a layer reveals the ruler and track rows.
-
-## Out of scope for this UI milestone
-
-Real playback, media import, trimming, dragging, keyframes, effects, audio processing, undo/redo, project persistence and export. These will be connected to the native engine after the editor UI is reviewed.
+Replace placeholder controls with typed editor commands and project state. Add timeline horizontal viewport, scrubbing, snapping, track selection, reorder, trim handles, keyframe lanes and gesture arbitration without coupling view layout to engine implementation.

@@ -1,48 +1,53 @@
 # Luma - Video Editor
 
-Luma is a mobile video and motion-graphics editor for Android and iOS/iPadOS. The product is editor-first, with a shared React Native + TypeScript interface and a C++20 editing/media engine planned behind native platform adapters.
+Luma is an iOS-only video and motion-graphics editor. The app is built with SwiftUI and UIKit where precise interaction is required. The editing engine is C++20 behind a versioned C ABI, with Metal for GPU rendering and Apple's native media frameworks for decoding, encoding and audio.
 
 ## Current milestone
 
-The editor workspace is the first product surface and follows the supplied portrait reference: project header, composition preview, transport controls, centered timeline playhead, timecode and add-layer sheet. Home and the project library are deferred until the editor foundation is accepted.
+The first milestone is the native editor workspace, based on the supplied reference:
 
-The current editor is a UI foundation. It does not yet decode media, render effects, persist projects or export video. Those systems are implemented in later engine milestones.
+- Compact project header with lock, settings and export actions.
+- Composition preview.
+- Transport controls.
+- Timeline ruler, centered playhead, timecode and layer lanes.
+- Add-layer sheet.
 
-## Platform and technology
+This milestone establishes the UI and proves that Swift can call the C++ engine ABI. Media decoding, rendering, audio, project persistence and export are not implemented yet.
 
-- Android phones and tablets.
+## Platform and minimum OS
+
 - iPhone and iPad.
-- Shared UI: React Native + TypeScript.
-- Native app tooling: Expo.
-- Editing/media engine: C++20 behind a versioned C ABI.
-- iOS adapter: Swift; renderer: Metal.
-- Android adapter: Kotlin/JNI; renderer: Vulkan with a compatibility fallback.
-- Media: native hardware codecs where possible, with FFmpeg components where required.
+- Minimum deployment target: iOS 16.
+- No Android, web, React Native, Expo, EAS or browser build targets.
 
-## Build APK and IPA with GitHub Actions
+## Stack
 
-The `Luma Mobile Builds` workflow builds both native packages through EAS and uploads them as GitHub Actions artifacts.
+- UI: SwiftUI.
+- Precise timeline gestures: UIKit only where SwiftUI gesture handling is insufficient.
+- Engine: C++20 behind a versioned C ABI.
+- iOS adapter: Swift.
+- Renderer: Metal.
+- Decode: VideoToolbox first, FFmpeg only as a final compatibility fallback.
+- Encode: VideoToolbox.
+- Audio: AVAudioEngine.
+- Build: Xcode and XcodeGen; dependencies managed with Swift Package Manager where needed.
 
-Required repository secrets:
-- `EXPO_TOKEN`
-- `EAS_PROJECT_ID`
+## Build
 
-Complete the one-time Expo/EAS and Apple signing setup in [Build Guide](docs/BUILD.md). After setup, push to `main` or manually run the workflow from the GitHub Actions tab.
-
-## Local development
+Open `project.yml` with XcodeGen to generate `Luma.xcodeproj`:
 
 ```sh
-npm install
-npm run typecheck
-npx expo start
+brew install xcodegen
+xcodegen generate
+xcodebuild -project Luma.xcodeproj -scheme Luma -destination 'generic/platform=iOS Simulator' build
 ```
+
+GitHub Actions runs the iOS Simulator build on every push and pull request. A signed IPA is produced when the iOS signing secrets and repository variable are configured. See [docs/BUILD.md](docs/BUILD.md).
 
 ## Documentation
 
 - [Product foundation](docs/PRODUCT.md)
-- [Mobile UI architecture](docs/UI_ARCHITECTURE.md)
-- [Editor workspace specification](docs/EDITOR_UI.md)
-- [Android and iOS build guide](docs/BUILD.md)
-- [Roadmap](docs/ROADMAP.md)
-
-Application name: **Luma - Video Editor**.
+- [Editor UI specification](docs/EDITOR_UI.md)
+- [Engine architecture](docs/ENGINE_ARCHITECTURE.md)
+- [Build and signing](docs/BUILD.md)
+- [Implementation roadmap](docs/ROADMAP.md)

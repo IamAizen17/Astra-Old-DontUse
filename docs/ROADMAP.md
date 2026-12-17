@@ -1,47 +1,47 @@
-# Luma Roadmap
+# Implementation Roadmap
 
-## Milestone 1: Mobile editor workspace UI
-- [x] Establish Luma product identity and mobile-only direction.
-- [x] Remove browser and web application dependencies and plans.
-- [x] Build the shared React Native editor workspace for Android and iOS.
-- [x] Implement the reference-based preview, transport, timecode, playhead and add-layer sheet.
-- [ ] Validate on a physical 4 GB Android device.
-- [ ] Validate on iPhone and iPad.
-- [ ] Review and accept the editor workspace before Home work.
+## Phase 0: Native foundation
 
-## Milestone 2: Complete editor interaction design
-- [ ] Layer selection and contextual property inspector.
-- [ ] Native media picker integration.
-- [ ] Timeline viewport gestures and ruler scrubbing.
-- [ ] Track hierarchy, visibility, mute, solo and lock controls.
-- [ ] Transform controls and property panels.
-- [ ] Tablet layout refinement and accessibility review.
+- [x] Replace the cross-platform project with an iOS-only SwiftUI app.
+- [x] Establish the iOS 16 deployment target.
+- [x] Add a versioned C ABI and C++20 implementation skeleton.
+- [x] Prove Swift-to-C ABI invocation at app startup.
+- [ ] Verify the generated Xcode project and simulator build in CI.
 
-## Milestone 3: Native engine foundation
-- [ ] Define the versioned C ABI and error model.
-- [ ] Define project, composition, layer and media-reference schemas.
-- [ ] Establish command transactions and undo/redo.
-- [ ] Establish timeline timebase and frame scheduler.
-- [ ] Create C++20 core build for iOS and Android.
-- [ ] Add Swift and Kotlin/JNI adapters.
-- [ ] Add unit tests and cross-platform parity tests.
+## Phase 1: Editor UI
 
-## Milestone 4: Media and rendering
-- [ ] Hardware video decoding on iOS and Android.
-- [ ] Metal rendering backend.
-- [ ] Vulkan rendering backend with Android fallback strategy.
-- [ ] Shared composition and effects graph.
-- [ ] Keyframe evaluation and timeline playback.
-- [ ] Audio decode, mixing and processing.
-- [ ] Native export pipeline.
+- [x] Build the initial editor workspace against the supplied reference.
+- [x] Add transient layer creation and selection.
+- [ ] Extract editor state into typed domain models and commands.
+- [ ] Implement timeline viewport, ruler mapping, scrubbing and snapping.
+- [ ] Implement track hierarchy, selection, reorder and trim interactions.
+- [ ] Add keyframe lanes and gesture arbitration.
 
-## Milestone 5: Project workflow
-- [ ] Project persistence and recovery.
-- [ ] Home dashboard.
-- [ ] Projects library.
-- [ ] Assets library.
-- [ ] Application settings.
+## Phase 2: Engine boundary and media proof
 
-## Performance and release gates
+- [ ] Add ABI contract tests and lifecycle/error tests.
+- [ ] Implement project open/close and source metadata.
+- [ ] Decode one frame with VideoToolbox and retain FFmpeg as fallback.
+- [ ] Map CVPixelBuffer to MTLTexture using CVMetalTextureCache.
+- [ ] Present the texture in an MTKView-backed preview.
 
-The initial performance reference is an Android device with 4 GB RAM. Use adaptive preview resolution, bounded frame caches, limited worker concurrency and memory-pressure handling. Benchmark on physical Android and Apple devices. A milestone is not complete based on UI appearance alone; require tests and device validation appropriate to the changed area.
+## Phase 3: Playback and rendering
+
+- [ ] Implement Metal composition rendering.
+- [ ] Add cancellation and back-pressure for scrubbing.
+- [ ] Add bounded texture pools and device-tier preview resolution.
+- [ ] Match preview and export composition semantics.
+
+## Phase 4: Audio and export
+
+- [ ] Integrate AVAudioEngine playback and timeline mixing.
+- [ ] Implement VideoToolbox H.264/HEVC export.
+- [ ] Add export progress, cancellation and error recovery.
+- [ ] Evaluate optional software quality encoding based on benchmarks.
+
+## Phase 5: Low-end optimization
+
+- [ ] Profile A11-class devices and current iPhones/iPads.
+- [ ] Enforce memory budgets and memory-warning recovery.
+- [ ] Generate thumbnail-sized timeline assets.
+- [ ] Benchmark decode, render, audio and export under thermal pressure.
