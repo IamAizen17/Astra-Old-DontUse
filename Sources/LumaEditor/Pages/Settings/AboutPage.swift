@@ -4,13 +4,15 @@ import UIKit
 struct AboutPage: View {
     @EnvironmentObject private var toastCenter: LumaToastCenter
     @State private var selectedTab = AboutTab.about
+    @State private var patchNotes = LumaPatchNote.load()
 
     private var version: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
     }
 
     private var build: String {
-        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        let rawValue = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "7"
+        return String(format: "%04d", Int(rawValue) ?? 0)
     }
 
     var body: some View {
@@ -45,9 +47,7 @@ struct AboutPage: View {
                     .fill(LinearGradient(colors: [EditorPalette.accent.opacity(0.28), EditorPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(height: 190)
                 VStack(spacing: 12) {
-                    Image(systemName: "circle.hexagongrid.fill")
-                        .font(.system(size: 48, weight: .light))
-                        .foregroundStyle(EditorPalette.accent)
+                    LumaBrandMark(size: 58)
                     Text("LUMA")
                         .font(.system(size: 25, weight: .black, design: .rounded))
                         .tracking(4)
@@ -93,11 +93,15 @@ struct AboutPage: View {
                     .font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(EditorPalette.foreground)
             }
-            patchNote("Settings and diagnostics", detail: "Dedicated stress test results, detailed device information, and protected storage cleanup.")
-            patchNote("Touch visualization", detail: "One transparent touch marker follows the latest single tap without blocking the interface.")
-            patchNote("Notifications", detail: "Swipe-to-dismiss toasts with success and error sounds replace routine alert popups.")
-            patchNote("Navigation and layout", detail: "Floating dock presentation and dedicated About and Patch Notes tabs.")
-            patchNote("Localization", detail: "Expanded language coverage across app navigation, settings, and diagnostics.")
+            if patchNotes.isEmpty {
+                Text("No release notes are available.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(EditorPalette.muted)
+            } else {
+                ForEach(patchNotes) { note in
+                    patchNote(note.title, detail: note.detail)
+                }
+            }
         }
     }
 
@@ -137,4 +141,25 @@ struct AboutPage: View {
 private enum AboutTab {
     case about
     case patchNotes
+}
+
+
+private struct LumaPatchNote: Decodable, Identifiable {
+    let id: String
+    let title: String
+    let detail: String
+
+    static func load() -> [LumaPatchNote] {
+        guard let url = Bundle.main.url(forResource: "patches", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let document = try? JSONDecoder().decode(LumaPatchNotesDocument.self, from: data) else {
+            return []
+        }
+        return document.patches
+    }
+}
+
+private struct LumaPatchNotesDocument: Decodable {
+    let schemaVersion: Int
+    let patches: [LumaPatchNote]
 }
