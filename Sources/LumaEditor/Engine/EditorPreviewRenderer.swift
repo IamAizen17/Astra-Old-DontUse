@@ -26,7 +26,9 @@ public final class EditorPreviewRenderer: ObservableObject {
     private var updateTask: Task<Void, Never>?
     private var generation = UUID()
     private var isRendering = false
-    private var pendingRequest: RenderRequest?\n    private var interactiveTransformOverrides: [UUID: CGPoint] = [:]\n    private var lastRequest: RenderRequest?
+    private var pendingRequest: RenderRequest?
+    private var interactiveTransformOverrides: [UUID: CGPoint] = [:]
+    private var lastRequest: RenderRequest?
     private var waveformAttemptedIDs = Set<UUID>()
 
     public init() {
@@ -39,7 +41,8 @@ public final class EditorPreviewRenderer: ObservableObject {
         assetURLs: [UUID: URL],
         frame: Int64
     ) {
-        let request = RenderRequest(project: project, assetURLs: assetURLs, frame: frame, transformOverrides: interactiveTransformOverrides)\n        lastRequest = request
+        let request = RenderRequest(project: project, assetURLs: assetURLs, frame: frame, transformOverrides: interactiveTransformOverrides)
+        lastRequest = request
         guard !isRendering else {
             pendingRequest = request
             return
