@@ -44,6 +44,10 @@ struct AppShellView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            shell(isLandscape: isLandscape)
+    }
+
+    private func shell(isLandscape: Bool) -> some View {
         ZStack {
             EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
@@ -75,7 +79,7 @@ struct AppShellView: View {
         }
         .preferredColorScheme(theme == "Light" ? .light : .dark)
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
-        .safeAreaInset(edge: geometry.size.width > geometry.size.height ? .leading : .bottom, spacing: 0) {
+        .safeAreaInset(edge: isLandscape ? .leading : .bottom, spacing: 0) {
             LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true }, isLandscape: geometry.size.width > geometry.size.height)
         }
         .sheet(isPresented: $isComposerPresented) {
