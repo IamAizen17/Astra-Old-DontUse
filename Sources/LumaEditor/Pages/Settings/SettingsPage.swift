@@ -12,7 +12,7 @@ struct SettingsPage: View {
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
     @AppStorage("luma.defaultFrameRate") private var defaultFrameRate = 30
     @State private var showClearCache = false
-    @State private var showDeviceInfo = false
+    @State private var showDeviceInfo = false\n    @State private var showStorageInfo = false
     @State private var showBackupExporter = false
     @State private var showRestoreImporter = false
     @State private var backupDocument = LumaProjectDocument(data: Data())
@@ -75,7 +75,7 @@ struct SettingsPage: View {
                 section("PERFORMANCE") {
                     actionRow("Stress Test", icon: "waveform.path.ecg") { showDeviceInfo = true }
                     divider
-                    actionRow("Storage Management", icon: "externaldrive") { showDeviceInfo = true }
+                    actionRow("Storage Management", icon: "externaldrive") { showStorageInfo = true }
                     divider
                     actionRow("Clear Cache", icon: "trash") { showClearCache = true }
                     divider
@@ -109,7 +109,7 @@ struct SettingsPage: View {
             .frame(maxWidth: .infinity)
         }
         .confirmationDialog("Clear Luma cache?", isPresented: $showClearCache, titleVisibility: .visible) {
-            Button("Clear Cache", role: .destructive) {}
+            Button("Clear Cache", role: .destructive) { clearCache() }
             Button("Cancel", role: .cancel) {}
         } message: { Text("Only regenerable preview cache will be removed. Project files are not affected.") }
         .alert("Device Information", isPresented: $showDeviceInfo) {
@@ -117,7 +117,7 @@ struct SettingsPage: View {
         } message: {
             Text("\(UIDevice.current.model) · iOS \(UIDevice.current.systemVersion)\\nStress testing and detailed storage analysis will be enabled when the rendering engine is integrated.")
         }
-        .alert("Restore Projects", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
+        .alert("Storage Management", isPresented: $showStorageInfo) {\n            Button("Close", role: .cancel) {}\n        } message: { Text(storageSummary) }\n        .alert("Restore Projects", isPresented: Binding(get: { restoreMessage != nil }, set: { if !$0 { restoreMessage = nil } })) {
             Button("OK", role: .cancel) { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
         .fileExporter(isPresented: $showBackupExporter, document: backupDocument, contentType: .json, defaultFilename: "Luma-Projects-Backup") { _ in }
@@ -138,7 +138,7 @@ struct SettingsPage: View {
         }
     }
 
-    private var customAccentBinding: Binding<Color> {
+    private var storageSummary: String {\n        let urls = [FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first, FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first].compactMap { $0 }\n        let bytes = urls.reduce(Int64(0)) { total, url in\n            let values = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey])\n            return total + Int64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)\n        }\n        return String(format: "Documents and cache storage: %.1f MB\\nProject metadata is stored separately in app preferences.", Double(bytes) / 1_048_576)\n    }\n\n    private func clearCache() {\n        guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }\n        do {\n            let contents = try FileManager.default.contentsOfDirectory(at: cache, includingPropertiesForKeys: nil)\n            for url in contents { try FileManager.default.removeItem(at: url) }\n            restoreMessage = "Cache cleared."\n        } catch {\n            restoreMessage = "Could not clear cache: \\(error.localizedDescription)"\n        }\n    }\n\n    private var customAccentBinding: Binding<Color> {
         Binding(get: { Color(hex: customAccentHex) }, set: { customAccentHex = $0.toHex() })
     }
 
