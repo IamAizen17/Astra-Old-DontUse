@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           RUNTIME_ID="$(xcrun simctl list runtimes -j | jq -r '.runtimes[] | select(.name == "iOS 18.5" and .isAvailable == true) | .identifier' | head -n 1)"
-          DEVICE_TYPE="$(xcrun simctl list devicetypes -j | jq -r '.devicetypes[] | select(.name | startswith("iPhone")) | .identifier' | head -n 1)"
+          DEVICE_TYPE="$(xcrun simctl list devicetypes -j | jq -r '.devicetypes[] | select(.name == "iPhone 16" or .name == "iPhone 16 Pro" or .name == "iPhone 15") | .identifier' | head -n 1)"
           if [ -z "$RUNTIME_ID" ] || [ -z "$DEVICE_TYPE" ]; then
             echo "Could not resolve an available iOS 18.5 runtime and iPhone device type." >&2
             xcrun simctl list runtimes
