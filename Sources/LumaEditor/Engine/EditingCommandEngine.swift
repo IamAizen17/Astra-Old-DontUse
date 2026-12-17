@@ -122,8 +122,8 @@ public final class EditingCommandEngine {
                 copy.order = nextOrder.partialValue
                 composition.layers.append(copy)
                 for trackIndex in composition.tracks.indices {
-                    if let memberIndex = composition.tracks[trackIndex].layerIDs.firstIndex(of: layerID) {
-                        composition.tracks[trackIndex].layerIDs.insert(copy.id, at: memberIndex + 1)
+                    if composition.tracks[trackIndex].layerIDs.contains(layerID) {
+                        composition.tracks[trackIndex].layerIDs.append(copy.id)
                     }
                 }
             }
@@ -135,6 +135,10 @@ public final class EditingCommandEngine {
                 let item = ordered.remove(at: sourceIndex)
                 ordered.insert(item, at: destinationIndex)
                 composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                let positions = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($0.element.id, $0.offset) })
+                for trackIndex in composition.tracks.indices {
+                    composition.tracks[trackIndex].layerIDs.sort { (positions[$0] ?? Int.max) < (positions[$1] ?? Int.max) }
+                }
             }
         case let .moveLayer(compositionID, layerID, startFrame):
             try updateLayer(compositionID, layerID: layerID, in: &project) { layer, compositionDuration in
