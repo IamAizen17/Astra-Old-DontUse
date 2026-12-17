@@ -7,7 +7,7 @@ on:
         description: "How many days to keep the IPA artifact"
         required: true
         type: choice
-        default: "30"
+        default: "7"
         options:
           - "7"
           - "14"
