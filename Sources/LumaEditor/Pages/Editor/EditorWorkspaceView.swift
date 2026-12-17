@@ -274,7 +274,7 @@ struct EditorWorkspaceView: View {
                             .stroke(layer.kind.tint, lineWidth: 1)
                     }
                     .overlay(alignment: .leading) {
-                        Text(layer.kind.rawValue)
+                        Text(LocalizedStringKey(layer.kind.rawValue))
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.9))
                             .padding(.horizontal, 9)
@@ -310,7 +310,7 @@ struct EditorWorkspaceView: View {
                             Image(systemName: kind.symbol)
                                 .font(.system(size: 25, weight: .semibold))
                                 .foregroundStyle(EditorPalette.accent)
-                            Text(kind.rawValue)
+                            Text(LocalizedStringKey(kind.rawValue))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.white)
                         }
@@ -328,10 +328,10 @@ struct EditorWorkspaceView: View {
 
     private func informationalSheet(title: String, message: String) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(.white)
-            Text(message)
+            Text(LocalizedStringKey(message))
                 .font(.system(size: 14))
                 .foregroundStyle(.white.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)

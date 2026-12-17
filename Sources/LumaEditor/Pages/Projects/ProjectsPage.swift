@@ -129,7 +129,7 @@ struct ProjectsPage: View {
             .modifier(LumaGlassSurface(radius: 11))
             Menu {
                 Picker("Sort Projects · \(sort.title)", selection: $sort) {
-                    ForEach(ProjectSort.allCases) { option in Text(option.title).tag(option) }
+                    ForEach(ProjectSort.allCases) { option in Text(LocalizedStringKey(option.title)).tag(option) }
                 }
             } label: {
                 Label("Sort · \(sort.title)", systemImage: "arrow.up.arrow.down")
@@ -241,11 +241,11 @@ private struct FormSheet: View {
     var body: some View {
         NavigationView {
             Form { TextField(placeholder, text: $value) }
-                .navigationTitle(title)
+                .navigationTitle(Text(LocalizedStringKey(title)))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose) }
-                    ToolbarItem(placement: .confirmationAction) { Button(actionTitle, action: action).disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
+                    ToolbarItem(placement: .confirmationAction) { Button(LocalizedStringKey(actionTitle), action: action).disabled(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
                 }
         }
         .preferredColorScheme(.dark)

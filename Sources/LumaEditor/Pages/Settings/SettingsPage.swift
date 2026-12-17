@@ -217,7 +217,7 @@ struct SettingsPage: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 10, weight: .bold)).tracking(1.7).foregroundStyle(EditorPalette.muted)
+            Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .bold)).tracking(1.7).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0, content: content)
                 .padding(.horizontal, 13)
                 .modifier(LumaGlassSurface(radius: 14))
@@ -227,7 +227,7 @@ struct SettingsPage: View {
     private func settingRow<Control: View>(_ title: String, icon: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
             Spacer(minLength: 6)
             control().font(.system(size: 12))
         }
@@ -263,7 +263,7 @@ struct SettingsPage: View {
         Button { open(url) } label: {
             VStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: 17))
-                Text(title).font(.system(size: 10, weight: .medium))
+                Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .medium))
             }
             .foregroundStyle(EditorPalette.accent)
         }

@@ -405,7 +405,7 @@ private struct LumaDock: View {
         Button(action: perform) {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.system(size: 17))
-                Text(title).font(.system(size: 10, weight: .semibold))
+                Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .semibold))
             }
             .foregroundStyle(disabled ? EditorPalette.muted.opacity(0.4) : EditorPalette.accent)
             .frame(width: isLandscape ? 58 : 74, height: 48)
@@ -421,7 +421,7 @@ private struct LumaDock: View {
                 Image(systemName: icon)
                     .font(.system(size: 18, weight: selectedPage == page ? .semibold : .regular))
                     .frame(height: 21)
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .font(.system(size: 9, weight: selectedPage == page ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -578,13 +578,13 @@ private struct SettingsLandingPage: View {
 
     private func settingsGroup(_ title: String, rows: [(String, String)]) -> some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text(title).font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
+            Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.muted)
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { entry in
                     let row = entry.element
                     HStack(spacing: 12) {
                         Image(systemName: row.1).foregroundStyle(EditorPalette.accent).frame(width: 23)
-                        Text(row.0).font(.system(size: 14, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+                        Text(LocalizedStringKey(row.0)).font(.system(size: 14, weight: .medium)).foregroundStyle(EditorPalette.foreground)
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(EditorPalette.muted)
                     }
@@ -790,12 +790,12 @@ private struct CompositionSheet: View {
     }
 
     private func fieldLabel(_ title: String) -> some View {
-        Text(title).font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(EditorPalette.muted)
+        Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .bold)).tracking(1.5).foregroundStyle(EditorPalette.muted)
     }
 
     private func ratioInput(_ title: String, value: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(EditorPalette.muted)
+            Text(LocalizedStringKey(title)).font(.system(size: 10, weight: .medium)).foregroundStyle(EditorPalette.muted)
             TextField("16", text: value)
                 .keyboardType(.numberPad)
                 .padding(11)
@@ -808,7 +808,7 @@ private struct CompositionSheet: View {
         HStack(spacing: 7) {
             ForEach(options, id: \.self) { option in
                 Button { action(option) } label: {
-                    Text(option)
+                    Text(LocalizedStringKey(option))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(selected == option ? Color.black : .white)
                         .frame(maxWidth: .infinity)

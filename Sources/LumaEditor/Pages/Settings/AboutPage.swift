@@ -107,10 +107,10 @@ struct AboutPage: View {
                 .foregroundStyle(EditorPalette.accent)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
+                Text(LocalizedStringKey(title))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(EditorPalette.foreground)
-                Text(detail)
+                Text(LocalizedStringKey(detail))
                     .font(.system(size: 12))
                     .foregroundStyle(EditorPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -123,7 +123,7 @@ struct AboutPage: View {
 
     private func aboutValue(_ title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title.uppercased())
+            Text(LocalizedStringKey(title)).textCase(.uppercase)
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.1)
                 .foregroundStyle(EditorPalette.muted)
