@@ -1,11 +1,25 @@
 #include "LumaEngine.h"
 
 #include <new>
+#include <limits>
 
 struct LumaEngineHandle {};
 
 extern "C" uint32_t luma_engine_abi_version(void) {
     return LUMA_ENGINE_ABI_VERSION;
+}
+
+extern "C" LumaEngineStatus luma_engine_frame_to_time(int64_t frame, int32_t frame_rate_numerator, int32_t frame_rate_denominator, int64_t *time_value, int32_t *time_scale) {
+    if (frame < 0 || frame_rate_numerator <= 0 || frame_rate_denominator <= 0 || time_value == nullptr || time_scale == nullptr) {
+        return LUMA_ENGINE_INVALID_ARGUMENT;
+    }
+    int64_t scaled_frame = 0;
+    if (__builtin_mul_overflow(frame, static_cast<int64_t>(frame_rate_denominator), &scaled_frame)) {
+        return LUMA_ENGINE_INVALID_ARGUMENT;
+    }
+    *time_value = scaled_frame;
+    *time_scale = frame_rate_numerator;
+    return LUMA_ENGINE_OK;
 }
 
 extern "C" LumaEngineHandle *luma_engine_create(void) {
