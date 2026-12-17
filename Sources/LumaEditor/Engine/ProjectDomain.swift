@@ -30,6 +30,20 @@ public struct RationalFrameRate: Codable, Equatable, Hashable {
 
     public var framesPerSecond: Double { Double(numerator) / Double(denominator) }
 
+    private enum CodingKeys: String, CodingKey { case numerator, denominator }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(values.decode(Int32.self, forKey: .numerator), values.decode(Int32.self, forKey: .denominator))
+    }
+
+    private init(normalizedNumerator: Int32, denominator: Int32) {
+        self.numerator = normalizedNumerator
+        self.denominator = denominator
+    }
+
+    public static let fps30 = RationalFrameRate(normalizedNumerator: 30, denominator: 1)
+
     private static func gcd(_ lhs: Int32, _ rhs: Int32) -> Int32 {
         var a = lhs
         var b = rhs
@@ -58,7 +72,7 @@ public struct CompositionSettings: Codable, Equatable {
     public var durationFrames: Int64
     public var background: RGBAColor
 
-    public init(width: Int = 1080, height: Int = 1920, frameRate: RationalFrameRate = try! RationalFrameRate(30), durationFrames: Int64 = 900, background: RGBAColor = .black) {
+    public init(width: Int = 1080, height: Int = 1920, frameRate: RationalFrameRate = .fps30, durationFrames: Int64 = 900, background: RGBAColor = .black) {
         self.width = width; self.height = height; self.frameRate = frameRate
         self.durationFrames = durationFrames; self.background = background
     }
@@ -204,8 +218,20 @@ public enum ProjectValidator {
         for composition in project.compositions {
             let settings = composition.settings
             guard settings.width > 0, settings.height > 0 else { throw ProjectValidationError.invalidResolution }
+            guard settings.frameRate.numerator > 0, settings.frameRate.denominator > 0 else { throw ProjectValidationError.invalidFrameRate }
+            let color = settings.background
+            guard [color.red, color.green, color.blue, color.alpha].allSatisfy({ $0.isFinite && (0...1).contains($0) }) else { throw ProjectValidationError.invalidResolution }
             guard settings.durationFrames > 0 else { throw ProjectValidationError.invalidDuration }
             guard Set(composition.layers.map(\.id)).count == composition.layers.count else { throw ProjectValidationError.duplicateLayerID }
+            let layerIDs = Set(composition.layers.map(\.id))
+            guard Set(composition.tracks.map(\.id)).count == composition.tracks.count,
+                  Set(composition.tracks.map(\.order)).count == composition.tracks.count else { throw ProjectValidationError.invalidLayerOrder }
+            var assignedLayerIDs = Set<UUID>()
+            for track in composition.tracks {
+                for layerID in track.layerIDs {
+                    guard layerIDs.contains(layerID), assignedLayerIDs.insert(layerID).inserted else { throw ProjectValidationError.invalidLayerOrder }
+                }
+            }
             guard Set(composition.layers.map(\.order)).count == composition.layers.count else { throw ProjectValidationError.invalidLayerOrder }
             for layer in composition.layers {
                 guard layer.startFrame >= 0, layer.sourceInFrame >= 0, layer.sourceOutFrame > layer.sourceInFrame,
