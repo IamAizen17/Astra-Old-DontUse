@@ -11,7 +11,7 @@
 
 ## Project and composition domain
 
-`ProjectDomain.swift` defines stable UUID-backed project, composition, layer, asset, track, property and keyframe records. Frame rates are rational values. Imported documents are validated for schema version, resolution, duration, stable IDs, asset references, layer timing, track membership, and precomposition cycles.
+`ProjectDomain.swift` defines the stable UUID-backed `LumaProjectModel`, composition, layer, asset, track, property and keyframe records. The existing `LumaProjectDocument` remains the separate SwiftUI metadata backup/export wrapper. Frame rates are rational values. Imported documents are validated for schema version, resolution, duration, stable IDs, asset references, layer timing, track membership, and precomposition cycles.
 
 `TimelineEngine.swift` provides rational frame/time conversion, frame ranges, track relationships, viewport coordinate transforms, anchored zoom, panning, source-bounded trimming and split calculations. Timeline viewport state is transient and is not serialized into the composition.
 
