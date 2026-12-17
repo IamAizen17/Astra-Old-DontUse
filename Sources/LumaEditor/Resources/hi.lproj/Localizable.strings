@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "आस्पेक्ट रेशियो";
 "RESOLUTION" = "रिज़ॉल्यूशन";
 "FRAME RATE" = "फ़्रेम दर";
+
+"Back" = "वापस";
+"Unlock project" = "प्रोजेक्ट अनलॉक करें";
+"Lock project" = "प्रोजेक्ट लॉक करें";
+"Editor settings" = "एडिटर सेटिंग्स";
+"Fit" = "फ़िट करें";
+"Full" = "पूरा";
+"Toggle preview sizing" = "प्रीव्यू का आकार बदलें";
+"Undo" = "पूर्ववत करें";
+"Redo" = "फिर से करें";
+"Previous frame" = "पिछला फ़्रेम";
+"Pause" = "रोकें";
+"Play" = "चलाएँ";
+"Next frame" = "अगला फ़्रेम";
+"Go to start" = "शुरुआत पर जाएँ";
+"Add layer" = "लेयर जोड़ें";
+"Fullscreen preview" = "पूर्ण स्क्रीन प्रीव्यू";
+"Add media or layer" = "मीडिया या लेयर जोड़ें";
+"Add to Project" = "प्रोजेक्ट में जोड़ें";
+"Select %@" = "%@ चुनें";
+"%@ Layer" = "%@ लेयर";
+"Luma Default" = "Luma डिफ़ॉल्ट";
+"Light" = "हल्का";
+"Dark" = "गहरा";

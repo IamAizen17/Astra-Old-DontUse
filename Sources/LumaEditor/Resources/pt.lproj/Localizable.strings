@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "PROPORÇÃO";
 "RESOLUTION" = "RESOLUÇÃO";
 "FRAME RATE" = "TAXA DE FOTOGRAMAS";
+
+"Back" = "Voltar";
+"Unlock project" = "Desbloquear projeto";
+"Lock project" = "Bloquear projeto";
+"Editor settings" = "Definições do editor";
+"Fit" = "Ajustar";
+"Full" = "Completo";
+"Toggle preview sizing" = "Alternar tamanho da pré-visualização";
+"Undo" = "Anular";
+"Redo" = "Refazer";
+"Previous frame" = "Fotograma anterior";
+"Pause" = "Pausar";
+"Play" = "Reproduzir";
+"Next frame" = "Fotograma seguinte";
+"Go to start" = "Ir para o início";
+"Add layer" = "Adicionar camada";
+"Fullscreen preview" = "Pré-visualização em ecrã inteiro";
+"Add media or layer" = "Adicionar multimédia ou camada";
+"Add to Project" = "Adicionar ao projeto";
+"Select %@" = "Selecionar %@";
+"%@ Layer" = "Camada %@";
+"Luma Default" = "Luma predefinido";
+"Light" = "Claro";
+"Dark" = "Escuro";

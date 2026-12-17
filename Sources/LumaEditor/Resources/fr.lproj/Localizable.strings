@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "FORMAT D’IMAGE";
 "RESOLUTION" = "RÉSOLUTION";
 "FRAME RATE" = "FRÉQUENCE D’IMAGES";
+
+"Back" = "Retour";
+"Unlock project" = "Déverrouiller le projet";
+"Lock project" = "Verrouiller le projet";
+"Editor settings" = "Réglages de l’éditeur";
+"Fit" = "Ajuster";
+"Full" = "Plein écran";
+"Toggle preview sizing" = "Modifier la taille de l’aperçu";
+"Undo" = "Annuler";
+"Redo" = "Rétablir";
+"Previous frame" = "Image précédente";
+"Pause" = "Pause";
+"Play" = "Lire";
+"Next frame" = "Image suivante";
+"Go to start" = "Aller au début";
+"Add layer" = "Ajouter un calque";
+"Fullscreen preview" = "Aperçu plein écran";
+"Add media or layer" = "Ajouter un média ou un calque";
+"Add to Project" = "Ajouter au projet";
+"Select %@" = "Sélectionner %@";
+"%@ Layer" = "Calque %@";
+"Luma Default" = "Luma par défaut";
+"Light" = "Clair";
+"Dark" = "Sombre";

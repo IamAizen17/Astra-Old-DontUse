@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "OGO AKỤ";
 "RESOLUTION" = "MKPEBI";
 "FRAME RATE" = "Ọsọ FREmụ";
+
+"Back" = "Laghachi";
+"Unlock project" = "Mepee ọrụ";
+"Lock project" = "Kpọchie ọrụ";
+"Editor settings" = "Ntọala onye ndezi";
+"Fit" = "Dabara";
+"Full" = "Zuru oke";
+"Toggle preview sizing" = "Gbanwee nha nlele";
+"Undo" = "Kagbuo";
+"Redo" = "Megharịa";
+"Previous frame" = "Fremụ gara aga";
+"Pause" = "Kwụsị";
+"Play" = "Kpọọ";
+"Next frame" = "Fremụ na-esote";
+"Go to start" = "Gaa na mbido";
+"Add layer" = "Tinye oyi akwa";
+"Fullscreen preview" = "Nlele ihuenyo zuru oke";
+"Add media or layer" = "Tinye mgbasa ozi ma ọ bụ oyi akwa";
+"Add to Project" = "Tinye na Ọrụ";
+"Select %@" = "Họrọ %@";
+"%@ Layer" = "Oyi akwa %@";
+"Luma Default" = "Luma nke ndabara";
+"Light" = "Ìhè";
+"Dark" = "Ọchịchịrị";

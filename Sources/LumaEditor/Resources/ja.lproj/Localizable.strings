@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "アスペクト比";
 "RESOLUTION" = "解像度";
 "FRAME RATE" = "フレームレート";
+
+"Back" = "戻る";
+"Unlock project" = "プロジェクトのロックを解除";
+"Lock project" = "プロジェクトをロック";
+"Editor settings" = "エディター設定";
+"Fit" = "全体表示";
+"Full" = "全画面";
+"Toggle preview sizing" = "プレビューサイズを切り替え";
+"Undo" = "元に戻す";
+"Redo" = "やり直す";
+"Previous frame" = "前のフレーム";
+"Pause" = "一時停止";
+"Play" = "再生";
+"Next frame" = "次のフレーム";
+"Go to start" = "先頭へ移動";
+"Add layer" = "レイヤーを追加";
+"Fullscreen preview" = "全画面プレビュー";
+"Add media or layer" = "メディアまたはレイヤーを追加";
+"Add to Project" = "プロジェクトに追加";
+"Select %@" = "%@を選択";
+"%@ Layer" = "%@レイヤー";
+"Luma Default" = "Lumaのデフォルト";
+"Light" = "ライト";
+"Dark" = "ダーク";

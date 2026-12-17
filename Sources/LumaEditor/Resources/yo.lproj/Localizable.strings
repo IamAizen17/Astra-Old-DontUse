@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "ÌPÍNDỌ́GBÀ APÁ";
 "RESOLUTION" = "ÌPINNU";
 "FRAME RATE" = "OṢÙWỌ̀N FÍRẸ́MÙ";
+
+"Back" = "Padà";
+"Unlock project" = "Ṣí ìdènà iṣẹ́";
+"Lock project" = "Tì iṣẹ́ pa";
+"Editor settings" = "Ètò olóòtú";
+"Fit" = "Tó sí ìwọ̀n";
+"Full" = "Kíkún";
+"Toggle preview sizing" = "Yí ìwọ̀n àwòrán àkọ́kọ́ padà";
+"Undo" = "Yí padà sẹ́yìn";
+"Redo" = "Tún ṣe";
+"Previous frame" = "Fírẹ́mù tó ṣáájú";
+"Pause" = "Dá dúró";
+"Play" = "Ṣeré";
+"Next frame" = "Fírẹ́mù tó tẹ̀lé";
+"Go to start" = "Lọ sí ìbẹ̀rẹ̀";
+"Add layer" = "Fi fẹ́lẹ́fẹ́lẹ́ kún un";
+"Fullscreen preview" = "Àwòrán ojú-ìbòjú kíkún";
+"Add media or layer" = "Fi media tàbí fẹ́lẹ́fẹ́lẹ́ kún un";
+"Add to Project" = "Fi kún Iṣẹ́";
+"Select %@" = "Yan %@";
+"%@ Layer" = "Fẹ́lẹ́fẹ́lẹ́ %@";
+"Luma Default" = "Luma Àìyípadà";
+"Light" = "Ìmọ́lẹ̀";
+"Dark" = "Òkùnkùn";

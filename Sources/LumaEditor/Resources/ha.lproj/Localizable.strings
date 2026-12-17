@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "RABON GIRMA";
 "RESOLUTION" = "ƘUDURI";
 "FRAME RATE" = "YAWAN FIRAM";
+
+"Back" = "Baya";
+"Unlock project" = "Buɗe aikin";
+"Lock project" = "Kulle aikin";
+"Editor settings" = "Saitunan editan";
+"Fit" = "Daidaita";
+"Full" = "Cikakke";
+"Toggle preview sizing" = "Canja girman samfoti";
+"Undo" = "Soke";
+"Redo" = "Maimaita";
+"Previous frame" = "Firam ɗin baya";
+"Pause" = "Dakatar";
+"Play" = "Kunna";
+"Next frame" = "Firam na gaba";
+"Go to start" = "Je zuwa farko";
+"Add layer" = "Ƙara layi";
+"Fullscreen preview" = "Samfoti cikakken allo";
+"Add media or layer" = "Ƙara bidiyo ko layi";
+"Add to Project" = "Ƙara zuwa aiki";
+"Select %@" = "Zaɓi %@";
+"%@ Layer" = "Layin %@";
+"Luma Default" = "Luma na asali";
+"Light" = "Haske";
+"Dark" = "Duhu";

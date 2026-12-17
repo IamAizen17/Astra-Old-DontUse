@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "نسبة العرض";
 "RESOLUTION" = "الدقة";
 "FRAME RATE" = "معدل الإطارات";
+
+"Back" = "رجوع";
+"Unlock project" = "إلغاء قفل المشروع";
+"Lock project" = "قفل المشروع";
+"Editor settings" = "إعدادات المحرر";
+"Fit" = "ملاءمة";
+"Full" = "كامل";
+"Toggle preview sizing" = "تبديل حجم المعاينة";
+"Undo" = "تراجع";
+"Redo" = "إعادة";
+"Previous frame" = "الإطار السابق";
+"Pause" = "إيقاف مؤقت";
+"Play" = "تشغيل";
+"Next frame" = "الإطار التالي";
+"Go to start" = "الانتقال إلى البداية";
+"Add layer" = "إضافة طبقة";
+"Fullscreen preview" = "معاينة بملء الشاشة";
+"Add media or layer" = "إضافة وسائط أو طبقة";
+"Add to Project" = "إضافة إلى المشروع";
+"Select %@" = "تحديد %@";
+"%@ Layer" = "طبقة %@";
+"Luma Default" = "إعداد Luma الافتراضي";
+"Light" = "فاتح";
+"Dark" = "داكن";

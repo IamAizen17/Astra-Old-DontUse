@@ -51,3 +51,27 @@
 "ASPECT RATIO" = "宽高比";
 "RESOLUTION" = "分辨率";
 "FRAME RATE" = "帧率";
+
+"Back" = "返回";
+"Unlock project" = "解锁项目";
+"Lock project" = "锁定项目";
+"Editor settings" = "编辑器设置";
+"Fit" = "适应";
+"Full" = "完整";
+"Toggle preview sizing" = "切换预览尺寸";
+"Undo" = "撤销";
+"Redo" = "重做";
+"Previous frame" = "上一帧";
+"Pause" = "暂停";
+"Play" = "播放";
+"Next frame" = "下一帧";
+"Go to start" = "跳到开头";
+"Add layer" = "添加图层";
+"Fullscreen preview" = "全屏预览";
+"Add media or layer" = "添加媒体或图层";
+"Add to Project" = "添加到项目";
+"Select %@" = "选择%@";
+"%@ Layer" = "%@图层";
+"Luma Default" = "Luma 默认";
+"Light" = "浅色";
+"Dark" = "深色";
