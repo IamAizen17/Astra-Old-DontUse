@@ -34,7 +34,6 @@ jobs:
       - name: Generate Xcode project
         run: |
           xcodegen generate
-          if grep -q 'Unknown key "resources"' /dev/null 2>/dev/null; then exit 1; fi
       - name: Select available iPhone Simulator
         id: simulator
         run: |
