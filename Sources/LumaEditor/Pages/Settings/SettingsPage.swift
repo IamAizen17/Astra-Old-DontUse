@@ -9,7 +9,11 @@ struct SettingsPage: View {
     @AppStorage("luma.customAccentHex") private var customAccentHex = "#00E09C"
     @AppStorage("luma.showTouches") private var showTouches = false
     @AppStorage("luma.defaultRatio") private var defaultRatio = "16:9"
+    @AppStorage("luma.defaultCustomWidth") private var defaultCustomWidth = "1080"
+    @AppStorage("luma.defaultCustomHeight") private var defaultCustomHeight = "1080"
     @AppStorage("luma.defaultResolution") private var defaultResolution = "1080p"
+    @AppStorage("luma.defaultCustomResolutionWidth") private var defaultCustomResolutionWidth = "1080"
+    @AppStorage("luma.defaultCustomResolutionHeight") private var defaultCustomResolutionHeight = "1080"
     @AppStorage("luma.defaultFrameRate") private var defaultFrameRate = 30
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
     @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
@@ -78,14 +82,34 @@ struct SettingsPage: View {
                 section("PROJECT DEFAULTS") {
                     settingRow("Aspect Ratio", icon: "aspectratio") {
                         Picker("Aspect Ratio", selection: $defaultRatio) {
-                            ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"], id: \.self) { Text($0).tag($0) }
+                            ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"], id: \.self) { Text($0).tag($0) }
                         }.labelsHidden().tint(EditorPalette.accent)
+                    }
+                    if defaultRatio == "Custom" {
+                        divider
+                        settingRow("Custom Ratio Width", icon: "arrow.left.and.right") {
+                            TextField("Width", text: $defaultCustomWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        }
+                        divider
+                        settingRow("Custom Ratio Height", icon: "arrow.up.and.down") {
+                            TextField("Height", text: $defaultCustomHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        }
                     }
                     divider
                     settingRow("Resolution", icon: "viewfinder") {
                         Picker("Resolution", selection: $defaultResolution) {
-                            ForEach(["480p", "720p", "1080p", "2K", "4K"], id: \.self) { Text($0).tag($0) }
+                            ForEach(["480p", "720p", "1080p", "2K", "4K", "Custom"], id: \.self) { Text($0).tag($0) }
                         }.labelsHidden().tint(EditorPalette.accent)
+                    }
+                    if defaultResolution == "Custom" {
+                        divider
+                        settingRow("Custom Width (px)", icon: "arrow.left.and.right") {
+                            TextField("Width", text: $defaultCustomResolutionWidth).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        }
+                        divider
+                        settingRow("Custom Height (px)", icon: "arrow.up.and.down") {
+                            TextField("Height", text: $defaultCustomResolutionHeight).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 72)
+                        }
                     }
                     divider
                     settingRow("Frame Rate", icon: "speedometer") {
@@ -148,10 +172,9 @@ struct SettingsPage: View {
         } message: {
             Text(stressSummary)
         }
-        .alert("About Luma", isPresented: $showAbout) {
-            Button("Close", role: .cancel) {}
-        } message: {
-            Text("Luma Video Editor\nVersion \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")\nA native mobile composition and video editing workspace.")
+        .sheet(isPresented: $showAbout) {
+            AboutPage()
+                .preferredColorScheme(.dark)
         }
         .alert("Storage Management", isPresented: $showStorageInfo) {
             Button("Close", role: .cancel) {}

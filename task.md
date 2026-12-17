@@ -103,3 +103,8 @@ Status legend: [x] implemented in source; [ ] not complete. A checked implementa
 - [x] Replace shallow storage estimate with recursive app-container storage accounting.
 - [x] Display device model, OS, processor, memory, and thermal information from runtime APIs.
 - [x] Respect Reduce Motion in the Home hero animation.
+
+- [x] Persist custom aspect-ratio and custom-resolution dimensions across new projects and app restarts.
+- [x] Validate custom composition dimensions before creating a project.
+- [x] Add the full About page entry point (standalone About screen).
+- [x] Add an opaque legacy dock option and a frosted material dock on iOS 18+.

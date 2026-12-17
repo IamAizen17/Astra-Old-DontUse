@@ -78,8 +78,8 @@ struct HomePage: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0.055, green: 0.24, blue: 0.20),
-                            Color(red: 0.055, green: 0.13, blue: 0.15),
+                            Color(red: 0.055, green: 0.16, blue: 0.31),
+                            Color(red: 0.045, green: 0.10, blue: 0.19),
                             EditorPalette.surface
                         ],
                         startPoint: .topLeading,

@@ -87,7 +87,7 @@ private final class TouchTrackingGestureRecognizer: UIGestureRecognizer {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         activeTouches.formUnion(touches)
-        state = .began
+        state = state == .possible ? .began : .changed
         publish()
     }
 

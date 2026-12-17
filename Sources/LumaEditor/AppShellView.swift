@@ -80,9 +80,7 @@ struct AppShellView: View {
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
-                UserDefaults.standard.set(ratio, forKey: "luma.defaultRatio")
-                UserDefaults.standard.set(resolution, forKey: "luma.defaultResolution")
-                UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
+                persistCompositionDefaults(ratio: ratio, resolution: resolution, frameRate: frameRate)
                 let project = projectStore.create(
                     name: name,
                     aspectRatio: ratio,
@@ -171,6 +169,30 @@ struct AppShellView: View {
             showExporter = true
         } catch { importError = error.localizedDescription }
     }
+
+    private func persistCompositionDefaults(ratio: String, resolution: String, frameRate: Int) {
+        let standardRatios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"]
+        let ratioParts = ratio.split(separator: ":")
+        if standardRatios.contains(ratio) {
+            UserDefaults.standard.set(ratio, forKey: "luma.defaultRatio")
+        } else if ratioParts.count == 2 {
+            UserDefaults.standard.set("Custom", forKey: "luma.defaultRatio")
+            UserDefaults.standard.set(String(ratioParts[0]), forKey: "luma.defaultCustomWidth")
+            UserDefaults.standard.set(String(ratioParts[1]), forKey: "luma.defaultCustomHeight")
+        }
+        let standardResolutions = ["480p", "720p", "1080p", "2K", "4K"]
+        if standardResolutions.contains(resolution) {
+            UserDefaults.standard.set(resolution, forKey: "luma.defaultResolution")
+        } else {
+            let dimensions = resolution.split(separator: "×").map { $0.trimmingCharacters(in: .whitespaces) }
+            if dimensions.count == 2, Int(dimensions[0]) != nil, Int(dimensions[1]) != nil {
+                UserDefaults.standard.set("Custom", forKey: "luma.defaultResolution")
+                UserDefaults.standard.set(dimensions[0], forKey: "luma.defaultCustomResolutionWidth")
+                UserDefaults.standard.set(dimensions[1], forKey: "luma.defaultCustomResolutionHeight")
+            }
+        }
+        UserDefaults.standard.set(frameRate, forKey: "luma.defaultFrameRate")
+    }
 }
 
 private struct LumaDock: View {
@@ -183,9 +205,12 @@ private struct LumaDock: View {
     let onDelete: () -> Void
     let isLandscape: Bool
     @AppStorage("luma.disableLiquidGlass") private var disableLiquidGlass = false
+    @AppStorage("luma.uiStyleOverride") private var uiStyleOverride = "System"
 
     private var dockMaterial: AnyShapeStyle {
-        disableLiquidGlass ? AnyShapeStyle(EditorPalette.surface) : AnyShapeStyle(.ultraThinMaterial)
+        if disableLiquidGlass || uiStyleOverride == "iOS 16" { return AnyShapeStyle(EditorPalette.surface) }
+        if #available(iOS 18.0, *) { return AnyShapeStyle(.ultraThinMaterial) }
+        return AnyShapeStyle(EditorPalette.surface)
     }
 
     var body: some View {
@@ -251,7 +276,7 @@ private struct LumaDock: View {
                 .font(.system(size: 25, weight: .semibold))
                 .foregroundStyle(.black)
                 .frame(width: 52, height: 52)
-                .background(LinearGradient(colors: [EditorPalette.accent, Color(red: 0.24, green: 0.96, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(LinearGradient(colors: [EditorPalette.accent, Color(red: 0.30, green: 0.88, blue: 1.0)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .shadow(color: EditorPalette.accent.opacity(0.22), radius: 14, y: 4)
                 .frame(width: isLandscape ? 62 : nil)
                 .frame(maxWidth: isLandscape ? nil : .infinity)
@@ -464,10 +489,16 @@ private struct EmptyProjectsView: View {
 private struct CompositionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var projectName = "New Project"
-    @State private var selectedRatio = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
-    @State private var customWidth = "16"
-    @State private var customHeight = "9"
-    @State private var selectedResolution = UserDefaults.standard.string(forKey: "luma.defaultResolution") ?? "1080p"
+    @State private var selectedRatio = {
+        let value = UserDefaults.standard.string(forKey: "luma.defaultRatio") ?? "16:9"
+        return ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"].contains(value) ? value : "Custom"
+    }()
+    @State private var customWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomWidth") ?? "1080"
+    @State private var customHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomHeight") ?? "1080"
+    @State private var selectedResolution = {
+        let value = UserDefaults.standard.string(forKey: "luma.defaultResolution") ?? "1080p"
+        return ["480p", "720p", "1080p", "2K", "4K"].contains(value) ? value : "Custom"
+    }()
     @State private var selectedFrameRate = UserDefaults.standard.integer(forKey: "luma.defaultFrameRate") == 0 ? 30 : UserDefaults.standard.integer(forKey: "luma.defaultFrameRate")
 
     let onCreate: (String, String, String, Int) -> Void
@@ -475,8 +506,8 @@ private struct CompositionSheet: View {
     private let ratios = ["16:9", "9:16", "1:1", "4:5", "4:3", "3:2", "Custom"]
     private let resolutions = ["480p", "720p", "1080p", "2K", "4K", "Custom"]
     @AppStorage("luma.reduceMotion") private var reduceMotion = false
-    @State private var customResolutionWidth = "1080"
-    @State private var customResolutionHeight = "1080"
+    @State private var customResolutionWidth = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionWidth") ?? "1080"
+    @State private var customResolutionHeight = UserDefaults.standard.string(forKey: "luma.defaultCustomResolutionHeight") ?? "1080"
     private let frameRates = [24, 25, 30, 50, 60, 120]
 
     private var ratioValue: CGFloat {
@@ -503,7 +534,7 @@ private struct CompositionSheet: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("NEW COMPOSITION").font(.system(size: 11, weight: .bold)).tracking(1.8).foregroundStyle(EditorPalette.accent)
-                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground).frame(maxWidth: .infinity, alignment: .center)
+                            Text("Create Project").font(.system(size: 23, weight: .bold, design: .rounded)).foregroundStyle(EditorPalette.foreground)
                         }
                         Spacer()
                         Button { dismiss() } label: {
@@ -579,6 +610,10 @@ private struct CompositionSheet: View {
                     Button {
                         let trimmed = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !trimmed.isEmpty else { return }
+                        if selectedRatio == "Custom" {
+                            guard let width = Int(customWidth), let height = Int(customHeight),
+                                  width > 0, height > 0, width <= 16384, height <= 16384 else { return }
+                        }
                         if selectedResolution == "Custom" {
                             guard let width = Int(customResolutionWidth), let height = Int(customResolutionHeight),
                                   width > 0, height > 0, width <= 16384, height <= 16384 else { return }
