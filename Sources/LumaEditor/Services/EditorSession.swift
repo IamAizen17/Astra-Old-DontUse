@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class EditorSession: ObservableObject {
@@ -10,6 +11,7 @@ final class EditorSession: ObservableObject {
     private let packageStore: LumaProjectPackageStore
     private let autosave: ProjectAutosaveController
     private var commands: EditingCommandEngine?
+    private var mediaFiles: [UUID: URL] = [:]
 
     init(projectID: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) {
         packageStore = LumaProjectPackageStore()
@@ -40,6 +42,37 @@ final class EditorSession: ObservableObject {
             else { selectedLayerIDs.insert(id) }
         } else {
             selectedLayerIDs = [id]
+        }
+    }
+
+    func importMedia(from sourceURL: URL) throws -> UUID {
+        guard let composition else { throw EditingError.compositionNotFound(UUID()) }
+        let hasScope = sourceURL.startAccessingSecurityScopedResource()
+        defer { if hasScope { sourceURL.stopAccessingSecurityScopedResource() } }
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else { throw ProjectPackageError.assetSourceUnavailable(UUID()) }
+        let ext = sourceURL.pathExtension.isEmpty ? "bin" : sourceURL.pathExtension.lowercased()
+        let contentType = UTType(filenameExtension: ext)
+        let layerType: LayerType = contentType?.conforms(to: .audio) == true ? .audio : (contentType?.conforms(to: .image) == true ? .image : .video)
+        let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        let mediaDirectory = base.appendingPathComponent("Luma/Media/\(document.id.uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: mediaDirectory, withIntermediateDirectories: true)
+        let assetID = UUID()
+        let destination = mediaDirectory.appendingPathComponent("\(assetID.uuidString).\(ext)")
+        try FileManager.default.copyItem(at: sourceURL, to: destination)
+        let attributes = try? FileManager.default.attributesOfItem(atPath: destination.path)
+        let asset = MediaAsset(id: assetID, relativePath: "Assets/\(assetID.uuidString).\(ext)", mediaType: layerType, byteCount: (attributes?[.size] as? NSNumber)?.int64Value)
+        let duration = min(Int64(300), composition.settings.durationFrames)
+        let layer = TimelineLayer(name: sourceURL.deletingPathExtension().lastPathComponent, type: layerType, order: Int64(composition.layers.count), startFrame: 0, sourceInFrame: 0, sourceOutFrame: duration, assetID: assetID)
+        do {
+            guard let commands else { throw EditingError.invalidValue }
+            try commands.performTransaction([.addAsset(asset: asset), .addLayer(compositionID: composition.id, layer: layer)], label: "Import Media")
+            mediaFiles[assetID] = destination
+            synchronizeDocument()
+            selectedLayerIDs = [layer.id]
+            return layer.id
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
         }
     }
 
@@ -121,7 +154,7 @@ final class EditorSession: ObservableObject {
     }
 
     func flush() throws {
-        try autosave.flush(document)
+        try autosave.flush(document, mediaFiles: mediaFiles)
     }
 
     private func perform(_ command: EditingCommand, label: String) throws {
@@ -134,7 +167,7 @@ final class EditorSession: ObservableObject {
         guard let commands else { return }
         document = commands.document
         selectedLayerIDs = Set(selectedLayerIDs.filter { id in document.compositions.contains { $0.layers.contains(where: { $0.id == id }) } })
-        autosave.schedule(document)
+        autosave.schedule(document, mediaFiles: mediaFiles)
     }
 
     private static func makeProject(id: UUID, name: String, aspectRatio: String, resolution: String, frameRate: Int) -> LumaProjectModel {

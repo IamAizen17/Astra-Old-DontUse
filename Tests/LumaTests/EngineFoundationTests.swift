@@ -62,6 +62,20 @@ final class EngineFoundationTests: XCTestCase {
         XCTAssertEqual(TimelineSnapping.snappedFrame(97, candidates: [95, 99], thresholdFrames: 5), 95)
     }
 
+    @MainActor
+    func testEditorSessionImportsMediaAsAssetBackedLayer() throws {
+        let id = UUID()
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+        try Data([1, 2, 3, 4]).write(to: source)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let session = EditorSession(projectID: id, name: "Media Fixture", aspectRatio: "16:9", resolution: "720p", frameRate: 30)
+        let layerID = try session.importMedia(from: source)
+        let layer = try XCTUnwrap(session.layers.first(where: { $0.id == layerID }))
+        XCTAssertEqual(layer.type, .video)
+        XCTAssertNotNil(layer.assetID)
+        XCTAssertEqual(session.document.assets.count, 1)
+    }
+
     func testRationalFrameRateNormalizesAndConvertsFrames() throws {
         let rate = try RationalFrameRate(60_000, 2_002)
         XCTAssertEqual(rate.numerator, 30_000)

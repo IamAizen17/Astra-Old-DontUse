@@ -421,3 +421,6 @@ Status rule: mark a task complete only after implementation, automated tests, an
 
 - [x] Add timeline ruler scrubbing, pinch zoom, clip drag-to-move, trim handles, and frame-boundary snapping interactions to the editor timeline.
 - [ ] Verify timeline gestures under simultaneous touch, scrolling, and accessibility input; implement robust pan gesture arbitration and multi-selection.
+
+- [x] Import local image, video, and audio files through security-scoped file selection; copy sources into app-owned media storage and register unique project assets in the same transaction as their layers.
+- [ ] Add media duration probing, thumbnail/preview decoding, audio waveform generation, relinking UI, and source metadata validation.

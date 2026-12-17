@@ -5,6 +5,7 @@ public enum LayerPropertyKey {
 }
 
 public enum EditingCommand {
+    case addAsset(asset: MediaAsset)
     case addLayer(compositionID: UUID, layer: TimelineLayer)
     case removeLayer(compositionID: UUID, layerID: UUID)
     case duplicateLayer(compositionID: UUID, layerID: UUID)
@@ -90,6 +91,9 @@ public final class EditingCommandEngine {
 
     private static func apply(_ command: EditingCommand, to project: inout LumaProjectModel) throws {
         switch command {
+        case let .addAsset(asset):
+            guard !project.assets.contains(where: { $0.id == asset.id }) else { throw ProjectValidationError.duplicateAssetID }
+            project.assets.append(asset)
         case let .addLayer(compositionID, layer):
             try updateComposition(compositionID, in: &project) { composition in
                 guard !composition.layers.contains(where: { $0.id == layer.id }) else { throw ProjectValidationError.duplicateLayerID }

@@ -4,6 +4,8 @@ struct EditorWorkspaceView: View {
     @State private var projectName: String
     @State private var isPlaying = false
     @State private var isAddSheetPresented = false
+    @State private var isMediaImporterPresented = false
+    @State private var mediaImportError: String?
     @State private var isSettingsPresented = false
     @State private var isExportPresented = false
     @State private var selectedLayerID: UUID?
@@ -87,6 +89,21 @@ struct EditorWorkspaceView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
+        .fileImporter(isPresented: $isMediaImporterPresented, allowedContentTypes: selectedAddCategory == .audio ? [.audio] : [.movie, .image], allowsMultipleSelection: true) { result in
+            do {
+                for url in try result.get() {
+                    let id = try session.importMedia(from: url)
+                    selectedLayerID = id
+                }
+                isAddSheetPresented = false
+                isAddBarExpanded = false
+            } catch {
+                mediaImportError = error.localizedDescription
+            }
+        }
+        .alert("Media Import Failed", isPresented: Binding(get: { mediaImportError != nil }, set: { if !$0 { mediaImportError = nil } })) {
+            Button("OK", role: .cancel) { mediaImportError = nil }
+        } message: { Text(mediaImportError ?? "The selected media could not be imported.") }
         .sheet(isPresented: $isSettingsPresented) {
             compositionSettingsSheet
                 .presentationDetents([.medium, .large])
@@ -629,6 +646,17 @@ struct EditorWorkspaceView: View {
                         .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 13))
                 }
                 .buttonStyle(.plain)
+            } else if selectedAddCategory == .media || selectedAddCategory == .audio {
+                Button {
+                    isMediaImporterPresented = true
+                } label: {
+                    Label(selectedAddCategory == .audio ? "Import Audio File" : "Import Image or Video", systemImage: "square.and.arrow.down")
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(Color.black)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(EditorPalette.accent, in: RoundedRectangle(cornerRadius: 13))
+                }
+                .buttonStyle(.plain)
             } else {
                 Label("This category is reserved for its dedicated tool.", systemImage: "clock")
                     .font(.subheadline)
@@ -772,8 +800,8 @@ private enum EditorAddCategory: String, CaseIterable, Identifiable {
     }
     var supportsQuickAdd: Bool {
         switch self {
-        case .shapes, .audio, .text: return true
-        case .media, .elements, .presets, .threeD, .drawing, .vectorDrawing: return false
+        case .shapes, .text: return true
+        case .media, .audio, .elements, .presets, .threeD, .drawing, .vectorDrawing: return false
         }
     }
     var layerKind: LayerKind {
