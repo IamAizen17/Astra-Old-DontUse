@@ -19,6 +19,7 @@ struct ProjectsPage: View {
     @State private var exportTarget: Set<UUID>?
     @State private var showExportOptions = false
     @State private var includeMedia = false
+    @State private var selectedLibraryTab: ProjectsLibraryTab = .project
 
     private var visibleProjects: [LumaProject] {
         let filtered = store.projects.filter {
@@ -36,20 +37,42 @@ struct ProjectsPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if isSelecting { selectionHeader }
-            else { searchAndSort }
-            if visibleProjects.isEmpty {
-                VStack(spacing: 10) { Image(systemName: "square.stack.3d.up").font(.system(size: 28)).foregroundStyle(EditorPalette.accent); Text(search.isEmpty ? "No Projects Yet" : "No Matching Projects").font(.system(size: 16, weight: .semibold)).foregroundStyle(EditorPalette.foreground); Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag.").font(.system(size: 12)).foregroundStyle(EditorPalette.muted) }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if isSelecting {
+                selectionHeader
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 9) {
-                        ForEach(visibleProjects) { project in projectRow(project) }
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: 850)
-                    .frame(maxWidth: .infinity)
+                libraryTabs
+                if selectedLibraryTab == .project {
+                    searchAndSort
                 }
+            }
+
+            if selectedLibraryTab == .project {
+                if visibleProjects.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "square.stack.3d.up")
+                            .font(.system(size: 28))
+                            .foregroundStyle(EditorPalette.accent)
+                        Text(search.isEmpty ? "No Projects Yet" : "No Matching Projects")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(EditorPalette.foreground)
+                        Text(search.isEmpty ? "Import a .lumapjf file or create a new composition." : "Try another project name or tag.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(EditorPalette.muted)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 9) {
+                            ForEach(visibleProjects) { project in projectRow(project) }
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 14)
+                        .frame(maxWidth: 850)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            } else {
+                plannedFeaturePage
             }
         }
         .sheet(item: $projectForRename) { project in
@@ -94,6 +117,69 @@ struct ProjectsPage: View {
         } message: {
             Text("Media packaging is not implemented yet. Both options currently export project metadata only.")
         }
+    }
+
+
+    private var libraryTabs: some View {
+        HStack(spacing: 8) {
+            ForEach(ProjectsLibraryTab.allCases) { tab in
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        selectedLibraryTab = tab
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(LocalizedStringKey(tab.rawValue))
+                            .font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(selectedLibraryTab == tab ? EditorPalette.accent : EditorPalette.muted)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 38)
+                    .background(
+                        selectedLibraryTab == tab ? EditorPalette.accent.opacity(0.12) : EditorPalette.surface.opacity(0.6),
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(selectedLibraryTab == tab ? EditorPalette.accent.opacity(0.3) : EditorPalette.line, lineWidth: 1)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .padding(.bottom, 2)
+    }
+
+    private var plannedFeaturePage: some View {
+        VStack(spacing: 12) {
+            Image(systemName: selectedLibraryTab == .presets ? "square.grid.2x2" : "puzzlepiece.extension")
+                .font(.system(size: 34, weight: .light))
+                .foregroundStyle(EditorPalette.accent)
+                .padding(.bottom, 3)
+            Text(selectedLibraryTab == .presets ? "Presets are planned" : "Plugins are planned")
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(EditorPalette.foreground)
+            Text(selectedLibraryTab == .presets
+                 ? "Install and manage motion, title, transition, and effect presets here in a future update."
+                 : "Discover and install supported Luma plugins here in a future update.")
+                .font(.system(size: 12))
+                .foregroundStyle(EditorPalette.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 290)
+            Text("PLANNED FEATURE")
+                .font(.system(size: 9, weight: .bold))
+                .tracking(1.4)
+                .foregroundStyle(EditorPalette.accent)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .background(EditorPalette.accent.opacity(0.1), in: Capsule())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(24)
     }
 
     private var selectedExportIDs: Set<UUID> { selected }
@@ -250,5 +336,22 @@ private struct FormSheet: View {
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.medium])
+    }
+}
+
+
+private enum ProjectsLibraryTab: String, CaseIterable, Identifiable {
+    case project = "Project"
+    case presets = "Presets"
+    case plugins = "Plugins"
+
+    var id: String { rawValue }
+
+    var symbol: String {
+        switch self {
+        case .project: return "folder.fill"
+        case .presets: return "square.grid.2x2"
+        case .plugins: return "puzzlepiece.extension"
+        }
     }
 }
