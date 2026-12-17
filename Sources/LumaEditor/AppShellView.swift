@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum LumaPage: String, CaseIterable {
     case home = "Home"
@@ -29,7 +30,14 @@ struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
-    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?\n    @State private var selectedProjectIDs = Set<UUID>()\n    @State private var showBulkDeleteConfirmation = false\n    @State private var isProjectMultiSelect = false
+    @State private var activeProject: LumaProject?
+    @State private var showImporter = false
+    @State private var showExporter = false
+    @State private var exportDocument = LumaProjectDocument(data: Data())
+    @State private var importError: String?
+    @State private var selectedProjectIDs = Set<UUID>()
+    @State private var showBulkDeleteConfirmation = false
+    @State private var isProjectMultiSelect = false
 
     var body: some View {
         ZStack {
@@ -90,7 +98,11 @@ struct AppShellView: View {
             } catch { importError = error.localizedDescription }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {\n            Button("Delete Permanently", role: .destructive) { projectStore.delete(ids: selectedProjectIDs); selectedProjectIDs = []; isProjectMultiSelect = false }\n            Button("Cancel", role: .cancel) {}\n        } message: { Text("This permanently deletes the selected project metadata. This action cannot be undone.") }\n        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {
+            Button("Delete Permanently", role: .destructive) { projectStore.delete(ids: selectedProjectIDs); selectedProjectIDs = []; isProjectMultiSelect = false }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("This permanently deletes the selected project metadata. This action cannot be undone.") }
+        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }
     }
@@ -141,71 +153,85 @@ struct AppShellView: View {
 private struct LumaDock: View {
     @Binding var selectedPage: LumaPage
     let onCreate: () -> Void
+    let selectedCount: Int
+    let isSelecting: Bool
+    let onExport: () -> Void
+    let onDuplicate: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 0) {
-            dockItem(title: "Home", symbol: "house.fill", selected: selectedPage == .home) {
-                selectedPage = .home
-            }
-            dockItem(title: "Project", symbol: "square.stack.3d.up.fill", selected: selectedPage == .projects) {
-                selectedPage = .projects
-            }
-            Button(action: onCreate) {
-                Image(systemName: "plus")
-                    .font(.system(size: 25, weight: .semibold))
-                    .foregroundStyle(Color.black)
-                    .frame(width: 54, height: 54)
-                    .background(
-                        LinearGradient(colors: [EditorPalette.accent, Color(red: 0.24, green: 0.96, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 19, style: .continuous)
-                    )
-                    .shadow(color: EditorPalette.accent.opacity(0.22), radius: 14, y: 4)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 72)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Create new project")
-            dockItem(title: "AI", symbol: "sparkles", selected: selectedPage == .ai) {
-                selectedPage = .ai
-            }
-            dockItem(title: "Settings", symbol: "slider.horizontal.3", selected: selectedPage == .settings) {
-                selectedPage = .settings
+        Group {
+            if isSelecting {
+                HStack(spacing: 0) {
+                    action("Export", icon: "square.and.arrow.up", disabled: selectedCount != 1, onExport)
+                    action("Duplicate", icon: "plus.square.on.square", disabled: selectedCount == 0, onDuplicate)
+                    action("Delete", icon: "trash", disabled: selectedCount == 0, onDelete)
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 68)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+                .background(EditorPalette.surface)
+            } else {
+                HStack(spacing: 0) {
+                    item("Home", icon: "house.fill", page: .home)
+                    item("Project", icon: "square.stack.3d.up.fill", page: .projects)
+                    Button(action: onCreate) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 25, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .frame(width: 54, height: 54)
+                            .background(LinearGradient(colors: [EditorPalette.accent, Color(red: 0.24, green: 0.96, blue: 0.76)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                            .shadow(color: EditorPalette.accent.opacity(0.22), radius: 14, y: 4)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 66)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Create new composition")
+                    item("AI", icon: "sparkles", page: .ai)
+                    item("Settings", icon: "slider.horizontal.3", page: .settings)
+                }
+                .padding(.horizontal, 8)
+                .padding(.top, 6)
+                .padding(.bottom, 2)
+                .frame(maxWidth: 760)
+                .frame(maxWidth: .infinity)
+                .background(EditorPalette.surface)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 7)
-        .padding(.bottom, 3)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-        .background {
-            EditorPalette.surface
-                .overlay(alignment: .top) { EditorPalette.line.frame(height: 1) }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .overlay(alignment: .top) { EditorPalette.line.frame(height: 1) }
+        .ignoresSafeArea(edges: .bottom)
     }
 
-    private func dockItem(title: String, symbol: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func action(_ title: String, icon: String, disabled: Bool, _ perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
             VStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 19, weight: selected ? .semibold : .regular))
-                    .frame(height: 23)
-                Text(title)
-                    .font(.system(size: 10, weight: selected ? .semibold : .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                Image(systemName: icon).font(.system(size: 18))
+                Text(title).font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(selected ? EditorPalette.accent : EditorPalette.muted)
+            .foregroundStyle(disabled ? EditorPalette.muted.opacity(0.4) : EditorPalette.accent)
+            .frame(maxWidth: .infinity)
+            .frame(height: 58)
+        }
+        .disabled(disabled)
+        .buttonStyle(.plain)
+    }
+
+    private func item(_ title: String, icon: String, page: LumaPage) -> some View {
+        Button { selectedPage = page } label: {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 19, weight: selectedPage == page ? .semibold : .regular)).frame(height: 23)
+                Text(title).font(.system(size: 10, weight: selectedPage == page ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(selectedPage == page ? EditorPalette.accent : EditorPalette.muted)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityAddTraits(selectedPage == page ? .isSelected : [])
     }
 }
-
 private struct ProjectsLandingPage: View {
     let projects: [LumaProject]
     let onOpenProject: (LumaProject) -> Void
