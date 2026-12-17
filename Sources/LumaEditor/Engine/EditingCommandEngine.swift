@@ -67,6 +67,7 @@ public final class EditingCommandEngine {
         document = candidate
         revision &+= 1
         history.append(EditingHistoryEntry(label: label, committedAt: .now))
+        if history.count > historyLimit { history.removeFirst(history.count - historyLimit) }
         didCommit?(candidate)
     }
 
@@ -92,7 +93,10 @@ public final class EditingCommandEngine {
             try updateComposition(compositionID, in: &project) { composition in
                 guard !composition.layers.contains(where: { $0.id == layer.id }) else { throw ProjectValidationError.duplicateLayerID }
                 var inserted = layer
-                inserted.order = (composition.layers.map(\.order).max() ?? -1) + 1
+                let maximumOrder = composition.layers.map(\.order).max() ?? -1
+                let nextOrder = maximumOrder.addingReportingOverflow(1)
+                guard !nextOrder.overflow else { throw EditingError.invalidValue }
+                inserted.order = nextOrder.partialValue
                 composition.layers.append(inserted)
             }
         case let .removeLayer(compositionID, layerID):
@@ -109,7 +113,10 @@ public final class EditingCommandEngine {
                 var copy = source
                 copy.id = UUID()
                 copy.name += " Copy"
-                copy.order = (composition.layers.map(\.order).max() ?? -1) + 1
+                let maximumOrder = composition.layers.map(\.order).max() ?? -1
+                let nextOrder = maximumOrder.addingReportingOverflow(1)
+                guard !nextOrder.overflow else { throw EditingError.invalidValue }
+                copy.order = nextOrder.partialValue
                 composition.layers.append(copy)
             }
         case let .reorderLayer(compositionID, layerID, destinationIndex):
@@ -134,9 +141,10 @@ public final class EditingCommandEngine {
                 let source = composition.layers[index]
                 guard !source.isLocked else { throw EditingError.lockedLayer(layerID) }
                 let (left, right) = try TimelineEditing.split(source, atTimelineFrame: atFrame)
-                composition.layers[index] = left
-                composition.layers.append(right)
-                composition.layers = composition.orderedLayers.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
+                var ordered = composition.orderedLayers
+                ordered[index] = left
+                ordered.insert(right, at: index + 1)
+                composition.layers = ordered.enumerated().map { offset, var layer in layer.order = Int64(offset); return layer }
             }
         case let .trimStart(compositionID, layerID, toFrame):
             try updateLayer(compositionID, layerID: layerID, in: &project) { layer, _ in
