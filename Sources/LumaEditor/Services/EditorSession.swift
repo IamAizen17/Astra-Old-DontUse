@@ -54,7 +54,7 @@ final class EditorSession: ObservableObject {
         guard let packageURL = try? packageStore.autosavePackageURL(for: document.id) else { return result }
         for asset in document.assets where result[asset.id] == nil {
             let candidate = packageURL.appendingPathComponent(asset.relativePath).standardizedFileURL
-            if candidate.path.hasPrefix(packageURL.standardizedFileURL.path + \"/\"), FileManager.default.fileExists(atPath: candidate.path) {
+            if candidate.path.hasPrefix(packageURL.standardizedFileURL.path + "/"), FileManager.default.fileExists(atPath: candidate.path) {
                 result[asset.id] = candidate
             }
         }
@@ -308,7 +308,7 @@ final class EditorSession: ObservableObject {
     }
 
     private static func safeFileName(_ value: String) -> String {
-        let forbidden = CharacterSet(charactersIn: "/\\\\:?%*|\\\"<>")
+        let forbidden = CharacterSet(charactersIn: "/\\:?%*|\"<>")
         let normalized = value.components(separatedBy: forbidden)
             .filter { !$0.isEmpty }
             .joined(separator: "-")
