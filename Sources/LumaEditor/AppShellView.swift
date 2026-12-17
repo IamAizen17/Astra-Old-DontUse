@@ -1147,10 +1147,6 @@ private struct CompositionSheet: View {
 }
 
 
-private extension UTType {
-    static let lumaProjectPackage = UTType(exportedAs: "com.toxxictech.luma.project", conformingTo: .package)
-}
-
 private struct LumaProjectImportPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
 
@@ -1159,7 +1155,7 @@ private struct LumaProjectImportPicker: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let types: [UTType] = [.lumaProjectPackage, .package, .folder, .json]
+        let types: [UTType] = [.package, .folder, .json]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true)
         picker.delegate = context.coordinator
         return picker
