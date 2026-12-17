@@ -47,7 +47,9 @@ struct SettingsPage: View {
                         settingRow("Accent Colour", icon: "paintpalette") {
                             ColorPicker("Accent Colour", selection: customAccentBinding, supportsOpacity: false).labelsHidden()
                         }
-                    }\n                }\n                section("PROJECT DEFAULTS") {
+                    }
+                }
+                section("PROJECT DEFAULTS") {
                     settingRow("Aspect Ratio", icon: "aspectratio") {
                         Picker("Aspect Ratio", selection: $defaultRatio) {
                             ForEach(["16:9", "9:16", "1:1", "4:5", "4:3", "3:2"], id: \.self) { Text($0).tag($0) }
