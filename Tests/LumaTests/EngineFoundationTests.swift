@@ -467,7 +467,7 @@ final class EngineFoundationTests: XCTestCase {
 
 
     @MainActor
-    func testEditorSessionExplicitSaveReloadsProjectWithoutRecoveryPrompt() throws {
+    func testEditorSessionExplicitSaveReloadsProjectWithoutRecoveryPrompt() async throws {
         let id = UUID()
         let session = EditorSession(
             projectID: id, name: "Saved Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
@@ -492,7 +492,7 @@ final class EngineFoundationTests: XCTestCase {
     }
 
     @MainActor
-    func testEditorSessionOffersRecoveryAndCanDiscardAutosave() throws {
+    func testEditorSessionOffersRecoveryAndCanDiscardAutosave() async throws {
         let id = UUID()
         let first = EditorSession(
             projectID: id, name: "Recovery Session", aspectRatio: "16:9", resolution: "720p", frameRate: 30
