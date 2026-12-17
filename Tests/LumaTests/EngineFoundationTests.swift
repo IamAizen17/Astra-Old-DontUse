@@ -28,8 +28,12 @@ final class EngineFoundationTests: XCTestCase {
 
     func testFrameConversionRejectsOverflowAndInvalidRate() throws {
         XCTAssertThrowsError(try RationalFrameRate(0))
-        let rate = try RationalFrameRate(1)
-        XCTAssertThrowsError(try FrameTimebase.time(forFrame: Int64.max, at: rate))
+        let slowRate = try RationalFrameRate(1, 2)
+        XCTAssertThrowsError(try FrameTimebase.time(forFrame: Int64.max, at: slowRate))
+
+        let fastRate = try RationalFrameRate(2)
+        let maximumTime = try RationalTime(value: Int64.max, timescale: 1)
+        XCTAssertThrowsError(try FrameTimebase.frame(for: maximumTime, at: fastRate))
     }
 
     func testTimelineViewportCoordinateRoundTripAndAnchoredZoom() throws {
