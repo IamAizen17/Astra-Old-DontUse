@@ -26,9 +26,16 @@ enum LumaPage: String, CaseIterable {
     }
 }
 
-private struct AppShellError: Identifiable {
-    let id = UUID()
-    let message: String
+private enum AppShellAlert: Identifiable {
+    case importFailure(String)
+    case deleteSelected
+
+    var id: String {
+        switch self {
+        case .importFailure: return "import"
+        case .deleteSelected: return "delete"
+        }
+    }
 }
 
 struct AppShellView: View {
@@ -41,9 +48,8 @@ struct AppShellView: View {
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var exportDocument = LumaProjectDocument(data: Data())
-    @State private var importError: AppShellError?
+    @State private var activeAlert: AppShellAlert?
     @State private var selectedProjectIDs = Set<UUID>()
-    @State private var showBulkDeleteConfirmation = false
     @State private var isProjectMultiSelect = false
     @AppStorage("luma.showTouches") private var showTouches = false
 
@@ -87,7 +93,7 @@ struct AppShellView: View {
         .environment(\.locale, Locale(identifier: LumaLanguage.localeIdentifier(for: language)))
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .safeAreaInset(edge: isLandscape ? .leading : .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true }, isLandscape: isLandscape)
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects.filter({ selectedProjectIDs.contains($0.id) }) { _ = projectStore.duplicate(project) } }, onDelete: { activeAlert = .deleteSelected }, isLandscape: isLandscape)
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
@@ -118,23 +124,29 @@ struct AppShellView: View {
                 let imported = try JSONDecoder.pretty.decode([LumaProject].self, from: data)
                 projectStore.replace(with: imported)
                 selectedPage = .projects
-            } catch { importError = AppShellError(message: error.localizedDescription) }
+            } catch { activeAlert = .importFailure(error.localizedDescription) }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {
-            Button("Delete Permanently", role: .destructive) {
-                projectStore.delete(ids: selectedProjectIDs)
-                selectedProjectIDs = []
-                isProjectMultiSelect = false
+        .alert(item: $activeAlert) { alert in
+            switch alert {
+            case .importFailure(let message):
+                return Alert(
+                    title: Text("Project File"),
+                    message: Text(message),
+                    dismissButton: .default(Text("OK"))
+                )
+            case .deleteSelected:
+                return Alert(
+                    title: Text("Delete selected projects?"),
+                    message: Text("This permanently deletes the selected project metadata. This action cannot be undone."),
+                    primaryButton: .destructive(Text("Delete Permanently"), action: {
+                        projectStore.delete(ids: selectedProjectIDs)
+                        selectedProjectIDs = []
+                        isProjectMultiSelect = false
+                    }),
+                    secondaryButton: .cancel()
+                )
             }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert(item: $importError) { error in
-            Alert(
-                title: Text("Project File"),
-                message: Text(error.message),
-                dismissButton: .default(Text("OK"))
-            )
         }
     }
 
@@ -185,7 +197,7 @@ struct AppShellView: View {
         do {
             exportDocument = LumaProjectDocument(data: try projectStore.exportData(ids: ids))
             showExporter = true
-        } catch { importError = error.localizedDescription }
+        } catch { activeAlert = .importFailure(error.localizedDescription) }
     }
 
     private func persistCompositionDefaults(ratio: String, resolution: String, frameRate: Int) {
