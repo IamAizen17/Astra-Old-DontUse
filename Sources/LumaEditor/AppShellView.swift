@@ -114,7 +114,7 @@ struct AppShellView: View {
             EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 pageHeader
-                Group {
+                ZStack {
                     switch selectedPage {
                     case .home:
                         HomePage(
@@ -140,6 +140,12 @@ struct AppShellView: View {
                         SettingsPage(store: projectStore)
                     }
                 }
+                .id(selectedPage)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+                .animation(.easeInOut(duration: 0.22), value: selectedPage)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -363,7 +369,7 @@ private struct LumaDock: View {
                         .padding(.vertical, 7)
                         .padding(.horizontal, 5)
                     } else {
-                        HStack(spacing: 3) {
+                        HStack(spacing: 8) {
                             item("Home", icon: "house.fill", page: .home)
                             item("Project", icon: "square.stack.3d.up.fill", page: .projects)
                             createButton
@@ -376,7 +382,7 @@ private struct LumaDock: View {
                 }
             }
         }
-        .background(.ultraThinMaterial, in: Capsule())
+        .background(theme == "Light" ? AnyShapeStyle(EditorPalette.surface) : AnyShapeStyle(.ultraThinMaterial), in: Capsule())
         .overlay(Capsule().stroke(EditorPalette.line.opacity(0.85), lineWidth: 1))
         .shadow(color: .black.opacity(0.22), radius: 16, y: 6)
     }
@@ -386,7 +392,7 @@ private struct LumaDock: View {
             Image(systemName: "plus")
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.black)
-                .frame(width: 46, height: 46)
+                .frame(width: 50, height: 50)
                 .background(
                     LinearGradient(
                         colors: [EditorPalette.accent, Color(red: 0.30, green: 0.88, blue: 1.0)],
@@ -416,7 +422,11 @@ private struct LumaDock: View {
     }
 
     private func item(_ title: String, icon: String, page: LumaPage) -> some View {
-        Button { selectedPage = page } label: {
+        Button {
+            withAnimation(.easeInOut(duration: 0.22)) {
+                selectedPage = page
+            }
+        } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon)
                     .font(.system(size: 18, weight: selectedPage == page ? .semibold : .regular))
@@ -427,7 +437,7 @@ private struct LumaDock: View {
                     .minimumScaleFactor(0.75)
             }
             .foregroundStyle(selectedPage == page ? EditorPalette.accent : EditorPalette.muted)
-            .frame(width: isLandscape ? 54 : 49, height: 48)
+            .frame(width: isLandscape ? 54 : 58, height: 50)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
