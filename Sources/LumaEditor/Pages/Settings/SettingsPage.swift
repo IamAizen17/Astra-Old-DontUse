@@ -251,7 +251,7 @@ struct SettingsPage: View {
     private func rowLabel(_ title: String, icon: String) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
+            Text(LocalizedStringKey(title)).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(EditorPalette.muted)
         }
