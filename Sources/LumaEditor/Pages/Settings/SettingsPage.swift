@@ -146,7 +146,7 @@ Stress testing and detailed storage analysis will be enabled when the rendering 
     private func settingRow<Control: View>(_ title: String, icon: String, @ViewBuilder control: () -> Control) -> some View {
         HStack(spacing: 11) {
             Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
             Spacer(minLength: 6)
             control().font(.system(size: 12))
         }
@@ -157,7 +157,7 @@ Stress testing and detailed storage analysis will be enabled when the rendering 
         Button(action: action) {
             HStack(spacing: 11) {
                 Image(systemName: icon).foregroundStyle(EditorPalette.accent).frame(width: 22)
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(EditorPalette.foreground)
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(EditorPalette.muted)
             }
