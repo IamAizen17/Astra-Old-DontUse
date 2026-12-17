@@ -29,7 +29,7 @@ struct AppShellView: View {
     @StateObject private var projectStore = ProjectStore()
     @State private var selectedPage: LumaPage = .home
     @State private var isComposerPresented = false
-    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?\n    @State private var selectedProjectCount = 0\n    @State private var isProjectMultiSelect = false
+    @State private var activeProject: LumaProject?\n    @State private var showImporter = false\n    @State private var showExporter = false\n    @State private var exportDocument = LumaProjectDocument(data: Data())\n    @State private var importError: String?\n    @State private var selectedProjectIDs = Set<UUID>()\n    @State private var showBulkDeleteConfirmation = false\n    @State private var isProjectMultiSelect = false
 
     var body: some View {
         ZStack {
@@ -46,7 +46,7 @@ struct AppShellView: View {
                             onCreateProject: { isComposerPresented = true }
                         )
                     case .projects:
-                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects, onSelectionChanged: { count, active in selectedProjectCount = count; isProjectMultiSelect = active })
+                        ProjectsPage(store: projectStore, onOpen: openProject, onImport: { showImporter = true }, onExport: exportProjects, onSelectionChanged: { ids, active in selectedProjectIDs = ids; isProjectMultiSelect = active })
                     case .ai:
                         AIComingSoonPage()
                     case .settings:
@@ -57,7 +57,7 @@ struct AppShellView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectCount, isSelecting: isProjectMultiSelect, onExport: { exportProjects(Set(projectStore.projects.prefix(selectedProjectCount).map(\.id))) }, onDuplicate: { }, onDelete: { })
+            LumaDock(selectedPage: $selectedPage, onCreate: { isComposerPresented = true }, selectedCount: selectedProjectIDs.count, isSelecting: isProjectMultiSelect, onExport: { exportProjects(selectedProjectIDs) }, onDuplicate: { for project in projectStore.projects where selectedProjectIDs.contains(project.id) { _ = projectStore.duplicate(project) } }, onDelete: { showBulkDeleteConfirmation = true })
         }
         .sheet(isPresented: $isComposerPresented) {
             CompositionSheet { name, ratio, resolution, frameRate in
@@ -90,7 +90,7 @@ struct AppShellView: View {
             } catch { importError = error.localizedDescription }
         }
         .fileExporter(isPresented: $showExporter, document: exportDocument, contentType: UTType(filenameExtension: "lumapjf") ?? .json, defaultFilename: "Luma-Project") { _ in }
-        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+        .confirmationDialog("Delete selected projects?", isPresented: $showBulkDeleteConfirmation, titleVisibility: .visible) {\n            Button("Delete Permanently", role: .destructive) { projectStore.delete(ids: selectedProjectIDs); selectedProjectIDs = []; isProjectMultiSelect = false }\n            Button("Cancel", role: .cancel) {}\n        } message: { Text("This permanently deletes the selected project metadata. This action cannot be undone.") }\n        .alert("Project File", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) { importError = nil }
         } message: { Text(importError ?? "") }
     }
